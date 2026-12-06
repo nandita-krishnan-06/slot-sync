@@ -16,6 +16,8 @@
 
 ## Before handing back
 
-For each small implementation increment, explain consequential decisions and trade-offs. When introducing a subsystem, explain the relevant fundamentals, important generated files, and how requests flow. Point out the code the owner should inspect. Provide practical verification commands and explain what each establishes. Run the applicable checks and report actual results.
+For each small implementation increment, explain consequential decisions and trade-offs. When introducing a subsystem, explain the relevant fundamentals, important generated files, and how requests flow. Point out the code the owner should inspect. Provide practical verification commands and explain what each establishes.
+
+Run applicable automated checks yourself after implementation and report actual results. Ask the owner to intervene only when execution is blocked or a check requires human verification.
 
 Review the diff against the approved scope and report changed files, verification and outcomes, assumptions, unresolved issues, and checks that could not run.

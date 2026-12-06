@@ -5,7 +5,7 @@ The sequence below is proposed. Each milestone needs a bounded implementation pl
 | Milestone | Depends on | Acceptance gate |
 | --- | --- | --- |
 | 0. Documentation foundation | Approved documentation plan | Project scope, decision status, architecture rationale, and contribution workflow agree. |
-| 1. Walking skeleton | 0 | Run a minimal Next.js frontend and FastAPI backend. Add a backend health endpoint and a frontend page that fetches and displays its status. Document reproducible PowerShell commands and run relevant automated checks for the backend endpoint, frontend integration, lint, types, and build. |
+| 1. Walking skeleton (completed) | 0 | The Next.js frontend and FastAPI health endpoint passed automated verification, an isolated Windows checkout formatting check, and a live browser smoke test covering CORS, keyboard use, backend outage, and retry. |
 | 2. Visual exploration and design system | 1 | Explore key screens in Google Stitch after the skeleton works. Establish tokens, accessible components, and responsive layouts before substantial product UI work. Implement the design system incrementally alongside functional slices. |
 | 3. Identity and relationship access | 2 | Verify sign-in and profile flows, mutual friendships, and private groups. Resolve invitation lifecycle before implementing it. Test access and apply the accepted privacy order before exposing relationship data. |
 | 4. Manual academic schedules | 3 | Resolve timezone policy before academic schedule data modelling. Implement semesters, grid and individual entry, overlap validation, and private busy blocks. Resolve timetable readiness and demonstrate ready empty versus Unknown coverage. |
