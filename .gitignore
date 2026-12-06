@@ -29,6 +29,8 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 npm-debug.log*
+.npm/
+.vite/
 playwright-report/
 test-results/
 
@@ -46,6 +48,7 @@ venv/
 htmlcov/
 
 # Generated output
+.cache/
 /build/
 /dist/
 coverage/

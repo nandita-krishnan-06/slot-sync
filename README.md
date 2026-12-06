@@ -2,9 +2,91 @@
 
 SlotSync is a planned, web-first tool that helps college students across Indian universities find when specific people are simultaneously free. Students can select individual friends, people across groups, or a whole group, then make plans outside SlotSync. The project aims to demonstrate full-stack engineering through reliable scheduling, backend authorization, and accessible interfaces.
 
-**Status:** Documentation foundation. Application implementation has yet to begin.
+**Status:** Walking skeleton source is available. See the verification commands below.
 
 The accepted stack is Next.js App Router with React and TypeScript, Python with FastAPI, PostgreSQL, and Supabase Auth with Google OAuth and email/password. FastAPI owns application logic and authorization in a modular monolith.
+
+## Run locally on Windows
+
+Use Node.js 26 with npm and Python 3.13 with uv. Check registry access and create the requested D: caches from PowerShell before installing packages. The cache paths must be writable by your account.
+
+```powershell
+Invoke-WebRequest -Uri 'https://registry.npmjs.org/next/latest' -TimeoutSec 15 -ErrorAction Stop | Select-Object StatusCode
+Invoke-WebRequest -Uri 'https://pypi.org/simple/fastapi/' -TimeoutSec 15 -ErrorAction Stop | Select-Object StatusCode
+New-Item -ItemType Directory -Force -Path 'D:\Projects.cache\npm','D:\Projects.cache\uv' -ErrorAction Stop | Out-Null
+uv --no-cache python find --no-python-downloads 3.13
+```
+
+Run each service in its own terminal. If the lockfiles are missing, run the commented bootstrap command in each terminal once before using the locked install command.
+
+**API**
+
+```powershell
+Set-Location D:\Projects\SlotSync\services\api
+$env:UV_CACHE_DIR = 'D:\Projects.cache\uv'
+# First run only if uv.lock is missing:
+# uv lock --python 3.13 --no-python-downloads
+uv sync --locked --python 3.13 --no-python-downloads
+uv run --locked python --version
+uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+**Web**
+
+```powershell
+Set-Location D:\Projects\SlotSync\apps\web
+$env:npm_config_cache = 'D:\Projects.cache\npm'
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+# First run only if package-lock.json is missing:
+# npm.cmd install --package-lock-only
+npm.cmd ci
+npm.cmd run dev -- --hostname localhost --port 3000
+```
+
+| Service | Local URL |
+| --- | --- |
+| Web | [http://localhost:3000](http://localhost:3000) |
+| API | [http://127.0.0.1:8000](http://127.0.0.1:8000) |
+| API liveness | [http://127.0.0.1:8000/api/v1/health](http://127.0.0.1:8000/api/v1/health) |
+| API documentation | [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) |
+
+`NEXT_PUBLIC_API_BASE_URL` is visible in the browser. Restart the dev server after changing `.env.local` and set the value before running a production build. Use `localhost` for the frontend address because CORS matches the browser origin exactly, including scheme, host, and port.
+
+## Verify the walking skeleton
+
+With both dependency environments already installed, stop the Next.js dev server and run this from any PowerShell directory.
+
+```powershell
+& 'D:\Projects\SlotSync\scripts\verify.ps1'
+```
+
+The script checks the API lockfile and environment, runs Ruff and pytest, then runs frontend lint, type checking, Vitest, a production build, and Prettier in check mode. Next.js generates route types before TypeScript runs. The formatting check runs last, and the script reports if Next.js rewrites `tsconfig.json`. Install dependencies separately using the setup commands above.
+
+Starlette [recommends HTTPX2 for `TestClient`](https://starlette.dev/testclient/). The API keeps its locked HTTPX test dependency until HTTPX2 can be installed, resolved into `uv.lock`, and verified against the existing pytest suite. The upstream warning remains visible.
+
+Vitest replaces `fetch` to exercise the UI under controlled responses. Pytest uses FastAPI's in-process `TestClient` to check the JSON and CORS headers. For a real integration check, start both services and follow these steps.
+
+1. Open the web URL, then open DevTools → Network and filter for `health`. Confirm the page is idle and the list is empty.
+2. Tab to **Check backend connection** and press Enter. Check for HTTP `200`, the JSON body `{"status":"ok"}`, and `Access-Control-Allow-Origin: http://localhost:3000` on the request to the API liveness URL. The UI should report that it connected.
+3. Stop Uvicorn with Ctrl+C and click again. The page should report a connection failure. Restart Uvicorn and click again to confirm retry recovery.
+4. Open the API documentation URL and switch DevTools to a narrow mobile viewport on the web page to check the layout.
+
+## Read the code in request order
+
+| File | What to look at |
+| --- | --- |
+| [`app/layout.tsx`](apps/web/app/layout.tsx) | The root layout supplies the document language, title, and global styles. The App Router renders the current page inside `children`. |
+| [`app/page.tsx`](apps/web/app/page.tsx) | This filename maps to `/`. The page renders the shell and mounts the interactive health check. |
+| [`app/backend-status.tsx`](apps/web/app/backend-status.tsx) | Start at `checkConnection`, then read the rendered status and button. The `activeRequest` ref blocks duplicate requests immediately and holds the controller and timeout so effect cleanup can cancel them on unmount. |
+| [`app/main.py`](services/api/app/main.py) | The `@app.get` decorator registers the method and path. Uvicorn forwards the request to FastAPI, which calls `health` and serializes its return value to JSON with HTTP 200. |
+| [`backend-status.test.tsx`](apps/web/app/backend-status.test.tsx) and [`test_health.py`](services/api/tests/test_health.py) | The component tests control response timing and failures. The API tests check the route contract and show that the CORS response header depends on the origin. |
+| [`package.json`](apps/web/package.json) and [`pyproject.toml`](services/api/pyproject.toml) | The npm manifest defines dependencies and scripts. The Python manifest defines the interpreter range, runtime and dev dependencies, and test and lint settings. `package-lock.json` and `uv.lock` record the resolved dependencies, including transitive versions. `uv sync` creates an isolated `.venv` using Python 3.13 and `uv run` executes inside it. |
+
+Clicking starts `fetch` asynchronously so the browser can render the loading state while it waits. Fetch resolves even for HTTP errors such as `404` or `503`, so the component checks `response.ok` before parsing the body. Parsing can fail on malformed JSON, and parsed JSON still needs a `status` field equal to `"ok"`. The abort timer covers both the request and the body read and is cleared when the check finishes.
+
+Since the web and API ports differ, the browser waits for FastAPI to grant the web origin access to the response through CORS. CORS is a browser access policy. Authentication and authorization require their own server-side checks. The health check sends no credentials and reports process liveness only.
+
+**Try it yourself.** Set `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000/missing` in `.env.local` and restart Next.js with the API still running. Predict what the Network tab and page will show, then click the button. The request should reach FastAPI and return HTTP `404`. Restore the original URL, restart Next.js, and check again for HTTP `200`.
 
 ## Documentation
 
