@@ -1,0 +1,72 @@
+# Local environments and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+!.env.*.example
+!.env.*.template
+!.env.*.sample
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets/
+credentials.json
+service-account*.json
+.npmrc.local
+.netrc
+.pgpass
+.pypirc
+
+# Node and Next.js
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+playwright-report/
+test-results/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Generated output
+/build/
+/dist/
+coverage/
+*.log
+
+# Local database and Supabase state
+supabase/.temp/
+supabase/.branches/
+pgdata/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+*.dump
+*.backup
+*.sql.gz
+
+# IDE and OS
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
