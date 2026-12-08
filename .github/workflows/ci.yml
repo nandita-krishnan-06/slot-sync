@@ -89,3 +89,73 @@ jobs:
 
       - name: Prettier
         run: npm run format:check
+
+  integration:
+    name: Database integration (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/api/uv.lock
+
+      - name: Install locked dependencies
+        run: uv sync --locked --python 3.13
+
+      - name: Start local Supabase
+        working-directory: .
+        run: supabase start -x studio
+
+      # Throwaway passwords for this run only, masked in the log.
+      - name: Generate role passwords
+        run: |
+          for name in SLOTSYNC_MIGRATOR_PASSWORD SLOTSYNC_APP_PASSWORD; do
+            value="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Bootstrap roles twice (proves the script is idempotent)
+        run: |
+          uv run --locked python scripts/bootstrap_db.py
+          uv run --locked python scripts/bootstrap_db.py
+
+      - name: Export role connection URLs
+        run: |
+          echo "DATABASE_URL=postgresql+psycopg://slotsync_app:${SLOTSYNC_APP_PASSWORD}@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
+          echo "MIGRATION_DATABASE_URL=postgresql+psycopg://slotsync_migrator:${SLOTSYNC_MIGRATOR_PASSWORD}@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
+
+      - name: Migrate a clean database to head
+        run: uv run --locked alembic upgrade head
+
+      - name: Check models and migrations agree
+        run: uv run --locked alembic check
+
+      - name: Downgrade to base and upgrade again
+        run: |
+          uv run --locked alembic downgrade base
+          uv run --locked alembic upgrade head
+          uv run --locked alembic check
+
+      - name: Integration tests
+        run: uv run --locked pytest -m integration
+
+      - name: Stop local Supabase
+        if: always()
+        working-directory: .
+        run: supabase stop --no-backup
