@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { AuthForm } from "@/app/auth/auth-form";
-import { signIn } from "@/app/auth/actions";
+import { signIn, signInWithGoogle } from "@/app/auth/actions";
 import { safeNextPath } from "@/lib/safe-redirect";
 
 export const metadata = { title: "Sign in · SlotSync" };
 
 const MESSAGES: Record<string, string> = {
   link: "That sign-in link is invalid or has expired. Please sign in again.",
+  google:
+    "Google sign-in is unavailable right now. Please try again or use your email.",
 };
 
 export default async function SignInPage({
@@ -29,6 +31,15 @@ export default async function SignInPage({
             {message}
           </p>
         ) : null}
+        <form action={signInWithGoogle}>
+          <button
+            type="submit"
+            className="w-full rounded border border-slate-500 bg-white px-4 py-2 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          >
+            Continue with Google
+          </button>
+        </form>
+        <p className="text-center text-sm text-slate-700">or use your email</p>
         <AuthForm
           action={signIn}
           submitLabel="Sign in"
