@@ -81,7 +81,18 @@ jobs:
       - name: Production build
         env:
           NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8000
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
         run: npm run build
+
+      # Nothing secret may reach the browser bundle.
+      - name: Check browser bundle for secrets
+        run: |
+          if grep -rlE "postgresql(\+psycopg)?://|sb_secret_|service_role" .next/static; then
+            echo "::error::Secret-looking strings found in the browser bundle"
+            exit 1
+          fi
 
       # Next.js can rewrite tsconfig.json during type generation or build.
       - name: Check generated changes
@@ -145,28 +156,7 @@ jobs:
         working-directory: .
         run: |
           supabase status -o env > "$RUNNER_TEMP/supabase.env"
-          echo "Variables available: $(cut -d= -f1 "$RUNNER_TEMP/supabase.env" | tr '\n' ' ')"
-          python3 - "$RUNNER_TEMP/supabase.env" "$GITHUB_ENV" <<'PY'
-          import shlex, sys
-          # Masks go to stdout (workflow commands); values go to GITHUB_ENV.
-          out = open(sys.argv[2], "a")
-          values = {}
-          for line in open(sys.argv[1]):
-              if "=" in line:
-                  key, raw = line.rstrip("\n").split("=", 1)
-                  values[key] = shlex.split(raw)[0] if raw else ""
-          wanted = {
-              "SUPABASE_PUBLISHABLE_KEY": ("PUBLISHABLE_KEY", "ANON_KEY"),
-              "SUPABASE_SECRET_KEY": ("SECRET_KEY", "SERVICE_ROLE_KEY"),
-              "SUPABASE_SERVICE_ROLE_KEY": ("SERVICE_ROLE_KEY",),
-          }
-          for target, sources in wanted.items():
-              value = next((values[s] for s in sources if values.get(s)), "")
-              if value:
-                  print(f"::add-mask::{value}")
-                  out.write(f"{target}={value}\n")
-          PY
-          echo "SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
+          python3 scripts/ci/supabase_env.py "$RUNNER_TEMP/supabase.env" "$GITHUB_ENV"
           rm "$RUNNER_TEMP/supabase.env"
 
       - name: Migrate a clean database to head
@@ -187,4 +177,99 @@ jobs:
       - name: Stop local Supabase
         if: always()
         working-directory: .
+        run: supabase stop --no-backup
+
+  e2e:
+    name: End-to-end (Playwright, local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/api/uv.lock
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install locked dependencies
+        run: |
+          (cd services/api && uv sync --locked --python 3.13)
+          (cd apps/web && npm ci)
+
+      - name: Start local Supabase
+        run: supabase start -x studio
+
+      - name: Generate role passwords
+        run: |
+          for name in SLOTSYNC_MIGRATOR_PASSWORD SLOTSYNC_APP_PASSWORD; do
+            value="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Export local Supabase URL and keys
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          python3 scripts/ci/supabase_env.py "$RUNNER_TEMP/supabase.env" "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/supabase.env"
+
+      - name: Bootstrap roles and migrate
+        working-directory: services/api
+        run: |
+          uv run --locked python scripts/bootstrap_db.py
+          export MIGRATION_DATABASE_URL="postgresql+psycopg://slotsync_migrator:${SLOTSYNC_MIGRATOR_PASSWORD}@127.0.0.1:54322/postgres"
+          uv run --locked alembic upgrade head
+
+      - name: Start the API
+        working-directory: services/api
+        run: |
+          export DATABASE_URL="postgresql+psycopg://slotsync_app:${SLOTSYNC_APP_PASSWORD}@127.0.0.1:54322/postgres"
+          nohup uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 60); do curl -fsS http://127.0.0.1:8000/api/v1/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/api.log"; exit 1
+
+      - name: Build and start the web app
+        working-directory: apps/web
+        run: |
+          export NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+          export NEXT_PUBLIC_SITE_URL=http://localhost:3000
+          export NEXT_PUBLIC_SUPABASE_URL="$SUPABASE_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+          npm run build
+          nohup npm run start -- --hostname localhost --port 3000 > "$RUNNER_TEMP/web.log" 2>&1 &
+          for _ in $(seq 60); do curl -fsS -o /dev/null http://localhost:3000/sign-in && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/web.log"; exit 1
+
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright journey
+        working-directory: apps/web
+        run: npx playwright test
+
+      - name: Show server logs on failure
+        if: failure()
+        run: |
+          echo "== API"; cat "$RUNNER_TEMP/api.log" || true
+          echo "== Web"; cat "$RUNNER_TEMP/web.log" || true
+
+      - name: Stop local Supabase
+        if: always()
         run: supabase stop --no-backup
