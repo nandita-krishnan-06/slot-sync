@@ -2,7 +2,7 @@
 
 SlotSync is a planned, web-first tool that helps college students across Indian universities find when specific people are simultaneously free. Students can select individual friends, people across groups, or a whole group, then make plans outside SlotSync. The project aims to demonstrate full-stack engineering through reliable scheduling, backend authorization, and accessible interfaces.
 
-**Status:** The walking skeleton (PR #1), the formal PRD and the database and authentication foundation (milestone 5, PRs #4 to #9) are complete. Students can sign up with email and password or Google, and reach a protected Home backed by FastAPI and PostgreSQL. Development is functionality first ([decision 048](DECISIONS.md)): profiles, onboarding and the full Home come next. The Common Ground design experiments are preserved on the `experiment/magnetic-field` branch for the visual finishing stage.
+**Status:** The walking skeleton (PR #1), the formal PRD, the database and authentication foundation (milestone 5, PRs #4 to #10) and profiles and onboarding (milestone 6, PRs #11 to #15) are complete. Students sign up with email and password or Google, complete a short onboarding wizard (name, permanent username, university), and reach a protected Home backed by FastAPI and PostgreSQL. Development is functionality first ([decision 048](DECISIONS.md)): friendships and privacy come next. The Common Ground design experiments are preserved on the `experiment/magnetic-field` branch for the visual finishing stage.
 
 The accepted stack is Next.js App Router with React and TypeScript, Python with FastAPI, PostgreSQL, and Supabase Auth with Google OAuth and email/password. FastAPI owns application logic and authorization in a modular monolith.
 
@@ -126,7 +126,20 @@ Supabase Auth signs each user's access token with an ES256 key and publishes the
 
 Every failure returns the same `401 {"detail":"Not authenticated"}`, so callers cannot tell which check failed. Reasons are logged at debug level, never with the token. The API ignores cookies, which rules out cross-site request forgery. Public keys are cached for 10 minutes, and an unknown `kid` triggers at most one refetch a minute. A signed-out token stays valid until it expires, at most 1 hour (decision D7).
 
-`GET /api/v1/me` is the first protected endpoint. It creates the caller's `app.users` row on first use and returns its `id` and `created_at`. Add `SUPABASE_URL=http://127.0.0.1:54321` to `services/api/.env` next to `DATABASE_URL`. The code lives in [`app/auth/jwt.py`](services/api/app/auth/jwt.py) (verification), [`app/auth/dependencies.py`](services/api/app/auth/dependencies.py) (the `CurrentUser` dependency) and [`app/users/router.py`](services/api/app/users/router.py).
+`GET /api/v1/me` is the first protected endpoint. It creates the caller's `app.users` row on first use and returns its `id`, `created_at` and profile. Add `SUPABASE_URL=http://127.0.0.1:54321` to `services/api/.env` next to `DATABASE_URL`. The code lives in [`app/auth/jwt.py`](services/api/app/auth/jwt.py) (verification), [`app/auth/dependencies.py`](services/api/app/auth/dependencies.py) (the `CurrentUser` dependency) and [`app/users/router.py`](services/api/app/users/router.py).
+
+## Profiles and onboarding
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/me` | The caller's account, with `profile` set to `null` until onboarding finishes. |
+| `POST /api/v1/me/profile` | Create the caller's profile once. `409 username_taken` or `409 profile_exists`, `422` for invalid fields. |
+| `PATCH /api/v1/me/profile` | Edit your own profile. Sending `username` is a `422`: usernames are permanent. |
+| `GET /api/v1/universities?q=` | Search the seeded university list, prefix matches first, at most 20 results. |
+
+None of these takes a user id. The caller is always the verified token's subject, so nobody can read or change someone else's profile through them. The database enforces the same rules as the API (see [`app/profiles/models.py`](services/api/app/profiles/models.py)), and its unique constraint decides username races. The university list is seeded by the migration and is read-only for `slotsync_app`.
+
+After changing an endpoint, regenerate the shared contract: run `uv run --locked python scripts/export_openapi.py` in `services/api`, then `npm run gen:api` in `apps/web`, and commit both generated files.
 
 ## Web sign-in and sessions
 
@@ -138,7 +151,9 @@ The web app signs students in with Supabase Auth and keeps the session in HTTP c
 | `/auth/callback` | The confirmation link (and later Google) returns here with a one-time code, which is exchanged for a session. |
 | `/auth/confirm` | Verifies `token_hash` links, which also work in a different browser. |
 | `/sign-in` | Server action signs in. One generic error covers a wrong password, an unknown email and an unconfirmed email. `?next=` accepts only same-site paths. |
-| `/home` | Protected. `proxy.ts` redirects signed-out visitors. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. |
+| `/onboarding` | Protected. A four-step wizard: name and permanent username, university, optional details, then review. Finish creates the profile with one request. People who already have a profile are sent to `/home`. |
+| `/home` | Protected and needs a profile. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. Shows the profile and setup progress. |
+| `/profile` | Protected and needs a profile. Edit everything except the username. |
 | Sign out | Server action ends the session and returns to `/sign-in`. |
 
 Only [`proxy.ts`](apps/web/proxy.ts) refreshes sessions, because refresh tokens are single-use. The browser bundle holds only public values. CI fails the build if it finds a database URL or secret key there. Run the browser journey with `npm run test:e2e` from `apps/web` once all three services are running. CI's `e2e` job runs it against a fresh local Supabase.
@@ -172,7 +187,7 @@ The script checks the API lockfile and environment, runs Ruff and pytest, then r
 
 ### Continuous integration
 
-GitHub Actions runs the same checks on every pull request and on pushes to `main`, defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). The `api` job runs Ruff and pytest with the locked uv environment on Python 3.13. The `web` job runs ESLint, type checking, Vitest, a production build, a `tsconfig.json` stability check and Prettier on Node.js 26. The workflow uses a read-only token, pins third-party actions to full commit SHAs, needs no repository secrets, and cancels superseded runs on the same branch. Later tasks add database integration and end-to-end jobs.
+GitHub Actions runs the same checks on every pull request and on pushes to `main`, defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). The `api` job runs Ruff and pytest with the locked uv environment on Python 3.13. The `web` job runs ESLint, type checking, Vitest, a production build, a `tsconfig.json` stability check and Prettier on Node.js 26. The workflow uses a read-only token, pins third-party actions to full commit SHAs, needs no repository secrets, and cancels superseded runs on the same branch. The `integration` job migrates a fresh local Supabase up, down and up again, checks for model drift, and runs the database and API integration tests. The `e2e` job runs the Playwright journey. The `api` and `web` jobs also fail when the committed OpenAPI schema or the generated TypeScript types are stale.
 
 Starlette [recommends HTTPX2 for `TestClient`](https://starlette.dev/testclient/). The API keeps its locked HTTPX test dependency until HTTPX2 can be installed, resolved into `uv.lock`, and verified against the existing pytest suite. The upstream warning remains visible.
 
