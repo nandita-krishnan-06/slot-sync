@@ -153,7 +153,10 @@ The web app signs students in with Supabase Auth and keeps the session in HTTP c
 | `/sign-in` | Server action signs in. One generic error covers a wrong password, an unknown email and an unconfirmed email. `?next=` accepts only same-site paths. |
 | `/onboarding` | Protected. A four-step wizard: name and permanent username, university, optional details, then review. Finish creates the profile with one request. People who already have a profile are sent to `/home`. |
 | `/home` | Protected and needs a profile. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. Shows the profile and setup progress. |
-| `/profile` | Protected and needs a profile. Edit everything except the username. |
+| `/profile` | Protected and needs a profile. Edit everything except the username, and set or change a password (Google accounts can add one). Supabase's secure password change is on, so an older session must enter a code sent by email first. |
+| `/forgot-password` | Emails a password reset link. The notice is the same whether or not the address has an account. The link works in the browser that asked for it. |
+| `/auth/recovery` | The reset link returns here with a one-time code, which signs the user in and opens `/reset-password`. |
+| `/reset-password` | Protected. Choose a new password after a reset link. |
 | Sign out | Server action ends the session and returns to `/sign-in`. |
 
 Only [`proxy.ts`](apps/web/proxy.ts) refreshes sessions, because refresh tokens are single-use. The browser bundle holds only public values. CI fails the build if it finds a database URL or secret key there. Run the browser journey with `npm run test:e2e` from `apps/web` once all three services are running. CI's `e2e` job runs it against a fresh local Supabase.

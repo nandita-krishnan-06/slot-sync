@@ -6,11 +6,14 @@ const PASSWORD = "correct-horse-battery-1";
 async function confirmationLink(
   request: APIRequestContext,
   email: string,
+  subject = "",
 ): Promise<string> {
   // Mailpit is Supabase's local SMTP catcher; poll until the email arrives.
   for (let attempt = 0; attempt < 30; attempt++) {
     const search = await request.get(`${MAILPIT}/api/v1/search`, {
-      params: { query: `to:"${email}"` },
+      params: {
+        query: subject ? `to:"${email}" subject:"${subject}"` : `to:"${email}"`,
+      },
     });
     const { messages } = (await search.json()) as {
       messages: { ID: string }[];
@@ -112,10 +115,49 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await expect(page).toHaveURL(/\/profile$/);
   await page.getByLabel("Department").fill("Computer Science");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toHaveText("Profile saved.");
+  await expect(page.getByText("Profile saved.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Department")).toHaveValue("Computer Science");
   await expect(page.getByTestId("username")).toHaveText(`@${username}`);
+
+  // Change the password on the profile page, then sign in with it.
+  const changed = "correct-horse-battery-2";
+  const passwordSection = page.getByRole("region", {
+    name: "Set or change password",
+  });
+  await passwordSection
+    .getByLabel("New password", { exact: true })
+    .fill(changed);
+  await passwordSection.getByLabel("Confirm new password").fill(changed);
+  await passwordSection.getByRole("button", { name: "Save password" }).click();
+  await expect(passwordSection.getByText("Password saved.")).toBeVisible();
+  await page.goto("/home");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(changed);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+
+  // Forgot password: the emailed link opens a page to choose a new one.
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "If an account uses that address",
+  );
+  await page.goto(await confirmationLink(request, email, "Reset"));
+  await expect(page).toHaveURL(/\/reset-password$/);
+  const reset = "correct-horse-battery-3";
+  await page.getByLabel("New password", { exact: true }).fill(reset);
+  await page.getByLabel("Confirm new password").fill(reset);
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(reset);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/home$/);
 });
 
 test("an open redirect in next is ignored", async ({ page }) => {

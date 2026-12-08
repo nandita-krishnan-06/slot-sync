@@ -48,6 +48,11 @@ export default async function SignInPage({
           next={safeNextPath(next)}
         />
         <p>
+          <Link href="/forgot-password" className="text-blue-800 underline">
+            Forgot your password?
+          </Link>
+        </p>
+        <p>
           New to SlotSync?{" "}
           <Link href="/sign-up" className="text-blue-800 underline">
             Create an account
