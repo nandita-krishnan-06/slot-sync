@@ -36,7 +36,7 @@ uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```powershell
 Set-Location D:\Projects\SlotSync\apps\web
 $env:npm_config_cache = 'D:\Projects\.cache\npm'
-if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }  # then add the publishable key
 # First run only if package-lock.json is missing:
 # npm.cmd install --package-lock-only
 npm.cmd ci
@@ -127,6 +127,21 @@ Supabase Auth signs each user's access token with an ES256 key and publishes the
 Every failure returns the same `401 {"detail":"Not authenticated"}`, so callers cannot tell which check failed. Reasons are logged at debug level, never with the token. The API ignores cookies, which rules out cross-site request forgery. Public keys are cached for 10 minutes, and an unknown `kid` triggers at most one refetch a minute. A signed-out token stays valid until it expires, at most 1 hour (decision D7).
 
 `GET /api/v1/me` is the first protected endpoint. It creates the caller's `app.users` row on first use and returns its `id` and `created_at`. Add `SUPABASE_URL=http://127.0.0.1:54321` to `services/api/.env` next to `DATABASE_URL`. The code lives in [`app/auth/jwt.py`](services/api/app/auth/jwt.py) (verification), [`app/auth/dependencies.py`](services/api/app/auth/dependencies.py) (the `CurrentUser` dependency) and [`app/users/router.py`](services/api/app/users/router.py).
+
+## Web sign-in and sessions
+
+The web app signs students in with Supabase Auth and keeps the session in HTTP cookies through `@supabase/ssr`. Copy `apps/web/.env.example` to `.env.local` and paste the publishable key that `supabase status` prints. With local Supabase, the API and the web app running, open [http://localhost:3000/sign-up](http://localhost:3000/sign-up). Confirmation emails arrive in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).
+
+| Path | What happens |
+| --- | --- |
+| `/sign-up` | Server action creates the account. Email confirmation is required, and the notice is identical whether or not the address already has an account. |
+| `/auth/callback` | The confirmation link (and later Google) returns here with a one-time code, which is exchanged for a session. |
+| `/auth/confirm` | Verifies `token_hash` links, which also work in a different browser. |
+| `/sign-in` | Server action signs in. One generic error covers a wrong password, an unknown email and an unconfirmed email. `?next=` accepts only same-site paths. |
+| `/home` | Protected. `proxy.ts` redirects signed-out visitors. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. |
+| Sign out | Server action ends the session and returns to `/sign-in`. |
+
+Only [`proxy.ts`](apps/web/proxy.ts) refreshes sessions, because refresh tokens are single-use. The browser bundle holds only public values. CI fails the build if it finds a database URL or secret key there. Run the browser journey with `npm run test:e2e` from `apps/web` once all three services are running. CI's `e2e` job runs it against a fresh local Supabase.
 
 ## Verify the walking skeleton
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BackendStatus } from "./backend-status";
 
 export default function HomePage() {
@@ -8,6 +9,14 @@ export default function HomePage() {
           <h1 className="text-4xl font-semibold">SlotSync</h1>
           <p className="text-slate-700">Engineering foundation milestone</p>
         </header>
+        <nav aria-label="Account" className="flex gap-4">
+          <Link href="/sign-in" className="text-blue-800 underline">
+            Sign in
+          </Link>
+          <Link href="/sign-up" className="text-blue-800 underline">
+            Create an account
+          </Link>
+        </nav>
         <section
           aria-labelledby="backend-status-heading"
           className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
