@@ -52,6 +52,37 @@ npm.cmd run dev -- --hostname localhost --port 3000
 
 `NEXT_PUBLIC_API_BASE_URL` is visible in the browser. Restart the dev server after changing `.env.local` and set the value before running a production build. Use `localhost` for the frontend address because CORS matches the browser origin exactly, including scheme, host, and port.
 
+## Local Supabase
+
+Local Supabase supplies PostgreSQL and Supabase Auth in Docker. Its configuration is [`supabase/config.jsonc`](supabase/config.jsonc), the JSON-with-comments format written by Supabase CLI 3.x. Install the CLI once with Scoop, keeping Scoop on D:, and hold it at the version CI will use.
+
+```powershell
+[Environment]::SetEnvironmentVariable('SCOOP','D:\Projects\Tools\scoop','User')
+$env:SCOOP = 'D:\Projects\Tools\scoop'
+irm get.scoop.sh | iex
+scoop install supabase
+scoop hold supabase
+supabase --version   # expect 3.5.0
+```
+
+Start and stop the stack from the repository root. The first start downloads about 3.9 GB of images into Docker's storage on D:; later starts take seconds.
+
+```powershell
+Set-Location D:\Projects\SlotSync
+supabase start
+supabase status
+supabase stop
+```
+
+| Service | Local URL |
+| --- | --- |
+| Supabase API gateway (Auth at `/auth/v1`) | `http://127.0.0.1:54321` |
+| PostgreSQL | `127.0.0.1:54322` |
+| Studio dashboard | [http://127.0.0.1:54323](http://127.0.0.1:54323) |
+| Auth signing keys (JWKS) | [http://127.0.0.1:54321/auth/v1/.well-known/jwks.json](http://127.0.0.1:54321/auth/v1/.well-known/jwks.json) |
+
+The stack runs only Postgres, Auth, the Kong gateway, Studio, postgres-meta and the Mailpit local email server. Realtime, Storage, Edge Functions, Analytics and the PostgREST Data API are disabled, so the browser cannot reach application tables directly. Auth requires email confirmation, a 10-character minimum password, and exact redirect URLs on `http://localhost:3000`. Local access tokens are signed with ES256 and the public key is served at the JWKS URL, matching hosted Supabase. `supabase status` prints the local keys; they are throwaway development values, but keep the secret key out of commits and logs anyway.
+
 ## Verify the walking skeleton
 
 With both dependency environments already installed, stop the Next.js dev server and run this from any PowerShell directory.
