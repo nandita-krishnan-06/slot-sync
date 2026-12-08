@@ -29,12 +29,6 @@ def upgrade() -> None:
             server_default=sa.text("now()"),
             nullable=False,
         ),
-        sa.ForeignKeyConstraint(
-            ["id"],
-            ["auth.users.id"],
-            name=op.f("fk_users_id_users"),
-            ondelete="CASCADE",
-        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_users")),
         schema="app",
     )

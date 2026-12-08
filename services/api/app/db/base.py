@@ -1,4 +1,4 @@
-from sqlalchemy import Column, MetaData, Table, Uuid
+from sqlalchemy import MetaData
 from sqlalchemy.orm import DeclarativeBase
 
 # Every application table lives in the dedicated `app` schema (decision D1).
@@ -15,13 +15,3 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(schema="app", naming_convention=NAMING_CONVENTION)
-
-
-# A reference-only stub of Supabase's auth.users so foreign keys resolve.
-# Supabase owns this table; Alembic is configured never to create or alter it.
-auth_users = Table(
-    "users",
-    Base.metadata,
-    Column("id", Uuid, primary_key=True),
-    schema="auth",
-)

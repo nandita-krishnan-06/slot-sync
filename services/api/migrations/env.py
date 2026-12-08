@@ -43,7 +43,7 @@ def include_name(name, type_, parent_names):
 
 
 def include_object(obj, name, type_, reflected, compare_to):
-    # Never emit DDL for the auth.users reference stub or any other schema.
+    # Never emit DDL for tables outside the application schema.
     if type_ == "table":
         return obj.schema == APP_SCHEMA
     return True

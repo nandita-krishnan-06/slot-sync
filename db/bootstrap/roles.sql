@@ -77,19 +77,46 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO slotsync_app;
 
 RESET ROLE;
 
--- 5. app.users references auth.users(id) so that deleting an account deletes
---    its application data (decision D2). The migrator may reference the key
---    but cannot read or change Supabase Auth data.
-GRANT USAGE ON SCHEMA auth TO slotsync_migrator;
-GRANT REFERENCES (id) ON auth.users TO slotsync_migrator;
-
--- 6. GRANT only warns when the grantor lacks the grant option, so verify.
-DO $$
+-- 5. Deleting a Supabase Auth account deletes its application data
+--    (decision D2). A foreign key to auth.users is not possible: Supabase's
+--    postgres role holds no GRANT OPTION on the auth schema, so a table owned
+--    by slotsync_migrator cannot reference it. Instead an AFTER DELETE trigger
+--    on auth.users calls a SECURITY DEFINER function owned by the migrator,
+--    which deletes the matching app.users row (and, later, everything that
+--    cascades from it inside the app schema).
+SET ROLE slotsync_migrator;
+CREATE OR REPLACE FUNCTION app.delete_user_data_on_auth_delete()
+    RETURNS trigger
+    LANGUAGE plpgsql
+    SECURITY DEFINER
+    SET search_path = ''
+AS $$
 BEGIN
-    IF NOT has_schema_privilege('slotsync_migrator', 'auth', 'USAGE')
-       OR NOT has_column_privilege('slotsync_migrator', 'auth.users', 'id', 'REFERENCES') THEN
-        RAISE EXCEPTION 'slotsync_migrator could not be granted REFERENCES on auth.users(id). '
-            'Run this file as a role holding those privileges with GRANT OPTION.';
+    -- app.users exists only after `alembic upgrade head`.
+    IF to_regclass('app.users') IS NOT NULL THEN
+        DELETE FROM app.users WHERE id = OLD.id;
     END IF;
+    RETURN OLD;
 END
 $$;
+REVOKE ALL ON FUNCTION app.delete_user_data_on_auth_delete() FROM PUBLIC;
+RESET ROLE;
+
+-- The administrator may look the function up and attach it, nothing more.
+SET ROLE slotsync_migrator;
+DO $$
+BEGIN
+    EXECUTE format('GRANT USAGE ON SCHEMA app TO %I', session_user);
+    EXECUTE format(
+        'GRANT EXECUTE ON FUNCTION app.delete_user_data_on_auth_delete() TO %I',
+        session_user
+    );
+END
+$$;
+RESET ROLE;
+
+-- OR REPLACE needs only the TRIGGER privilege; DROP TRIGGER needs ownership.
+CREATE OR REPLACE TRIGGER slotsync_delete_user_data
+    AFTER DELETE ON auth.users
+    FOR EACH ROW
+    EXECUTE FUNCTION app.delete_user_data_on_auth_delete();

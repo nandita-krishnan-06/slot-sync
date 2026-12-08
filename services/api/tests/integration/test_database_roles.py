@@ -34,11 +34,6 @@ def test_app_role_reads_and_writes_rows(app_conn, auth_user_id):
     app_conn.execute("DELETE FROM app.users WHERE id = %s", (auth_user_id,))
 
 
-def test_app_users_requires_an_existing_auth_account(app_conn):
-    with pytest.raises(errors.ForeignKeyViolation):
-        app_conn.execute("INSERT INTO app.users (id) VALUES (%s)", (uuid.uuid4(),))
-
-
 def test_deleting_auth_account_deletes_app_user(admin, app_conn, auth_user_id):
     app_conn.execute("INSERT INTO app.users (id) VALUES (%s)", (auth_user_id,))
     admin.execute("DELETE FROM auth.users WHERE id = %s", (auth_user_id,))
@@ -68,6 +63,11 @@ def test_app_role_cannot_change_schema_or_read_auth(app_conn, statement):
 def test_migrator_cannot_read_auth_data(migrator_conn):
     with pytest.raises(errors.InsufficientPrivilege):
         migrator_conn.execute("SELECT email FROM auth.users LIMIT 1")
+
+
+def test_deletion_hook_is_not_callable_by_others(app_conn):
+    with pytest.raises(errors.InsufficientPrivilege):
+        app_conn.execute("SELECT app.delete_user_data_on_auth_delete()")
 
 
 def test_roles_have_no_elevated_attributes(admin):
