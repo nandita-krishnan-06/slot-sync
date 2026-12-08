@@ -1,3 +1,9 @@
+import type { components } from "@/lib/api-types";
+
+/** Response shapes generated from the API's OpenAPI schema (npm run gen:api). */
+export type ApiSchemas = components["schemas"];
+type MeResponse = ApiSchemas["MeResponse"];
+
 export type Me = { id: string; createdAt: string };
 
 export type MeResult =
@@ -8,7 +14,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function parseMe(body: unknown): Me | null {
   if (typeof body !== "object" || body === null) return null;
-  const { id, created_at: createdAt } = body as Record<string, unknown>;
+  // Keyed by the generated type, so renaming a field in the API breaks the
+  // type check here instead of failing silently at runtime.
+  const { id, created_at: createdAt } = body as Partial<
+    Record<keyof MeResponse, unknown>
+  >;
   if (typeof id !== "string" || !UUID.test(id)) return null;
   if (typeof createdAt !== "string" || Number.isNaN(Date.parse(createdAt)))
     return null;

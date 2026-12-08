@@ -46,6 +46,10 @@ jobs:
       - name: pytest
         run: uv run --locked pytest
 
+      # The web app's TypeScript types are generated from this file.
+      - name: Check OpenAPI schema is current
+        run: uv run --locked python scripts/export_openapi.py --check
+
   web:
     name: Web (ESLint, types, Vitest, build, Prettier)
     runs-on: ubuntu-latest
@@ -68,6 +72,11 @@ jobs:
 
       - name: Install locked dependencies
         run: npm ci
+
+      - name: Check generated API types are current
+        run: |
+          npm run gen:api
+          git diff --exit-code -- lib/api-types.ts
 
       - name: ESLint
         run: npm run lint
