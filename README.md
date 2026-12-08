@@ -2,7 +2,7 @@
 
 SlotSync is a planned, web-first tool that helps college students across Indian universities find when specific people are simultaneously free. Students can select individual friends, people across groups, or a whole group, then make plans outside SlotSync. The project aims to demonstrate full-stack engineering through reliable scheduling, backend authorization, and accessible interfaces.
 
-**Status:** The walking skeleton was verified and merged through PR #1, and the formal PRD and independent review are complete. Development is now functionality first ([decision 048](DECISIONS.md)): the database and authentication foundation is next, followed by profiles, onboarding and a protected Home. The Common Ground design experiments are preserved on the `experiment/magnetic-field` branch for the visual finishing stage.
+**Status:** The walking skeleton (PR #1), the formal PRD and the database and authentication foundation (milestone 5, PRs #4 to #9) are complete. Students can sign up with email and password or Google, and reach a protected Home backed by FastAPI and PostgreSQL. Development is functionality first ([decision 048](DECISIONS.md)): profiles, onboarding and the full Home come next. The Common Ground design experiments are preserved on the `experiment/magnetic-field` branch for the visual finishing stage.
 
 The accepted stack is Next.js App Router with React and TypeScript, Python with FastAPI, PostgreSQL, and Supabase Auth with Google OAuth and email/password. FastAPI owns application logic and authorization in a modular monolith.
 
@@ -143,7 +143,24 @@ The web app signs students in with Supabase Auth and keeps the session in HTTP c
 
 Only [`proxy.ts`](apps/web/proxy.ts) refreshes sessions, because refresh tokens are single-use. The browser bundle holds only public values. CI fails the build if it finds a database URL or secret key there. Run the browser journey with `npm run test:e2e` from `apps/web` once all three services are running. CI's `e2e` job runs it against a fresh local Supabase.
 
-## Verify the walking skeleton
+### Google sign-in
+
+Google sign-in needs a free OAuth client from Google Cloud Console:
+
+1. Create a project.
+2. Configure the OAuth consent screen as External in testing mode, with your account as a test user.
+3. Create a **Web application** OAuth client with the authorised redirect URI `http://127.0.0.1:54321/auth/v1/callback`.
+
+Put the values in `supabase/.env` (gitignored) and restart Supabase:
+
+```
+SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...
+SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=...
+```
+
+**Continue with Google** starts a PKCE flow that returns through `/auth/callback`. Open the app at `localhost`, not `127.0.0.1`, so the session cookies match. Automated tests stop at Google's sign-in page, so a real Google sign-in is checked by hand.
+
+## Verify everything
 
 With both dependency environments already installed, stop the Next.js dev server and run this from any PowerShell directory.
 

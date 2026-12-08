@@ -2,7 +2,7 @@
 
 ## 1. Document status and purpose
 
-**Approved.** The formal PRD and independent review are complete. Task 009 incorporated the owner-approved corrections, and Task 010 verified the final documentation. On 8 December 2026 the owner adopted functionality-first delivery ([decision 048](DECISIONS.md)) and moved reviewed timetable image extraction into the MVP ([decision 049](DECISIONS.md)). The database and authentication foundation is the next milestone. This document defines product behaviour and observable release criteria. The [decision register](DECISIONS.md) records approval history, the [technical design](TECHNICAL_DESIGN.md) defines engineering boundaries, and the [roadmap](ROADMAP.md) sequences delivery.
+**Approved.** The formal PRD and independent review are complete. Task 009 incorporated the owner-approved corrections, and Task 010 verified the final documentation. On 8 December 2026 the owner adopted functionality-first delivery ([decision 048](DECISIONS.md)) and moved reviewed timetable image extraction into the MVP ([decision 049](DECISIONS.md)). The database and authentication foundation (roadmap milestone 5) is complete. Profiles, onboarding and the protected Home are next. This document defines product behaviour and observable release criteria. The [decision register](DECISIONS.md) records approval history, the [technical design](TECHNICAL_DESIGN.md) defines engineering boundaries, and the [roadmap](ROADMAP.md) sequences delivery.
 
 Numbered requirements are stable references. A requirement marked **Deferred** applies to a future release. **Recommended** behaviour is a candidate for design or implementation. Decisions under [Open decisions](#15-open-decisions) require resolution before the affected work.
 

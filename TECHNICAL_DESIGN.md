@@ -8,6 +8,10 @@ Check token signature, issuer, audience, and expiry. Derive the actor from the v
 
 Use SQLAlchemy and Supabase-hosted PostgreSQL in production. Alembic is the sole migration authority for application-owned schemas. Use separate migration credentials and minimally privileged runtime credentials. Disable unnecessary direct application-data APIs. Keep privileged credentials on the server. Supabase Auth retains ownership of its managed schema.
 
+### Implemented authentication and database foundation
+
+Milestone 5 implements these boundaries ([decisions 051 to 055](DECISIONS.md)). The browser signs in directly with Supabase Auth, which stores the session in cookies. `proxy.ts` refreshes the session, and server-rendered pages verify it with `getClaims()` before forwarding the access token to FastAPI. FastAPI's `CurrentUser` dependency verifies the token against Supabase's published ES256 public keys and derives the actor from `sub`. Endpoints then read and write the `app` schema as `slotsync_app`. Only Alembic, as `slotsync_migrator`, changes the schema. Supabase owns the `auth` schema. A trigger there removes a user's application data when their account is deleted. Per-resource authorization for relationships, privacy and groups builds on `CurrentUser` in later milestones.
+
 ## API and domain
 
 Use REST with OpenAPI-generated TypeScript types. Validate identifiers, dates, durations, and choices at the boundary. Treat selections as untrusted and authorize resolved identities without dropping anyone. Distinguish no possible qualifying window, insufficient information, results alongside incomplete coverage, and failed authorization. Before the affected API contract, define server authorization evaluation and response ordering for in-flight operations. Once loss or downgrade is known, clear affected protected data and invalidate affected discovery results on denial. Older responses must not restore cleared information. Verify that invitation validity and limits hold during concurrent acceptance and that retries create no duplicate state.
@@ -41,7 +45,7 @@ Use pytest for backend tests, Vitest for frontend unit tests, Playwright for end
 | Containers | Docker Desktop with WSL2, Docker virtual disk storage relocated to D: |
 | JavaScript | Node.js 26.13.1 and npm 11.20.0 |
 | Python | Python 3.13.0 available, Python 3.15 is the system default, uv 0.11.21 available |
-| Local services | Local Supabase has yet to be initialised. Free space on C: is limited. |
+| Local services | Local Supabase runs through Supabase CLI 3.5.0 (Scoop, `D:\Projects\Tools\scoop`). Its images use about 3.9 GB of Docker storage on D:, and the running stack uses about 550 MiB of RAM. Free space on C: is limited. |
 
 Use a monorepo with `apps/web` and `services/api`, Node.js 26 LTS with npm, and Python 3.13 explicitly selected through uv. Use Docker for local Supabase and account for container disk and memory use. The installed versions describe the workstation. Runtime support and dependency pins are implementation decisions.
 
