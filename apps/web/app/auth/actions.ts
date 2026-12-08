@@ -7,6 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 
 export type AuthFormState = { error?: string; notice?: string };
 
+const SIGN_UP_NOTICE =
+  "Check your email for a confirmation link to finish signing up. If you already have an account, sign in instead, with Google if that is how you signed up.";
+const SIGN_IN_ERROR =
+  "Email or password is incorrect, or the email is not confirmed yet. If you signed up with Google, use Continue with Google.";
+
 const MIN_PASSWORD_LENGTH = 10;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,12 +32,10 @@ export async function signIn(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    // One message for wrong password, unknown email and unconfirmed email,
+    // One message for wrong password, unknown email, unconfirmed email and
+    // Google-only accounts (which have no password),
     // so the form does not reveal whether an account exists.
-    return {
-      error:
-        "Email or password is incorrect, or the email is not confirmed yet.",
-    };
+    return { error: SIGN_IN_ERROR };
   }
   redirect(safeNextPath(formData.get("next")));
 }
@@ -56,17 +59,19 @@ export async function signUp(
     password,
     options: { emailRedirectTo: `${publicEnv().siteUrl}/auth/callback` },
   });
-  if (error) {
+  if (error && error.code !== "user_already_exists") {
+    // Log the reason (never the email or password) so failures can be traced.
+    console.warn("sign-up failed", { code: error.code, status: error.status });
     if (error.code === "weak_password")
       return { error: "Choose a stronger password." };
     if (error.status === 429)
       return { error: "Too many attempts. Please wait and try again." };
     return { error: "Sign-up is unavailable right now. Please try again." };
   }
-  // Same notice whether or not the address already has an account.
-  return {
-    notice: "Check your email for a confirmation link to finish signing up.",
-  };
+  // Same notice whether or not the address already has an account, including
+  // when Supabase reports user_already_exists (for example an account created
+  // with Google), so the form cannot be used to check who has signed up.
+  return { notice: SIGN_UP_NOTICE };
 }
 
 export async function signInWithGoogle(): Promise<void> {

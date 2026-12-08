@@ -1,0 +1,80 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import {
+  createProfile,
+  searchUniversities,
+  type ProfileCreate,
+  type ProfileField,
+  type University,
+} from "@/lib/api";
+import { publicEnv } from "@/lib/env";
+import { getViewer } from "@/lib/session";
+
+export type UniversitySearch =
+  | { ok: true; universities: University[] }
+  | { ok: false };
+
+/** Searches the university list for the wizard. Runs on the server, so the
+ *  access token never has to be handed to browser code. */
+export async function findUniversities(
+  query: unknown,
+): Promise<UniversitySearch> {
+  const viewer = await getViewer();
+  if (viewer.state !== "ready") return { ok: false };
+  const result = await searchUniversities(
+    publicEnv().apiBaseUrl,
+    viewer.accessToken,
+    typeof query === "string" ? query : "",
+  );
+  return result.ok
+    ? { ok: true, universities: result.universities }
+    : { ok: false };
+}
+
+export type FinishResult =
+  | { ok: false; error: string }
+  | { ok: false; fieldErrors: Partial<Record<ProfileField, string>> };
+
+const KEYS = [
+  "display_name",
+  "username",
+  "university_id",
+  "custom_university",
+  "degree",
+  "department",
+  "graduation_year",
+] as const;
+
+/** Sends the finished wizard to the API in one request, then opens Home. */
+export async function finishOnboarding(input: unknown): Promise<FinishResult> {
+  const viewer = await getViewer();
+  if (viewer.state === "signed-out") redirect("/sign-in?next=/onboarding");
+  if (viewer.state === "unavailable") {
+    return {
+      ok: false,
+      error: "We couldn't reach SlotSync. Please try again.",
+    };
+  }
+  // The browser is untrusted: forward only known fields. The API validates
+  // every value and derives whose profile it is from the token, never the body.
+  const source = (typeof input === "object" && input) || {};
+  const body = Object.fromEntries(
+    KEYS.map((key) => [key, (source as Record<string, unknown>)[key] ?? null]),
+  ) as ProfileCreate;
+
+  const result = await createProfile(
+    publicEnv().apiBaseUrl,
+    viewer.accessToken,
+    body,
+  );
+  if (result.ok || result.reason === "exists") redirect("/home");
+  if (result.reason === "unauthorized") redirect("/sign-in?next=/onboarding");
+  if (result.reason === "invalid") {
+    return { ok: false, fieldErrors: result.fieldErrors };
+  }
+  return {
+    ok: false,
+    error: "Your profile couldn't be saved right now. Please try again.",
+  };
+}

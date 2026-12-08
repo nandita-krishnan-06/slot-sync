@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchMe } from "./api";
+import {
+  createProfile,
+  fetchMe,
+  fieldErrorsFrom,
+  searchUniversities,
+} from "./api";
 
 const API = "http://127.0.0.1:8000";
 const ME = {
@@ -23,7 +28,7 @@ describe("fetchMe", () => {
 
     expect(result).toEqual({
       ok: true,
-      me: { id: ME.id, createdAt: ME.created_at },
+      me: { id: ME.id, createdAt: ME.created_at, profile: null },
     });
     const [url, init] = fetchImpl.mock.calls[0];
     expect(String(url)).toBe("http://127.0.0.1:8000/api/v1/me");
@@ -52,5 +57,111 @@ describe("fetchMe", () => {
       ok: false,
       reason: "unavailable",
     });
+  });
+});
+
+const PROFILE = {
+  username: "asha_rao",
+  display_name: "Asha Rao",
+  university: { id: null, name: "Example College" },
+  degree: null,
+  department: null,
+  graduation_year: 2027,
+  created_at: "2026-12-08T10:00:00Z",
+  updated_at: "2026-12-08T10:00:00Z",
+};
+
+const BODY = {
+  display_name: "Asha Rao",
+  username: "asha_rao",
+  university_id: null,
+  custom_university: "Example College",
+};
+
+describe("fetchMe with a profile", () => {
+  it("returns the profile", async () => {
+    const result = await fetchMe(
+      API,
+      "t",
+      respond(200, { ...ME, profile: PROFILE }),
+    );
+    expect(result).toEqual({
+      ok: true,
+      me: { id: ME.id, createdAt: ME.created_at, profile: PROFILE },
+    });
+  });
+
+  it("treats a malformed profile as unavailable", async () => {
+    const result = await fetchMe(
+      API,
+      "t",
+      respond(200, { ...ME, profile: { username: 1 } }),
+    );
+    expect(result).toEqual({ ok: false, reason: "unavailable" });
+  });
+});
+
+describe("createProfile", () => {
+  it("posts JSON with the token and returns the profile", async () => {
+    const fetchImpl = respond(201, PROFILE);
+    expect(await createProfile(API, "token-1", BODY, fetchImpl)).toEqual({
+      ok: true,
+      profile: PROFILE,
+    });
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(String(url)).toBe("http://127.0.0.1:8000/api/v1/me/profile");
+    expect(init.method).toBe("POST");
+    expect(init.headers.Authorization).toBe("Bearer token-1");
+    expect(JSON.parse(init.body)).toEqual(BODY);
+  });
+
+  it("maps a taken username to the username field", async () => {
+    const taken = respond(409, {
+      detail: { code: "username_taken", field: "username" },
+    });
+    expect(await createProfile(API, "t", BODY, taken)).toEqual({
+      ok: false,
+      reason: "invalid",
+      fieldErrors: { username: "That username is taken. Try another." },
+    });
+  });
+
+  it("reports an existing profile", async () => {
+    const exists = respond(409, { detail: { code: "profile_exists" } });
+    expect(await createProfile(API, "t", BODY, exists)).toEqual({
+      ok: false,
+      reason: "exists",
+    });
+  });
+
+  it("maps validation errors to fields", () => {
+    expect(
+      fieldErrorsFrom(422, {
+        detail: [
+          { loc: ["body", "username"], msg: "Value error, is reserved" },
+          { loc: ["body"], msg: "Value error, choose a university" },
+        ],
+      }),
+    ).toEqual({ username: "Is reserved", university: "Choose a university" });
+  });
+});
+
+describe("searchUniversities", () => {
+  it("sends the query and drops malformed entries", async () => {
+    const good = {
+      id: ME.id,
+      name: "Example University",
+      city: null,
+      state: null,
+    };
+    const fetchImpl = respond(200, [good, { id: "x", name: 3 }]);
+    expect(await searchUniversities(API, "t", "delhi", fetchImpl)).toEqual({
+      ok: true,
+      universities: [good],
+    });
+    const [url] = fetchImpl.mock.calls[0];
+    expect(String(url)).toBe(
+      "http://127.0.0.1:8000/api/v1/universities?q=delhi&limit=10",
+    );
   });
 });
