@@ -74,6 +74,20 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA app
 -- Cover objects that already exist when this file is rerun.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA app TO slotsync_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app TO slotsync_app;
+-- Reference tables that only Alembic data migrations may change stay
+-- read-only for the runtime role, even when this file reruns the grant above.
+-- Keep this list in step with the migrations that create such tables.
+DO $$
+DECLARE
+    t text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['app.universities'] LOOP
+        IF to_regclass(t) IS NOT NULL THEN
+            EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON %s FROM slotsync_app', t);
+        END IF;
+    END LOOP;
+END
+$$;
 
 RESET ROLE;
 
