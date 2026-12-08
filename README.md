@@ -62,6 +62,10 @@ With both dependency environments already installed, stop the Next.js dev server
 
 The script checks the API lockfile and environment, runs Ruff and pytest, then runs frontend lint, type checking, Vitest, a production build, and Prettier in check mode. Next.js generates route types before TypeScript runs. The formatting check runs last, and the script reports if Next.js rewrites `tsconfig.json`. Install dependencies separately using the setup commands above.
 
+### Continuous integration
+
+GitHub Actions runs the same checks on every pull request and on pushes to `main`, defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml). The `api` job runs Ruff and pytest with the locked uv environment on Python 3.13. The `web` job runs ESLint, type checking, Vitest, a production build, a `tsconfig.json` stability check and Prettier on Node.js 26. The workflow uses a read-only token, pins third-party actions to full commit SHAs, needs no repository secrets, and cancels superseded runs on the same branch. Later tasks add database integration and end-to-end jobs.
+
 Starlette [recommends HTTPX2 for `TestClient`](https://starlette.dev/testclient/). The API keeps its locked HTTPX test dependency until HTTPX2 can be installed, resolved into `uv.lock`, and verified against the existing pytest suite. The upstream warning remains visible.
 
 Vitest replaces `fetch` to exercise the UI under controlled responses. Pytest uses FastAPI's in-process `TestClient` to check the JSON and CORS headers. For a real integration check, start both services and follow these steps.
