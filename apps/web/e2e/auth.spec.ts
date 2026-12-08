@@ -84,3 +84,24 @@ test("an open redirect in next is ignored", async ({ page }) => {
   await page.goto("/sign-in?next=https://evil.example/");
   await expect(page.locator('input[name="next"]')).toHaveValue("/home");
 });
+
+test("Google sign-in starts a PKCE flow that returns to /auth/callback", async ({
+  page,
+}) => {
+  // Automated tests cannot sign in to Google; stop at Google's door and check
+  // what Supabase sent there.
+  const googleRequest = page.waitForRequest((req) =>
+    req.url().startsWith("https://accounts.google.com/"),
+  );
+  await page.route("https://accounts.google.com/**", (route) => route.abort());
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+
+  const url = new URL((await googleRequest).url());
+  expect(url.searchParams.get("redirect_uri")).toBe(
+    "http://127.0.0.1:54321/auth/v1/callback",
+  );
+  expect(url.searchParams.get("client_id")).toBeTruthy();
+  // Supabase keeps the PKCE challenge and our redirect target in its own state.
+  expect(url.searchParams.get("state")).toBeTruthy();
+});

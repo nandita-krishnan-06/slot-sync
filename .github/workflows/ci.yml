@@ -105,6 +105,11 @@ jobs:
     name: Database integration (local Supabase)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Placeholders so supabase/config.jsonc resolves; Google sign-in itself
+      # is verified by hand because automated tests cannot sign in to Google.
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-placeholder.apps.googleusercontent.com
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-placeholder
     defaults:
       run:
         working-directory: services/api
@@ -183,6 +188,11 @@ jobs:
     name: End-to-end (Playwright, local Supabase)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Placeholders so supabase/config.jsonc resolves; Google sign-in itself
+      # is verified by hand because automated tests cannot sign in to Google.
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ci-placeholder.apps.googleusercontent.com
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ci-placeholder
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

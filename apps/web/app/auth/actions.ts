@@ -69,6 +69,20 @@ export async function signUp(
   };
 }
 
+export async function signInWithGoogle(): Promise<void> {
+  const supabase = await createClient();
+  // PKCE: the code verifier is stored in a cookie here and checked in
+  // /auth/callback, so the returned code is useless to anyone else.
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${publicEnv().siteUrl}/auth/callback` },
+  });
+  if (error || !data.url) {
+    redirect("/sign-in?error=google");
+  }
+  redirect(data.url);
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();
