@@ -33,7 +33,7 @@ async function confirmationLink(
   throw new Error(`No confirmation email for ${email}`);
 }
 
-test("sign up, confirm, reach Home, sign out, and sign back in", async ({
+test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profile", async ({
   page,
   request,
 }) => {
@@ -59,12 +59,40 @@ test("sign up, confirm, reach Home, sign out, and sign back in", async ({
     "incorrect, or the email is not confirmed",
   );
 
-  // Confirming the email signs the student in and lands on Home.
+  // Confirming the email signs the student in. Without a profile, Home
+  // and the profile page send them to onboarding.
   await page.goto(await confirmationLink(request, email));
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.goto("/profile");
+  await expect(page).toHaveURL(/\/onboarding$/);
+
+  // Complete the onboarding wizard.
+  const username = `e2e_${Date.now().toString(36)}`;
+  await expect(page.getByText("Step 1 of 4")).toBeVisible();
+  await page.getByLabel("Your name").fill("Asha Rao");
+  await page.getByLabel("Username").fill(username.toUpperCase());
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your university" }),
+  ).toBeFocused();
+  await page.getByLabel("Search for your university").fill("bombay");
+  await page
+    .getByRole("radio", { name: /Indian Institute of Technology Bombay/ })
+    .check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel(/Expected graduation year/).fill("2027");
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(page.getByText(/full academic timetable/)).toBeVisible();
+  await page.getByRole("button", { name: "Finish" }).click();
+
+  // The saved profile appears on Home, and onboarding is closed.
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByTestId("user-email")).toHaveText(email);
-  const accountId = await page.getByTestId("account-id").textContent();
-  expect(accountId).toMatch(/^[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("username")).toHaveText(`@${username}`);
+  await expect(
+    page.getByText("Indian Institute of Technology Bombay"),
+  ).toBeVisible();
+  await page.goto("/onboarding");
+  await expect(page).toHaveURL(/\/home$/);
 
   // Sign out, and Home is protected again.
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -72,12 +100,22 @@ test("sign up, confirm, reach Home, sign out, and sign back in", async ({
   await page.goto("/home");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fhome$/);
 
-  // Sign back in with the keyboard alone and get the same account.
+  // Sign back in with the keyboard alone and get the same profile.
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByLabel("Password").press("Enter");
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByTestId("account-id")).toHaveText(accountId ?? "");
+  await expect(page.getByTestId("username")).toHaveText(`@${username}`);
+
+  // Edit the profile; the change persists and the username stays.
+  await page.getByRole("link", { name: "View or edit your profile" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.getByLabel("Department").fill("Computer Science");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status")).toHaveText("Profile saved.");
+  await page.reload();
+  await expect(page.getByLabel("Department")).toHaveValue("Computer Science");
+  await expect(page.getByTestId("username")).toHaveText(`@${username}`);
 });
 
 test("an open redirect in next is ignored", async ({ page }) => {
