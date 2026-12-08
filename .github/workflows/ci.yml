@@ -140,6 +140,35 @@ jobs:
           echo "DATABASE_URL=postgresql+psycopg://slotsync_app:${SLOTSYNC_APP_PASSWORD}@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
           echo "MIGRATION_DATABASE_URL=postgresql+psycopg://slotsync_migrator:${SLOTSYNC_MIGRATOR_PASSWORD}@127.0.0.1:54322/postgres" >> "$GITHUB_ENV"
 
+      # Local Supabase prints throwaway keys; mask them anyway.
+      - name: Export local Supabase URL and keys
+        working-directory: .
+        run: |
+          supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          echo "Variables available: $(cut -d= -f1 "$RUNNER_TEMP/supabase.env" | tr '\n' ' ')"
+          python3 - "$RUNNER_TEMP/supabase.env" "$GITHUB_ENV" <<'PY'
+          import shlex, sys
+          # Masks go to stdout (workflow commands); values go to GITHUB_ENV.
+          out = open(sys.argv[2], "a")
+          values = {}
+          for line in open(sys.argv[1]):
+              if "=" in line:
+                  key, raw = line.rstrip("\n").split("=", 1)
+                  values[key] = shlex.split(raw)[0] if raw else ""
+          wanted = {
+              "SUPABASE_PUBLISHABLE_KEY": ("PUBLISHABLE_KEY", "ANON_KEY"),
+              "SUPABASE_SECRET_KEY": ("SECRET_KEY", "SERVICE_ROLE_KEY"),
+              "SUPABASE_SERVICE_ROLE_KEY": ("SERVICE_ROLE_KEY",),
+          }
+          for target, sources in wanted.items():
+              value = next((values[s] for s in sources if values.get(s)), "")
+              if value:
+                  print(f"::add-mask::{value}")
+                  out.write(f"{target}={value}\n")
+          PY
+          echo "SUPABASE_URL=http://127.0.0.1:54321" >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/supabase.env"
+
       - name: Migrate a clean database to head
         run: uv run --locked alembic upgrade head
 
