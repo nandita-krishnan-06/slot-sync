@@ -83,6 +83,37 @@ supabase stop
 
 The stack runs only Postgres, Auth, the Kong gateway, Studio, postgres-meta and the Mailpit local email server. Realtime, Storage, Edge Functions, Analytics and the PostgREST Data API are disabled, so the browser cannot reach application tables directly. Auth requires email confirmation, a 10-character minimum password, and exact redirect URLs on `http://localhost:3000`. Local access tokens are signed with ES256 and the public key is served at the JWKS URL, matching hosted Supabase. `supabase status` prints the local keys; they are throwaway development values, but keep the secret key out of commits and logs anyway.
 
+## Database roles and migrations
+
+Application tables live in the `app` schema, which the browser-facing Supabase roles cannot use. Two login roles separate duties:
+
+| Role | Used by | Can |
+| --- | --- | --- |
+| `slotsync_migrator` | Alembic only | Own and change the `app` schema |
+| `slotsync_app` | The running API | Read and write rows in `app`, nothing else |
+
+[`db/bootstrap/roles.sql`](db/bootstrap/roles.sql) creates both roles, the schema, their privileges, and a trigger that deletes a user's application data when their Supabase Auth account is deleted. It is idempotent and contains no passwords. With local Supabase running, set it up once from `services/api`:
+
+```powershell
+Set-Location D:\Projects\SlotSync\services\api
+$env:UV_CACHE_DIR = 'D:\Projects\.cache\uv'
+uv run --locked python scripts/bootstrap_db.py --write-env
+uv run --locked alembic upgrade head
+```
+
+`--write-env` generates random passwords and writes two gitignored files: `.env` holds `DATABASE_URL` for the API (the `slotsync_app` role) and `.env.migrations` holds `MIGRATION_DATABASE_URL` for Alembic (the `slotsync_migrator` role). The API never reads the migration credentials. After `supabase db reset`, rerun the bootstrap with both passwords taken from those files (`SLOTSYNC_MIGRATOR_PASSWORD`, `SLOTSYNC_APP_PASSWORD`, without `--write-env`), then upgrade again.
+
+Create and check migrations from `services/api`:
+
+```powershell
+uv run --locked alembic revision --autogenerate -m "describe the change"   # review the generated file by hand
+uv run --locked alembic upgrade head
+uv run --locked alembic check            # models and migrations agree
+uv run --locked pytest -m integration    # least-privilege tests against local Supabase
+```
+
+Alembic only compares and changes the `app` schema. Supabase owns `auth`, `storage` and `public`. CI's `integration` job starts local Supabase, bootstraps the roles twice, migrates a clean database, runs `alembic check`, a full downgrade and upgrade round trip, and the integration tests.
+
 ## Verify the walking skeleton
 
 With both dependency environments already installed, stop the Next.js dev server and run this from any PowerShell directory.
