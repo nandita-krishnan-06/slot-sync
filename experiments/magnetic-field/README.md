@@ -255,3 +255,16 @@ production lab running. It compares both overlap variants, Chromatic Seams
 and Monochrome at 2 and 20 selections, with desktop and 4× throttled mobile
 viewports. `node verification/capture-materials.mjs` captures equivalent
 fixtures in both themes and records merge, reversal and separation.
+
+## Common Ground V2
+
+Open [Time score](http://127.0.0.1:3012/v2) or compare the original [/home](http://127.0.0.1:3012/home).
+The shared shell keeps the fixture clock, selected people, theme and timetable revision in memory across navigation. Reloading starts a new demo session.
+
+- **Home** aligns the desktop engraving with the current minute and the exclusive end of the personal free window. Mobile has a vertical scale. Expand Prototype controls to change coverage, readiness, access or the clock.
+- **Timetable** opens a weekly score on desktop and a daily agenda on mobile. Add, edit or remove classes, resolve overlaps, and explicitly confirm the revision, including an empty timetable.
+- **Find a Slot** loads the approved Magnetic Field when the selector opens. Try the default requester plus Aditi on Monday 7 December with a 30-minute minimum. Changing a request invalidates the displayed result. The result catalogue is deliberately finite.
+- **People** includes exact username discovery (try Maya at `maya.iyer`), local request decisions, group selection and invitation preview (`studio-demo`).
+- **Onboarding** opens from the profile initials or directly at [/v2/onboarding](http://127.0.0.1:3012/v2/onboarding). The mock account flow accepts a custom university and allows timetable setup later.
+
+With the production-mode lab running and the installed Playwright browser path configured, run `node verification/v2-review.mjs` for desktop and mobile screenshots and three WebM recordings. Run `node verification/v2-review.mjs --profile` separately for three paired V1/V2 samples per viewport. The profile distinguishes first usable selection controls from the first rendered field and counts idle callbacks separately from the measurement sampler. Outputs are local to `test-results/v2-review`.
