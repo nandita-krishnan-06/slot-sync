@@ -103,9 +103,12 @@ def test_supabase_client_roles_have_no_access_to_app_schema(admin):
             (role, role),
         ).fetchone()
         assert (usage, create) == (False, False), role
-        table_access = admin.execute(
-            "SELECT has_table_privilege(%s, 'app.users', "
+        # Look tables up by catalog OID: the admin itself has no USAGE on `app`.
+        accessible = admin.execute(
+            "SELECT c.relname FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'app' AND has_table_privilege(%s, c.oid, "
             "'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')",
             (role,),
-        ).fetchone()
-        assert table_access == (False,), role
+        ).fetchall()
+        assert accessible == [], role
