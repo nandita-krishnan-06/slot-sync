@@ -2,7 +2,7 @@
 
 SlotSync is a planned, web-first tool that helps college students across Indian universities find when specific people are simultaneously free. Students can select individual friends, people across groups, or a whole group, then make plans outside SlotSync. The project aims to demonstrate full-stack engineering through reliable scheduling, backend authorization, and accessible interfaces.
 
-**Status:** The walking skeleton was verified and merged through PR #1. The formal PRD and independent review are complete. Google Stitch design exploration is next.
+**Status:** The walking skeleton was verified and merged through PR #1, and the formal PRD and independent review are complete. Development is now functionality first ([decision 048](DECISIONS.md)): the database and authentication foundation is next, followed by profiles, onboarding and a protected Home. The Common Ground design experiments are preserved on the `experiment/magnetic-field` branch for the visual finishing stage.
 
 The accepted stack is Next.js App Router with React and TypeScript, Python with FastAPI, PostgreSQL, and Supabase Auth with Google OAuth and email/password. FastAPI owns application logic and authorization in a modular monolith.
 
@@ -13,7 +13,7 @@ Use Node.js 26 with npm and Python 3.13 with uv. Check registry access and creat
 ```powershell
 Invoke-WebRequest -Uri 'https://registry.npmjs.org/next/latest' -TimeoutSec 15 -ErrorAction Stop | Select-Object StatusCode
 Invoke-WebRequest -Uri 'https://pypi.org/simple/fastapi/' -TimeoutSec 15 -ErrorAction Stop | Select-Object StatusCode
-New-Item -ItemType Directory -Force -Path 'D:\Projects.cache\npm','D:\Projects.cache\uv' -ErrorAction Stop | Out-Null
+New-Item -ItemType Directory -Force -Path 'D:\Projects\.cache\npm','D:\Projects\.cache\uv' -ErrorAction Stop | Out-Null
 uv --no-cache python find --no-python-downloads 3.13
 ```
 
@@ -23,7 +23,7 @@ Run each service in its own terminal. If the lockfiles are missing, run the comm
 
 ```powershell
 Set-Location D:\Projects\SlotSync\services\api
-$env:UV_CACHE_DIR = 'D:\Projects.cache\uv'
+$env:UV_CACHE_DIR = 'D:\Projects\.cache\uv'
 # First run only if uv.lock is missing:
 # uv lock --python 3.13 --no-python-downloads
 uv sync --locked --python 3.13 --no-python-downloads
@@ -35,7 +35,7 @@ uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
 ```powershell
 Set-Location D:\Projects\SlotSync\apps\web
-$env:npm_config_cache = 'D:\Projects.cache\npm'
+$env:npm_config_cache = 'D:\Projects\.cache\npm'
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 # First run only if package-lock.json is missing:
 # npm.cmd install --package-lock-only
