@@ -54,7 +54,9 @@ def refuse_to_overwrite() -> None:
 def write_env_files(migrator_password: str, app_password: str) -> None:
     runtime, migrations = RUNTIME_ENV, MIGRATIONS_ENV
     runtime.write_text(
-        f"DATABASE_URL={role_url('slotsync_app', app_password)}\n", encoding="utf-8"
+        f"DATABASE_URL={role_url('slotsync_app', app_password)}\n"
+        "SUPABASE_URL=http://127.0.0.1:54321\n",
+        encoding="utf-8",
     )
     migrations.write_text(
         f"MIGRATION_DATABASE_URL={role_url('slotsync_migrator', migrator_password)}\n",

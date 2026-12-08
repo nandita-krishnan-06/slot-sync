@@ -55,7 +55,9 @@ def auth_user() -> Iterator[tuple[uuid.UUID, str]]:
     )
     assert signed_in.status_code == 200, signed_in.text
     yield user_id, signed_in.json()["access_token"]
-    httpx.delete(f"{base}/auth/v1/admin/users/{user_id}", headers=admin_headers(), timeout=10)
+    httpx.delete(
+        f"{base}/auth/v1/admin/users/{user_id}", headers=admin_headers(), timeout=10
+    )
 
 
 def test_real_token_reaches_me_and_creates_one_account(admin, auth_user):
@@ -69,7 +71,9 @@ def test_real_token_reaches_me_and_creates_one_account(admin, auth_user):
     assert first.json()["id"] == str(user_id)
     assert second.json() == first.json()
     assert first.headers["cache-control"] == "no-store"
-    rows = admin.execute("SELECT count(*) FROM app.users WHERE id = %s", (user_id,)).fetchone()
+    rows = admin.execute(
+        "SELECT count(*) FROM app.users WHERE id = %s", (user_id,)
+    ).fetchone()
     assert rows == (1,)
 
 
@@ -78,7 +82,9 @@ def test_tampered_real_token_is_rejected(auth_user):
     head, body, sig = token.split(".")
     tampered = f"{head}.{body}.{sig[:-4]}AAAA"
     with TestClient(app) as client:
-        response = client.get("/api/v1/me", headers={"Authorization": f"Bearer {tampered}"})
+        response = client.get(
+            "/api/v1/me", headers={"Authorization": f"Bearer {tampered}"}
+        )
     assert response.status_code == 401
 
 
@@ -94,12 +100,16 @@ def test_publishable_key_is_not_a_user_token():
 def test_deleting_account_through_auth_api_deletes_app_row(admin, auth_user):
     user_id, token = auth_user
     with TestClient(app) as client:
-        assert client.get("/api/v1/me", headers={"Authorization": f"Bearer {token}"}).is_success
+        assert client.get(
+            "/api/v1/me", headers={"Authorization": f"Bearer {token}"}
+        ).is_success
     deleted = httpx.delete(
         f"{env('SUPABASE_URL')}/auth/v1/admin/users/{user_id}",
         headers=admin_headers(),
         timeout=10,
     )
     assert deleted.status_code == 200, deleted.text
-    rows = admin.execute("SELECT count(*) FROM app.users WHERE id = %s", (user_id,)).fetchone()
+    rows = admin.execute(
+        "SELECT count(*) FROM app.users WHERE id = %s", (user_id,)
+    ).fetchone()
     assert rows == (0,)

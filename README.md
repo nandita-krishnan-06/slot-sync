@@ -114,6 +114,20 @@ uv run --locked pytest -m integration    # least-privilege tests against local S
 
 Alembic only compares and changes the `app` schema. Supabase owns `auth`, `storage` and `public`. CI's `integration` job starts local Supabase, bootstraps the roles twice, migrates a clean database, runs `alembic check`, a full downgrade and upgrade round trip, and the integration tests.
 
+## API authentication
+
+Supabase Auth signs each user's access token with an ES256 key and publishes the public key at `/auth/v1/.well-known/jwks.json`. The API verifies tokens itself with that public key, so it needs no Supabase secret key. A protected endpoint accepts a request only with `Authorization: Bearer <access token>` and only after all of these checks pass:
+
+1. The token is at most 8 KB and well formed.
+2. Its `alg` is on the server's allow-list (`ES256`). The token never chooses the algorithm, so `none` and HS256 key-confusion tokens fail.
+3. Its `kid` matches a published key, and the signature verifies.
+4. `iss` is exactly `<SUPABASE_URL>/auth/v1`, `aud` includes `authenticated`, `role` is `authenticated`, and `exp` and `iat` are valid within 30 seconds of clock skew.
+5. `sub` is a UUID, and the session is not anonymous.
+
+Every failure returns the same `401 {"detail":"Not authenticated"}`, so callers cannot tell which check failed. Reasons are logged at debug level, never with the token. The API ignores cookies, which rules out cross-site request forgery. Public keys are cached for 10 minutes, and an unknown `kid` triggers at most one refetch a minute. A signed-out token stays valid until it expires, at most 1 hour (decision D7).
+
+`GET /api/v1/me` is the first protected endpoint. It creates the caller's `app.users` row on first use and returns its `id` and `created_at`. Add `SUPABASE_URL=http://127.0.0.1:54321` to `services/api/.env` next to `DATABASE_URL`. The code lives in [`app/auth/jwt.py`](services/api/app/auth/jwt.py) (verification), [`app/auth/dependencies.py`](services/api/app/auth/dependencies.py) (the `CurrentUser` dependency) and [`app/users/router.py`](services/api/app/users/router.py).
+
 ## Verify the walking skeleton
 
 With both dependency environments already installed, stop the Next.js dev server and run this from any PowerShell directory.
