@@ -4,8 +4,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import get_settings
+from app.auth.jwt import JwksKeyResolver, TokenVerifier
+from app.core.config import CorsSettings, get_settings
 from app.db.session import make_engine, make_session_factory
+from app.users.router import router as users_router
 
 
 @asynccontextmanager
@@ -13,6 +15,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     engine = make_engine(settings.database_url.get_secret_value())
     app.state.session_factory = make_session_factory(engine)
+    app.state.token_verifier = TokenVerifier(
+        issuer=settings.jwt_issuer,
+        audience=settings.jwt_audience,
+        algorithms=settings.jwt_algorithms,
+        key_resolver=JwksKeyResolver(settings.jwks_url),
+    )
     try:
         yield
     finally:
@@ -23,10 +31,14 @@ app = FastAPI(title="SlotSync API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_methods=["GET"],
+    allow_origins=CorsSettings().cors_allowed_origins,
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+    # Tokens travel in the Authorization header, never in cookies.
     allow_credentials=False,
 )
+
+app.include_router(users_router)
 
 
 @app.get("/api/v1/health")
