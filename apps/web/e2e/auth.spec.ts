@@ -133,6 +133,7 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await expect(passwordSection.getByText("Password saved.")).toBeVisible();
   await page.goto("/home");
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(changed);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -140,7 +141,13 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
 
   // Forgot password: the emailed link opens a page to choose a new one.
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByRole("link", { name: "Forgot your password?" }).click();
+  // Wait for the client-side navigation, or the fill lands on sign-in's field.
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(
+    page.getByRole("heading", { name: "Reset your password" }),
+  ).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("status")).toContainText(
@@ -154,6 +161,7 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page).toHaveURL(/\/home$/);
   await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(reset);
   await page.getByRole("button", { name: "Sign in" }).click();
