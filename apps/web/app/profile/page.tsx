@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { requireProfile } from "@/lib/session";
+import { changePassword } from "@/app/auth/password-actions";
+import { PasswordForm } from "@/app/auth/password-form";
 import { ProfileEditor } from "./editor";
 
 export const metadata = { title: "Your profile · SlotSync" };
@@ -43,6 +45,24 @@ export default async function ProfilePage() {
               </div>
             </header>
             <ProfileEditor profile={gate.profile} />
+            <section
+              aria-labelledby="password-heading"
+              className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
+            >
+              <h2 id="password-heading" className="text-lg font-semibold">
+                Set or change password
+              </h2>
+              <p className="text-slate-700">
+                If you signed up with Google, setting a password lets you also
+                sign in with your email and password.
+              </p>
+              <PasswordForm
+                action={changePassword}
+                mode="new-password"
+                submitLabel="Save password"
+                pendingLabel="Saving…"
+              />
+            </section>
           </>
         )}
       </div>
