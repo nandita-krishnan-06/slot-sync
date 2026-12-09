@@ -7,6 +7,7 @@ import {
   cancelFriendRequest,
   declineFriendRequest,
   normalizeUsername,
+  removeFriend,
   sendFriendRequest,
   type Result,
 } from "@/lib/people";
@@ -30,7 +31,7 @@ async function act(
   success: NoticeCode,
 ): Promise<never> {
   const username = normalizeUsername(formData.get("username"));
-  const keepSearch = formData.get("from") === "search";
+  const from = formData.get("from");
   const viewer = await getViewer();
   if (viewer.state === "signed-out") redirect("/sign-in?next=/people");
 
@@ -54,10 +55,12 @@ async function act(
   }
 
   const params = new URLSearchParams({ notice });
-  if (username) {
-    params.set("who", username);
-    if (keepSearch) params.set("u", username);
-  }
+  if (!username) redirect(`/people?${params}`);
+  params.set("who", username);
+  // Return to where the action started: a person's page, the search result
+  // on /people, or the request lists.
+  if (from === "person") redirect(`/people/${username}?${params}`);
+  if (from === "search") params.set("u", username);
   redirect(`/people?${params}`);
 }
 
@@ -75,4 +78,8 @@ export async function declineRequestAction(formData: FormData) {
 
 export async function cancelRequestAction(formData: FormData) {
   return act(formData, cancelFriendRequest, "cancelled");
+}
+
+export async function removeFriendAction(formData: FormData) {
+  return act(formData, removeFriend, "removed");
 }

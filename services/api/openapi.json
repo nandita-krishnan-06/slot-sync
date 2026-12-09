@@ -1,6 +1,80 @@
 {
   "components": {
     "schemas": {
+      "FriendDetails": {
+        "description": "Profile details only friends (and the person themselves) see (D5).",
+        "properties": {
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          },
+          "graduation_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduation Year"
+          },
+          "university": {
+            "title": "University",
+            "type": "string"
+          }
+        },
+        "required": [
+          "university",
+          "degree",
+          "department",
+          "graduation_year"
+        ],
+        "title": "FriendDetails",
+        "type": "object"
+      },
+      "FriendOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "friends_since": {
+            "format": "date-time",
+            "title": "Friends Since",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "friends_since"
+        ],
+        "title": "FriendOut",
+        "type": "object"
+      },
       "FriendRequestCreate": {
         "additionalProperties": false,
         "description": "Body of POST /api/v1/friend-requests.",
@@ -106,8 +180,18 @@
         "type": "object"
       },
       "PersonCard": {
-        "description": "A person as the caller sees them, with the caller's relationship to them.",
+        "description": "A person as the caller sees them, with the caller's relationship to them.\n\n`details` is null unless the caller is this person or their friend.",
         "properties": {
+          "details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FriendDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "display_name": {
             "title": "Display Name",
             "type": "string"
@@ -746,6 +830,95 @@
         ]
       }
     },
+    "/api/v1/friends": {
+      "get": {
+        "description": "The caller's friends, sorted by display name.",
+        "operationId": "list_friends_api_v1_friends_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FriendOut"
+                  },
+                  "title": "Response List Friends Api V1 Friends Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Friends",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/friends/{username}": {
+      "delete": {
+        "description": "End a friendship. Either friend can do this; the other is not asked.",
+        "operationId": "remove_friend_api_v1_friends__username__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found or friendship_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Friend",
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -890,7 +1063,7 @@
     },
     "/api/v1/people/{username}": {
       "get": {
-        "description": "Look a person up by exact username (case-insensitive).",
+        "description": "Look a person up by exact username (case-insensitive).\n\nFriends also receive profile `details`; everyone else gets the card only.",
         "operationId": "read_person_api_v1_people__username__get",
         "parameters": [
           {

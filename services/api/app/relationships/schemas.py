@@ -21,10 +21,27 @@ class PersonSummary(BaseModel):
     display_name: str
 
 
+class FriendDetails(BaseModel):
+    """Profile details only friends (and the person themselves) see (D5)."""
+
+    university: str
+    degree: str | None
+    department: str | None
+    graduation_year: int | None
+
+
 class PersonCard(PersonSummary):
-    """A person as the caller sees them, with the caller's relationship to them."""
+    """A person as the caller sees them, with the caller's relationship to them.
+
+    `details` is null unless the caller is this person or their friend.
+    """
 
     relationship: Relationship
+    details: FriendDetails | None = None
+
+
+class FriendOut(PersonSummary):
+    friends_since: datetime
 
 
 class FriendRequestCreate(BaseModel):

@@ -19,6 +19,14 @@ export const NOTICES = {
     tone: "success",
     text: (who: string) => `Request to @${who} cancelled.`,
   },
+  removed: {
+    tone: "success",
+    text: (who: string) => `You and @${who} are no longer friends.`,
+  },
+  friendship_not_found: {
+    tone: "info",
+    text: (who: string) => `You and @${who} are not friends.`,
+  },
   request_exists: {
     tone: "info",
     text: (who: string) => `You have already sent @${who} a request.`,

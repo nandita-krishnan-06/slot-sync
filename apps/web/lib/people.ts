@@ -4,6 +4,8 @@ export type PersonCard = ApiSchemas["PersonCard"];
 export type Relationship = PersonCard["relationship"];
 export type FriendRequest = ApiSchemas["FriendRequestOut"];
 export type FriendRequests = ApiSchemas["FriendRequestsOut"];
+export type FriendDetails = ApiSchemas["FriendDetails"];
+export type Friend = ApiSchemas["FriendOut"];
 
 /** Why a call failed. `code` is the API's error code for 404, 409 and 422. */
 export type Failure =
@@ -35,12 +37,44 @@ function parseSummary(value: unknown): FriendRequest["person"] | null {
   return { username, display_name };
 }
 
+const optionalText = (v: unknown) => v === null || typeof v === "string";
+
+function parseDetails(value: unknown): FriendDetails | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value) || typeof value.university !== "string")
+    return undefined;
+  const { university, degree, department, graduation_year } = value;
+  if (!optionalText(degree) || !optionalText(department)) return undefined;
+  if (graduation_year !== null && typeof graduation_year !== "number")
+    return undefined;
+  return {
+    university,
+    degree: degree as string | null,
+    department: department as string | null,
+    graduation_year,
+  };
+}
+
 export function parsePersonCard(value: unknown): PersonCard | null {
   const summary = parseSummary(value);
   if (!summary || !isRecord(value)) return null;
   const relationship = value.relationship as Relationship;
   if (!RELATIONSHIPS.includes(relationship)) return null;
-  return { ...summary, relationship };
+  const details = parseDetails(value.details);
+  if (details === undefined) return null;
+  return { ...summary, relationship, details };
+}
+
+export function parseFriends(value: unknown): Friend[] | null {
+  if (!Array.isArray(value)) return null;
+  const friends: Friend[] = [];
+  for (const item of value) {
+    const summary = parseSummary(item);
+    if (!summary || !isRecord(item) || typeof item.friends_since !== "string")
+      return null;
+    friends.push({ ...summary, friends_since: item.friends_since });
+  }
+  return friends;
 }
 
 function parseRequests(value: unknown): FriendRequest[] | null {
@@ -186,6 +220,30 @@ export function cancelFriendRequest(
     api,
     token,
     `/api/v1/friend-requests/${path(username)}`,
+    none,
+    { method: "DELETE" },
+    fetchImpl,
+  );
+}
+
+export function listFriends(
+  api: string,
+  token: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(api, token, "/api/v1/friends", parseFriends, {}, fetchImpl);
+}
+
+export function removeFriend(
+  api: string,
+  token: string,
+  username: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    `/api/v1/friends/${path(username)}`,
     none,
     { method: "DELETE" },
     fetchImpl,

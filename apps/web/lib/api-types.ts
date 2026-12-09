@@ -91,6 +91,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/friends": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Friends
+     * @description The caller's friends, sorted by display name.
+     */
+    get: operations["list_friends_api_v1_friends_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/friends/{username}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove Friend
+     * @description End a friendship. Either friend can do this; the other is not asked.
+     */
+    delete: operations["remove_friend_api_v1_friends__username__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health": {
     parameters: {
       query?: never;
@@ -165,6 +205,8 @@ export interface paths {
     /**
      * Read Person
      * @description Look a person up by exact username (case-insensitive).
+     *
+     *     Friends also receive profile `details`; everyone else gets the card only.
      */
     get: operations["read_person_api_v1_people__username__get"];
     put?: never;
@@ -202,6 +244,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * FriendDetails
+     * @description Profile details only friends (and the person themselves) see (D5).
+     */
+    FriendDetails: {
+      /** Degree */
+      degree: string | null;
+      /** Department */
+      department: string | null;
+      /** Graduation Year */
+      graduation_year: number | null;
+      /** University */
+      university: string;
+    };
+    /** FriendOut */
+    FriendOut: {
+      /** Display Name */
+      display_name: string;
+      /**
+       * Friends Since
+       * Format: date-time
+       */
+      friends_since: string;
+      /** Username */
+      username: string;
+    };
     /**
      * FriendRequestCreate
      * @description Body of POST /api/v1/friend-requests.
@@ -251,8 +319,11 @@ export interface components {
     /**
      * PersonCard
      * @description A person as the caller sees them, with the caller's relationship to them.
+     *
+     *     `details` is null unless the caller is this person or their friend.
      */
     PersonCard: {
+      details?: components["schemas"]["FriendDetails"] | null;
       /** Display Name */
       display_name: string;
       /**
@@ -617,6 +688,90 @@ export interface operations {
         content?: never;
       };
       /** @description person_not_found or request_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_friends_api_v1_friends_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FriendOut"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  remove_friend_api_v1_friends__username__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        username: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description person_not_found or friendship_not_found */
       404: {
         headers: {
           [name: string]: unknown;
