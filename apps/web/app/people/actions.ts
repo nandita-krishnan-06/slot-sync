@@ -13,6 +13,11 @@ import {
   unblockPerson,
   type Result,
 } from "@/lib/people";
+import {
+  parsePersonalExpiresIn,
+  replacePersonalLink,
+  withdrawPersonalLink,
+} from "@/lib/invites";
 import { getViewer } from "@/lib/session";
 import { isNoticeCode, type NoticeCode } from "./notices";
 
@@ -92,4 +97,39 @@ export async function blockAction(formData: FormData) {
 
 export async function unblockAction(formData: FormData) {
   return act(formData, unblockPerson, "unblocked");
+}
+
+async function personalLink(
+  call: (api: string, token: string) => Promise<Result<unknown>>,
+  success: NoticeCode,
+): Promise<never> {
+  const viewer = await getViewer();
+  if (viewer.state === "signed-out") redirect("/sign-in?next=/people");
+  let notice: NoticeCode = "unavailable";
+  if (viewer.state === "ready") {
+    const result = await call(publicEnv().apiBaseUrl, viewer.accessToken);
+    if (result.ok) notice = success;
+    else if (result.reason === "unauthorized")
+      redirect("/sign-in?next=/people");
+    else if (result.reason === "rejected" && result.code === "profile_required")
+      redirect("/onboarding");
+    else if (result.reason === "rejected" && result.status === 422)
+      notice = "invalid_preset";
+  }
+  redirect(`/people?notice=${notice}#invite-heading`);
+}
+
+/** Makes a new personal invitation link; the old one stops working. */
+export async function replacePersonalLinkAction(formData: FormData) {
+  const expiresIn = parsePersonalExpiresIn(formData.get("expires_in"));
+  if (expiresIn === undefined)
+    redirect("/people?notice=invalid_preset#invite-heading");
+  return personalLink(
+    (api, token) => replacePersonalLink(api, token, { expires_in: expiresIn }),
+    "link_created",
+  );
+}
+
+export async function withdrawPersonalLinkAction() {
+  return personalLink(withdrawPersonalLink, "link_withdrawn");
 }

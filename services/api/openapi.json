@@ -217,6 +217,80 @@
         "title": "GroupDetail",
         "type": "object"
       },
+      "GroupInviteAccepted": {
+        "properties": {
+          "already_member": {
+            "title": "Already Member",
+            "type": "boolean"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "group",
+            "default": "group",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "already_member"
+        ],
+        "title": "GroupInviteAccepted",
+        "type": "object"
+      },
+      "GroupInvitePreview": {
+        "description": "What a signed-in person sees before joining a group (decision D6).\n\nNever the roster, the member count or anyone's schedule (INV-01, AC-04).\n`invited_by` is null when that person has blocked the viewer.",
+        "properties": {
+          "already_member": {
+            "title": "Already Member",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "invited_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "const": "group",
+            "default": "group",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_name",
+          "invited_by",
+          "expires_at",
+          "already_member"
+        ],
+        "title": "GroupInvitePreview",
+        "type": "object"
+      },
       "GroupMemberOut": {
         "description": "A roster entry: only what anyone who knows a username already sees.",
         "properties": {
@@ -319,25 +393,6 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
-      "InviteAccepted": {
-        "properties": {
-          "already_member": {
-            "title": "Already Member",
-            "type": "boolean"
-          },
-          "group_id": {
-            "format": "uuid",
-            "title": "Group Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "group_id",
-          "already_member"
-        ],
-        "title": "InviteAccepted",
-        "type": "object"
-      },
       "InviteCreate": {
         "additionalProperties": false,
         "description": "Body of POST /api/v1/groups/{group_id}/invites. Owner only (D2).",
@@ -427,55 +482,6 @@
           "created_at"
         ],
         "title": "InviteOut",
-        "type": "object"
-      },
-      "InvitePreview": {
-        "description": "What a signed-in person sees before accepting (decision D6).\n\nNever the roster, the member count or anyone's schedule (INV-01, AC-04).\n`invited_by` is null when that person has blocked the viewer.",
-        "properties": {
-          "already_member": {
-            "title": "Already Member",
-            "type": "boolean"
-          },
-          "expires_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expires At"
-          },
-          "group_name": {
-            "title": "Group Name",
-            "type": "string"
-          },
-          "invited_by": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PersonSummary"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "kind": {
-            "const": "group",
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "group_name",
-          "invited_by",
-          "expires_at",
-          "already_member"
-        ],
-        "title": "InvitePreview",
         "type": "object"
       },
       "InviteToken": {
@@ -674,6 +680,82 @@
           "display_name"
         ],
         "title": "PersonSummary",
+        "type": "object"
+      },
+      "PersonalInviteAccepted": {
+        "description": "The caller's relationship with the link's owner after accepting.\n\nUsually `outgoing_request`. If they had already asked the caller, it is\n`incoming_request` and the caller can accept theirs (decision 061).",
+        "properties": {
+          "kind": {
+            "const": "personal",
+            "default": "personal",
+            "title": "Kind",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonCard"
+          }
+        },
+        "required": [
+          "person"
+        ],
+        "title": "PersonalInviteAccepted",
+        "type": "object"
+      },
+      "PersonalInviteCreate": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/me/invite. Replaces any current personal link.",
+        "properties": {
+          "expires_in": {
+            "anyOf": [
+              {
+                "enum": [
+                  "1d",
+                  "7d",
+                  "30d"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "30d",
+            "title": "Expires In"
+          }
+        },
+        "title": "PersonalInviteCreate",
+        "type": "object"
+      },
+      "PersonalInvitePreview": {
+        "description": "A personal link shows its owner's public card and your relationship.\n\nAccepting sends a friend request; friendship still needs their accept\n(REL-01).",
+        "properties": {
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "kind": {
+            "const": "personal",
+            "default": "personal",
+            "title": "Kind",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonCard"
+          }
+        },
+        "required": [
+          "person",
+          "expires_at"
+        ],
+        "title": "PersonalInvitePreview",
         "type": "object"
       },
       "PrivacyOut": {
@@ -2158,7 +2240,7 @@
     },
     "/api/v1/invites/accept": {
       "post": {
-        "description": "Join the group behind a link. Safe to retry: never joins twice.",
+        "description": "Join the group behind a group link, or send a friend request to the\nowner of a personal link. Safe to retry: never joins or asks twice.",
         "operationId": "accept_invite_api_v1_invites_accept_post",
         "requestBody": {
           "content": {
@@ -2175,7 +2257,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InviteAccepted"
+                  "discriminator": {
+                    "mapping": {
+                      "group": "#/components/schemas/GroupInviteAccepted",
+                      "personal": "#/components/schemas/PersonalInviteAccepted"
+                    },
+                    "propertyName": "kind"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GroupInviteAccepted"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PersonalInviteAccepted"
+                    }
+                  ],
+                  "title": "Response Accept Invite Api V1 Invites Accept Post"
                 }
               }
             },
@@ -2191,7 +2288,7 @@
             "description": "invite_not_valid: unknown, revoked, expired or used up"
           },
           "409": {
-            "description": "group_full"
+            "description": "group_full or pending_limit_reached"
           },
           "422": {
             "description": "invalid body"
@@ -2210,7 +2307,7 @@
     },
     "/api/v1/invites/preview": {
       "post": {
-        "description": "What a link leads to: group name, who shared it, expiry. No roster.",
+        "description": "What a link leads to. A group link shows the group name, who shared it\nand its expiry, never the roster. A personal link shows its owner's card.",
         "operationId": "preview_invite_api_v1_invites_preview_post",
         "requestBody": {
           "content": {
@@ -2227,7 +2324,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvitePreview"
+                  "discriminator": {
+                    "mapping": {
+                      "group": "#/components/schemas/GroupInvitePreview",
+                      "personal": "#/components/schemas/PersonalInvitePreview"
+                    },
+                    "propertyName": "kind"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/GroupInvitePreview"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PersonalInvitePreview"
+                    }
+                  ],
+                  "title": "Response Preview Invite Api V1 Invites Preview Post"
                 }
               }
             },
@@ -2281,6 +2393,115 @@
         "summary": "Read Me",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/api/v1/me/invite": {
+      "delete": {
+        "description": "Withdraw the caller's personal link. Repeating it is harmless.",
+        "operationId": "withdraw_personal_link_api_v1_me_invite_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Withdraw Personal Link",
+        "tags": [
+          "invites"
+        ]
+      },
+      "get": {
+        "description": "The caller's current personal link, or null if they have none.",
+        "operationId": "read_personal_link_api_v1_me_invite_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InviteOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Personal Link Api V1 Me Invite Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Personal Link",
+        "tags": [
+          "invites"
+        ]
+      },
+      "post": {
+        "description": "Make a new personal link. The previous one, if any, stops working.",
+        "operationId": "replace_personal_link_api_v1_me_invite_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalInviteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "422": {
+            "description": "bad preset"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Personal Link",
+        "tags": [
+          "invites"
         ]
       }
     },

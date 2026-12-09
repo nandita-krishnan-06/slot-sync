@@ -1,5 +1,12 @@
 import Link from "next/link";
+import { CopyField } from "@/components/copy-field";
+import { QrCode } from "@/components/qr-code";
 import { publicEnv } from "@/lib/env";
+import {
+  getPersonalLink,
+  inviteUrl,
+  PERSONAL_EXPIRY_OPTIONS,
+} from "@/lib/invites";
 import {
   listFriendRequests,
   listBlocked,
@@ -13,7 +20,9 @@ import {
   acceptRequestAction,
   cancelRequestAction,
   declineRequestAction,
+  replacePersonalLinkAction,
   unblockAction,
+  withdrawPersonalLinkAction,
 } from "./actions";
 import {
   ActionButton,
@@ -25,6 +34,7 @@ import {
   PersonLine,
   PRIMARY,
   RelationshipActions,
+  SECONDARY,
 } from "./ui";
 
 export const metadata = { title: "People · SlotSync" };
@@ -70,14 +80,20 @@ export default async function PeoplePage({
     );
   }
 
-  const api = publicEnv().apiBaseUrl;
+  const env = publicEnv();
+  const api = env.apiBaseUrl;
   const username = query ? normalizeUsername(query) : null;
-  const [lookup, requests, friends, blocked] = await Promise.all([
+  const [lookup, requests, friends, blocked, personal] = await Promise.all([
     username ? lookupPerson(api, gate.accessToken, username) : null,
     listFriendRequests(api, gate.accessToken),
     listFriends(api, gate.accessToken),
     listBlocked(api, gate.accessToken),
+    getPersonalLink(api, gate.accessToken),
   ]);
+  const myLink =
+    personal.ok && personal.value.link
+      ? inviteUrl(env.siteUrl, personal.value.link.token)
+      : null;
 
   return (
     <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
@@ -138,6 +154,88 @@ export default async function PeoplePage({
                 We couldn&apos;t search right now. Please try again.
               </p>
             ))}
+        </section>
+
+        <section aria-labelledby="invite-heading" className={CARD}>
+          <h2 id="invite-heading" className="text-lg font-semibold">
+            Invite a friend
+          </h2>
+          <p className="text-slate-700">
+            Share your link or let someone scan the QR code. Opening it lets
+            them send you a friend request, which you still accept or decline.
+          </p>
+          {!personal.ok ? (
+            <p role="alert">
+              We couldn&apos;t load your invitation link.{" "}
+              <Link href="/people" className={LINK}>
+                Try again
+              </Link>
+            </p>
+          ) : (
+            <>
+              {myLink && personal.value.link && (
+                <div className="space-y-3" data-testid="personal-link">
+                  <CopyField label="Your invitation link" value={myLink} />
+                  <QrCode
+                    value={myLink}
+                    label="QR code for your invitation link"
+                  />
+                  <p className="text-sm text-slate-700">
+                    {personal.value.link.expires_at
+                      ? `Expires ${new Intl.DateTimeFormat("en-IN", {
+                          dateStyle: "medium",
+                          timeZone: "Asia/Kolkata",
+                        }).format(new Date(personal.value.link.expires_at))}`
+                      : "Never expires"}
+                    {` · ${personal.value.link.uses} ${
+                      personal.value.link.uses === 1 ? "request" : "requests"
+                    } sent through it`}
+                  </p>
+                  <form action={withdrawPersonalLinkAction}>
+                    <button type="submit" className={SECONDARY}>
+                      Withdraw link
+                    </button>
+                  </form>
+                </div>
+              )}
+              <form
+                action={replacePersonalLinkAction}
+                className="flex flex-wrap items-end gap-3"
+              >
+                <div className="space-y-1">
+                  <label
+                    htmlFor="personal-expiry"
+                    className="block font-medium"
+                  >
+                    Link expires after
+                  </label>
+                  <select
+                    id="personal-expiry"
+                    name="expires_in"
+                    defaultValue="30d"
+                    className={`rounded border border-slate-500 px-2 py-1.5 ${FOCUS}`}
+                  >
+                    {PERSONAL_EXPIRY_OPTIONS.map((option) => (
+                      <option
+                        key={option.label}
+                        value={option.value ?? "never"}
+                      >
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button type="submit" className={PRIMARY}>
+                  {myLink ? "Make a new link" : "Create my link"}
+                </button>
+              </form>
+              {myLink && (
+                <p className="text-sm text-slate-700">
+                  Making a new link stops the current one from working.
+                </p>
+              )}
+            </>
+          )}
         </section>
 
         <section aria-labelledby="friends-heading" className={CARD}>

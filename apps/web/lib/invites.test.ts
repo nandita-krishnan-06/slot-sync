@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   acceptInvite,
   createGroupInvite,
+  getPersonalLink,
   inviteUrl,
   listGroupInvites,
   normalizeToken,
@@ -9,9 +10,12 @@ import {
   parseExpiresIn,
   parseInvites,
   parseMaxUses,
+  parsePersonalExpiresIn,
   parsePreview,
   previewInvite,
+  replacePersonalLink,
   revokeGroupInvite,
+  withdrawPersonalLink,
 } from "./invites";
 import { resumePath } from "./resume";
 
@@ -36,6 +40,13 @@ const LINK = {
   max_uses: null,
   uses: 0,
   created_at: "2026-12-09T07:00:00Z",
+};
+
+const RAVI_CARD = {
+  username: "ravi_k",
+  display_name: "Ravi Kumar",
+  relationship: "none",
+  details: null,
 };
 
 const PREVIEW = {
@@ -79,6 +90,9 @@ describe("presets", () => {
     expect(parseMaxUses("none")).toBeNull();
     expect(parseMaxUses("10")).toBe(10);
     expect(parseMaxUses("7")).toBeUndefined();
+    expect(parsePersonalExpiresIn("never")).toBeNull();
+    expect(parsePersonalExpiresIn("30d")).toBe("30d");
+    expect(parsePersonalExpiresIn("1h")).toBeUndefined();
   });
 });
 
@@ -86,12 +100,22 @@ describe("parsers", () => {
   it("accept well-formed responses", () => {
     expect(parseInvites([LINK])).toEqual([LINK]);
     expect(parsePreview(PREVIEW)).toEqual(PREVIEW);
-    expect(parsePreview({ ...PREVIEW, invited_by: null })?.invited_by).toBe(
-      null,
-    );
-    expect(parseAccepted({ group_id: GROUP, already_member: true })).toEqual({
-      group_id: GROUP,
-      already_member: true,
+    expect(parsePreview({ ...PREVIEW, invited_by: null })).toMatchObject({
+      invited_by: null,
+    });
+    expect(
+      parsePreview({
+        kind: "personal",
+        expires_at: null,
+        person: { ...RAVI_CARD },
+      }),
+    ).toEqual({ kind: "personal", expires_at: null, person: RAVI_CARD });
+    expect(
+      parseAccepted({ kind: "group", group_id: GROUP, already_member: true }),
+    ).toEqual({ kind: "group", group_id: GROUP, already_member: true });
+    expect(parseAccepted({ kind: "personal", person: RAVI_CARD })).toEqual({
+      kind: "personal",
+      person: RAVI_CARD,
     });
   });
 
@@ -99,9 +123,19 @@ describe("parsers", () => {
     expect(parseInvites([{ ...LINK, token: "bad" }])).toBeNull();
     expect(parsePreview({ ...PREVIEW, kind: "personal" })).toBeNull();
     expect(
+      parsePreview({
+        kind: "personal",
+        expires_at: null,
+        person: { ...RAVI_CARD, relationship: "admin" },
+      }),
+    ).toBeNull();
+    expect(
       parsePreview({ ...PREVIEW, members: [{ username: "x" }] }),
     ).not.toHaveProperty("members");
-    expect(parseAccepted({ group_id: "x", already_member: true })).toBeNull();
+    expect(
+      parseAccepted({ kind: "group", group_id: "x", already_member: true }),
+    ).toBeNull();
+    expect(parseAccepted({ group_id: GROUP, already_member: true })).toBeNull();
   });
 });
 
@@ -114,7 +148,11 @@ describe("API calls", () => {
     expect(String(url)).not.toContain(TOKEN);
     expect(JSON.parse(init.body)).toEqual({ token: TOKEN });
 
-    const accept = respond(200, { group_id: GROUP, already_member: false });
+    const accept = respond(200, {
+      kind: "group",
+      group_id: GROUP,
+      already_member: false,
+    });
     expect((await acceptInvite(API, "tok", TOKEN, accept)).ok).toBe(true);
     expect(String(accept.mock.calls[0][0])).toBe(
       `${API}/api/v1/invites/accept`,
@@ -147,6 +185,28 @@ describe("API calls", () => {
     expect(String(revoke.mock.calls[0][0])).toBe(
       `${API}/api/v1/groups/${GROUP}/invites/${INVITE}`,
     );
+  });
+
+  it("read, replace and withdraw the personal link", async () => {
+    const none = respond(200, null);
+    expect(await getPersonalLink(API, "tok", none)).toEqual({
+      ok: true,
+      value: { link: null },
+    });
+    const some = respond(200, LINK);
+    expect(await getPersonalLink(API, "tok", some)).toEqual({
+      ok: true,
+      value: { link: LINK },
+    });
+    const replace = respond(201, LINK);
+    await replacePersonalLink(API, "tok", { expires_in: null }, replace);
+    expect(String(replace.mock.calls[0][0])).toBe(`${API}/api/v1/me/invite`);
+    expect(JSON.parse(replace.mock.calls[0][1].body)).toEqual({
+      expires_in: null,
+    });
+    const withdraw = respond(204);
+    await withdrawPersonalLink(API, "tok", withdraw);
+    expect(withdraw.mock.calls[0][1].method).toBe("DELETE");
   });
 
   it("report an unusable invitation as a 404 code", async () => {
