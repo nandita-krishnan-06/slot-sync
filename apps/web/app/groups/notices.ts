@@ -42,6 +42,25 @@ export const GROUP_NOTICES = {
     tone: "error",
     text: () => "Choose one of the offered expiry and limit options.",
   },
+  transferred: {
+    tone: "success",
+    text: () =>
+      "Ownership handed over. You are now an ordinary member and can leave if you want.",
+  },
+  removed: {
+    tone: "success",
+    text: () =>
+      "Member removed. They lost access to the group straight away; friendships are unchanged.",
+  },
+  member_not_found: {
+    tone: "info",
+    text: () => "That person isn't a member of this group any more.",
+  },
+  self_transfer: { tone: "error", text: () => "You already own this group." },
+  self_remove: {
+    tone: "error",
+    text: () => "To leave, make someone else the owner or delete the group.",
+  },
   renamed: {
     tone: "success",
     text: (name: string) => `Group renamed to ${name}.`,

@@ -141,3 +141,37 @@ export function leaveGroup(
     fetchImpl,
   );
 }
+
+export function transferOwnership(
+  api: string,
+  token: string,
+  id: string,
+  username: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    `${groupPath(id)}/transfer`,
+    parseGroup,
+    { method: "POST", body: { username } },
+    fetchImpl,
+  );
+}
+
+export function removeMember(
+  api: string,
+  token: string,
+  id: string,
+  username: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    `${groupPath(id)}/members/${encodeURIComponent(username)}`,
+    none,
+    { method: "DELETE" },
+    fetchImpl,
+  );
+}

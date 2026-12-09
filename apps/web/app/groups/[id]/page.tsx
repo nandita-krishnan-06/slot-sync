@@ -13,6 +13,7 @@ import {
 import { publicEnv } from "@/lib/env";
 import { CopyField } from "@/components/copy-field";
 import { getGroup, GROUP_NAME_MAX, normalizeGroupId } from "@/lib/groups";
+import { normalizeUsername } from "@/lib/people";
 import {
   EXPIRY_OPTIONS,
   inviteUrl,
@@ -25,8 +26,10 @@ import {
   createInviteAction,
   deleteGroupAction,
   leaveGroupAction,
+  removeMemberAction,
   renameGroupAction,
   revokeInviteAction,
+  transferOwnershipAction,
 } from "../actions";
 import { GroupNotice } from "../ui";
 
@@ -146,6 +149,10 @@ export default async function GroupPage({ params, searchParams }: Props) {
   const isOwner = group.my_role === "owner";
   const confirm = first(query.confirm);
   const editing = isOwner && first(query.edit) === "name";
+  const who = normalizeUsername(first(query.who));
+  const target = group.members.find(
+    (m) => m.username === who && m.username !== gate.profile.username,
+  );
 
   return (
     <Shell>
@@ -177,13 +184,83 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 person={member}
                 link={member.username !== gate.profile.username}
               />
-              <p className="text-slate-700">
-                {member.role === "owner" ? "Owner" : "Member"}
-                {member.username === gate.profile.username && " (you)"}
-              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-slate-700">
+                  {member.role === "owner" ? "Owner" : "Member"}
+                  {member.username === gate.profile.username && " (you)"}
+                </p>
+                {isOwner && member.username !== gate.profile.username && (
+                  <>
+                    <Link
+                      href={`/groups/${group.id}?confirm=transfer&who=${member.username}`}
+                      aria-label={`Make ${member.display_name} the owner`}
+                      className={LINK}
+                    >
+                      Make owner
+                    </Link>
+                    <Link
+                      href={`/groups/${group.id}?confirm=remove&who=${member.username}`}
+                      aria-label={`Remove ${member.display_name} from the group`}
+                      className={LINK}
+                    >
+                      Remove
+                    </Link>
+                  </>
+                )}
+              </div>
             </li>
           ))}
         </ul>
+        {isOwner && target && confirm === "transfer" && (
+          <div
+            role="group"
+            aria-labelledby="confirm-transfer"
+            className="space-y-3 rounded border border-amber-700 bg-amber-50 p-4"
+          >
+            <p id="confirm-transfer" className="font-medium">
+              Make {target.display_name} the owner of {group.name}? They will
+              manage members and links, and you will become an ordinary member.
+              Owners see no more of anyone&apos;s timetable than other members.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <form action={transferOwnershipAction}>
+                <input type="hidden" name="group" value={group.id} />
+                <input type="hidden" name="username" value={target.username} />
+                <button type="submit" className={PRIMARY}>
+                  Make {target.display_name} owner
+                </button>
+              </form>
+              <Link href={`/groups/${group.id}`} className={SECONDARY}>
+                Cancel
+              </Link>
+            </div>
+          </div>
+        )}
+        {isOwner && target && confirm === "remove" && (
+          <div
+            role="group"
+            aria-labelledby="confirm-remove"
+            className="space-y-3 rounded border border-red-700 bg-red-50 p-4"
+          >
+            <p id="confirm-remove" className="font-medium">
+              Remove {target.display_name} from {group.name}? They lose access
+              to the group straight away and won&apos;t be told. Friendships are
+              not affected, and they could rejoin with an active link.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <form action={removeMemberAction}>
+                <input type="hidden" name="group" value={group.id} />
+                <input type="hidden" name="username" value={target.username} />
+                <button type="submit" className={DANGER}>
+                  Remove {target.display_name}
+                </button>
+              </form>
+              <Link href={`/groups/${group.id}`} className={SECONDARY}>
+                Cancel
+              </Link>
+            </div>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="invite-heading" className={CARD}>
@@ -354,8 +431,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
             </p>
           )}
           <p className="text-slate-700">
-            To leave, first make someone else the owner (coming soon) or delete
-            the group.
+            To leave, first make another member the owner, or delete the group.
           </p>
         </section>
       )}

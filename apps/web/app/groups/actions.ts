@@ -8,7 +8,9 @@ import {
   GROUP_NAME_MAX,
   leaveGroup,
   normalizeGroupId,
+  removeMember,
   renameGroup,
+  transferOwnership,
 } from "@/lib/groups";
 import {
   createGroupInvite,
@@ -16,7 +18,7 @@ import {
   parseMaxUses,
   revokeGroupInvite,
 } from "@/lib/invites";
-import type { Result } from "@/lib/people";
+import { normalizeUsername, type Result } from "@/lib/people";
 import { getViewer } from "@/lib/session";
 import { isGroupNoticeCode, type GroupNoticeCode } from "./notices";
 
@@ -146,4 +148,38 @@ export async function revokeInviteAction(formData: FormData) {
     invite,
   );
   redirect(to(back, result.ok ? "link_revoked" : noticeFor(result, back)));
+}
+
+export async function transferOwnershipAction(formData: FormData) {
+  const id = normalizeGroupId(formData.get("group"));
+  if (!id) redirect(to("/groups", "group_not_found"));
+  const back = `/groups/${id}`;
+  const username = normalizeUsername(formData.get("username"));
+  if (!username) redirect(to(back, "member_not_found"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
+  const result = await transferOwnership(
+    publicEnv().apiBaseUrl,
+    accessToken,
+    id,
+    username,
+  );
+  redirect(to(back, result.ok ? "transferred" : noticeFor(result, back)));
+}
+
+export async function removeMemberAction(formData: FormData) {
+  const id = normalizeGroupId(formData.get("group"));
+  if (!id) redirect(to("/groups", "group_not_found"));
+  const back = `/groups/${id}`;
+  const username = normalizeUsername(formData.get("username"));
+  if (!username) redirect(to(back, "member_not_found"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
+  const result = await removeMember(
+    publicEnv().apiBaseUrl,
+    accessToken,
+    id,
+    username,
+  );
+  redirect(to(back, result.ok ? "removed" : noticeFor(result, back)));
 }

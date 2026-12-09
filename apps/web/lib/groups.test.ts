@@ -8,7 +8,9 @@ import {
   normalizeGroupId,
   parseGroup,
   parseGroups,
+  removeMember,
   renameGroup,
+  transferOwnership,
 } from "./groups";
 import { isGroupNoticeCode, GROUP_NOTICES } from "@/app/groups/notices";
 
@@ -115,6 +117,24 @@ describe("API calls", () => {
     );
   });
 
+  it("transfer ownership and remove members by username", async () => {
+    const moved = respond(200, DETAIL);
+    await transferOwnership(API, "tok", ID, "ravi_k", moved);
+    expect(String(moved.mock.calls[0][0])).toBe(
+      `${API}/api/v1/groups/${ID}/transfer`,
+    );
+    expect(JSON.parse(moved.mock.calls[0][1].body)).toEqual({
+      username: "ravi_k",
+    });
+
+    const removed = respond(204);
+    await removeMember(API, "tok", ID, "ravi_k", removed);
+    expect(removed.mock.calls[0][1].method).toBe("DELETE");
+    expect(String(removed.mock.calls[0][0])).toBe(
+      `${API}/api/v1/groups/${ID}/members/ravi_k`,
+    );
+  });
+
   it("pass on the API's error codes", async () => {
     const missing = respond(404, { detail: { code: "group_not_found" } });
     expect(await getGroup(API, "tok", ID, missing)).toEqual({
@@ -141,6 +161,9 @@ describe("group notices", () => {
       "invite_limit_reached",
       "invite_not_found",
       "invite_not_valid",
+      "member_not_found",
+      "self_transfer",
+      "self_remove",
     ]) {
       expect(isGroupNoticeCode(code)).toBe(true);
     }

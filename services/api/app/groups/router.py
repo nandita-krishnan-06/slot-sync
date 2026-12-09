@@ -1,10 +1,17 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Path, status
 
 from app.db.session import DbSession
 from app.groups import service
-from app.groups.schemas import GroupCreate, GroupDetail, GroupSummary, GroupUpdate
+from app.groups.schemas import (
+    GroupCreate,
+    GroupDetail,
+    GroupSummary,
+    GroupUpdate,
+    OwnershipTransfer,
+)
 from app.profiles.dependencies import RequireProfile
 from app.relationships.router import no_store
 
@@ -77,3 +84,39 @@ def delete_group(group_id: uuid.UUID, me: RequireProfile, db: DbSession):
 def leave_group(group_id: uuid.UUID, me: RequireProfile, db: DbSession):
     """Leave the group. The owner must transfer ownership or delete it first."""
     service.leave_group(db, me.user_id, group_id)
+
+
+Username = Annotated[str, Path(min_length=1, max_length=64)]
+MEMBER_NOT_FOUND = {
+    404: {"description": "group_not_found or member_not_found"},
+}
+
+
+@router.post(
+    "/{group_id}/transfer",
+    response_model=GroupDetail,
+    responses=COMMON
+    | OWNER_ONLY
+    | MEMBER_NOT_FOUND
+    | {422: {"description": "self_transfer or invalid body"}},
+)
+def transfer_ownership(
+    group_id: uuid.UUID, body: OwnershipTransfer, me: RequireProfile, db: DbSession
+) -> GroupDetail:
+    """Hand the group to another member. The caller becomes an ordinary member."""
+    return service.transfer_ownership(db, me.user_id, group_id, body.username)
+
+
+@router.delete(
+    "/{group_id}/members/{username}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=COMMON
+    | OWNER_ONLY
+    | MEMBER_NOT_FOUND
+    | {422: {"description": "self_remove"}},
+)
+def remove_member(
+    group_id: uuid.UUID, username: Username, me: RequireProfile, db: DbSession
+):
+    """Remove a member. Owner only. To leave yourself, transfer or delete first."""
+    service.remove_member(db, me.user_id, group_id, username)

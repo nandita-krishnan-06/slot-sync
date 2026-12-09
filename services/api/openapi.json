@@ -539,6 +539,23 @@
         "title": "OverrideUpdate",
         "type": "object"
       },
+      "OwnershipTransfer": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/groups/{group_id}/transfer.",
+        "properties": {
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "OwnershipTransfer",
+        "type": "object"
+      },
       "PersonCard": {
         "description": "A person as the caller sees them, with the caller's relationship to them.\n\n`details` is null unless the caller is this person or their friend.",
         "properties": {
@@ -1996,6 +2013,122 @@
           }
         ],
         "summary": "Leave Group",
+        "tags": [
+          "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{group_id}/members/{username}": {
+      "delete": {
+        "description": "Remove a member. Owner only. To leave yourself, transfer or delete first.",
+        "operationId": "remove_member_api_v1_groups__group_id__members__username__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required or owner_only"
+          },
+          "404": {
+            "description": "group_not_found or member_not_found"
+          },
+          "422": {
+            "description": "self_remove"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Member",
+        "tags": [
+          "groups"
+        ]
+      }
+    },
+    "/api/v1/groups/{group_id}/transfer": {
+      "post": {
+        "description": "Hand the group to another member. The caller becomes an ordinary member.",
+        "operationId": "transfer_ownership_api_v1_groups__group_id__transfer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipTransfer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required or owner_only"
+          },
+          "404": {
+            "description": "group_not_found or member_not_found"
+          },
+          "422": {
+            "description": "self_transfer or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Transfer Ownership",
         "tags": [
           "groups"
         ]
