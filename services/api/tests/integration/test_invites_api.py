@@ -113,7 +113,11 @@ def test_join_creates_membership_and_counts_one_use(client, make_person, app_con
     token = links(client, owner, group_id).json()[0]["token"]
     joined = accept(client, guest, token)
     assert joined.status_code == 200
-    assert joined.json() == {"group_id": group_id, "already_member": False}
+    assert joined.json() == {
+        "kind": "group",
+        "group_id": group_id,
+        "already_member": False,
+    }
     assert guest.username in roster(client, owner, group_id)
     assert uses(app_conn, token) == 1
 

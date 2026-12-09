@@ -1,10 +1,16 @@
 import { isRecord, type ApiSchemas } from "@/lib/api";
 import { normalizeGroupId } from "@/lib/groups";
-import { call } from "@/lib/people";
+import { call, parsePersonCard } from "@/lib/people";
 
 export type GroupInvite = ApiSchemas["InviteOut"];
-export type InvitePreview = ApiSchemas["InvitePreview"];
-export type InviteAccepted = ApiSchemas["InviteAccepted"];
+export type GroupInvitePreview = ApiSchemas["GroupInvitePreview"];
+export type PersonalInvitePreview = ApiSchemas["PersonalInvitePreview"];
+export type InvitePreview = GroupInvitePreview | PersonalInvitePreview;
+export type GroupInviteAccepted = ApiSchemas["GroupInviteAccepted"];
+export type PersonalInviteAccepted = ApiSchemas["PersonalInviteAccepted"];
+export type InviteAccepted = GroupInviteAccepted | PersonalInviteAccepted;
+export type PersonalInviteCreate = ApiSchemas["PersonalInviteCreate"];
+export type PersonalExpiresIn = NonNullable<PersonalInviteCreate["expires_in"]>;
 export type InviteCreate = ApiSchemas["InviteCreate"];
 export type ExpiresIn = NonNullable<InviteCreate["expires_in"]>;
 export type MaxUses = NonNullable<InviteCreate["max_uses"]>;
@@ -37,6 +43,25 @@ export function invitePath(token: string): string {
 
 export function inviteUrl(siteUrl: string, token: string): string {
   return new URL(invitePath(token), siteUrl).toString();
+}
+
+/** Personal links last longer and may never expire (D3, D9). */
+export const PERSONAL_EXPIRY_OPTIONS: readonly {
+  value: PersonalExpiresIn | null;
+  label: string;
+}[] = [
+  { value: "30d", label: "30 days" },
+  { value: "7d", label: "7 days" },
+  { value: "1d", label: "1 day" },
+  { value: null, label: "Never" },
+];
+
+export function parsePersonalExpiresIn(
+  raw: unknown,
+): PersonalExpiresIn | null | undefined {
+  if (raw === "never") return null;
+  const found = PERSONAL_EXPIRY_OPTIONS.find((o) => o.value === raw);
+  return found ? found.value : undefined;
 }
 
 export function parseExpiresIn(raw: unknown): ExpiresIn | null {
@@ -80,13 +105,14 @@ export function parseInvites(value: unknown): GroupInvite[] | null {
   return invites;
 }
 
-export function parsePreview(value: unknown): InvitePreview | null {
-  if (!isRecord(value) || value.kind !== "group") return null;
+function parseGroupPreview(
+  value: Record<string, unknown>,
+): GroupInvitePreview | null {
   const { group_name, invited_by, expires_at, already_member } = value;
   if (typeof group_name !== "string" || typeof already_member !== "boolean")
     return null;
   if (!optionalTime(expires_at)) return null;
-  let inviter: InvitePreview["invited_by"] = null;
+  let inviter: GroupInvitePreview["invited_by"] = null;
   if (invited_by !== null) {
     if (
       !isRecord(invited_by) ||
@@ -108,12 +134,38 @@ export function parsePreview(value: unknown): InvitePreview | null {
   };
 }
 
+export function parsePreview(value: unknown): InvitePreview | null {
+  if (!isRecord(value)) return null;
+  if (value.kind === "group") return parseGroupPreview(value);
+  if (value.kind !== "personal" || !optionalTime(value.expires_at)) return null;
+  const person = parsePersonCard(value.person);
+  if (!person) return null;
+  return {
+    kind: "personal",
+    person,
+    expires_at: value.expires_at as string | null,
+  };
+}
+
 export function parseAccepted(value: unknown): InviteAccepted | null {
   if (!isRecord(value)) return null;
-  const { group_id, already_member } = value;
-  if (normalizeGroupId(group_id) === null) return null;
+  if (value.kind === "personal") {
+    const person = parsePersonCard(value.person);
+    return person ? { kind: "personal", person } : null;
+  }
+  const { kind, group_id, already_member } = value;
+  if (kind !== "group" || normalizeGroupId(group_id) === null) return null;
   if (typeof already_member !== "boolean") return null;
-  return { group_id: group_id as string, already_member };
+  return { kind: "group", group_id: group_id as string, already_member };
+}
+
+/** The signed-in person's own personal link, or null when they have none. */
+export function parseOptionalInvite(
+  value: unknown,
+): { link: GroupInvite | null } | null {
+  if (value === null) return { link: null };
+  const link = parseInvite(value);
+  return link ? { link } : null;
 }
 
 const none = () => true as const;
@@ -191,6 +243,52 @@ export function acceptInvite(
     "/api/v1/invites/accept",
     parseAccepted,
     { method: "POST", body: { token: inviteToken } },
+    fetchImpl,
+  );
+}
+
+export function getPersonalLink(
+  api: string,
+  token: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    "/api/v1/me/invite",
+    parseOptionalInvite,
+    {},
+    fetchImpl,
+  );
+}
+
+export function replacePersonalLink(
+  api: string,
+  token: string,
+  body: PersonalInviteCreate,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    "/api/v1/me/invite",
+    parseInvite,
+    { method: "POST", body },
+    fetchImpl,
+  );
+}
+
+export function withdrawPersonalLink(
+  api: string,
+  token: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    "/api/v1/me/invite",
+    none,
+    { method: "DELETE" },
     fetchImpl,
   );
 }

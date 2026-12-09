@@ -74,6 +74,19 @@ export const NOTICES = {
     text: () => "No one has that username.",
   },
   self_request: { tone: "error", text: () => "That is your own username." },
+  link_created: {
+    tone: "success",
+    text: () =>
+      "Your new invitation link is ready. Any older link no longer works.",
+  },
+  link_withdrawn: {
+    tone: "success",
+    text: () => "Your invitation link was withdrawn. Nobody can use it now.",
+  },
+  invalid_preset: {
+    tone: "error",
+    text: () => "Choose one of the offered expiry options.",
+  },
   unavailable: {
     tone: "error",
     text: () => "We couldn't reach SlotSync. Please try again.",

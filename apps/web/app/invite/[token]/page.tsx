@@ -1,10 +1,22 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CARD, first, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
+import {
+  CARD,
+  first,
+  LINK,
+  PersonLine,
+  PRIMARY,
+  SECONDARY,
+} from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
-import { invitePath, normalizeToken, previewInvite } from "@/lib/invites";
+import {
+  invitePath,
+  normalizeToken,
+  previewInvite,
+  type PersonalInvitePreview,
+} from "@/lib/invites";
 import { getViewer } from "@/lib/session";
-import { joinGroupAction } from "../actions";
+import { acceptInviteAction } from "../actions";
 
 export const metadata = { title: "Invitation · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -46,6 +58,72 @@ const DATE = new Intl.DateTimeFormat("en-IN", {
   timeStyle: "short",
   timeZone: "Asia/Kolkata",
 });
+
+/** A personal link: the owner's public card and one next step. */
+function PersonalInvite({
+  invite,
+  token,
+}: {
+  invite: PersonalInvitePreview;
+  token: string;
+}) {
+  const person = invite.person;
+  const page = `/people/${person.username}`;
+  return (
+    <Shell>
+      <h1 className="text-3xl font-semibold">
+        Connect with {person.display_name}
+      </h1>
+      <section aria-labelledby="person-heading" className={CARD}>
+        <h2 id="person-heading" className="sr-only">
+          Who shared this link
+        </h2>
+        <PersonLine person={person} />
+        {person.relationship === "self" && (
+          <p>This is your own invitation link. Share it with friends.</p>
+        )}
+        {person.relationship === "none" && (
+          <>
+            <p className="text-slate-700">
+              Sending a request doesn&apos;t make you friends yet.{" "}
+              {person.display_name} has to accept it first.
+            </p>
+            <form action={acceptInviteAction}>
+              <input type="hidden" name="token" value={token} />
+              <button type="submit" className={PRIMARY}>
+                Send friend request
+              </button>
+            </form>
+          </>
+        )}
+        {person.relationship === "outgoing_request" && (
+          <p>
+            You&apos;ve already sent a request.{" "}
+            <Link href={page} className={LINK}>
+              See {person.display_name}&apos;s page
+            </Link>
+          </p>
+        )}
+        {person.relationship === "incoming_request" && (
+          <p>
+            {person.display_name} has already sent you a request.{" "}
+            <Link href={page} className={LINK}>
+              Accept it on their page
+            </Link>
+          </p>
+        )}
+        {person.relationship === "friends" && (
+          <p>
+            You&apos;re already friends.{" "}
+            <Link href={page} className={LINK}>
+              See {person.display_name}&apos;s page
+            </Link>
+          </p>
+        )}
+      </section>
+    </Shell>
+  );
+}
 
 /**
  * Opens an invitation link. Signed-out visitors see no group details at all
@@ -118,6 +196,8 @@ export default async function InvitePage({ params, searchParams }: Props) {
   }
 
   const invite = result.value;
+  if (invite.kind === "personal")
+    return <PersonalInvite invite={invite} token={token} />;
   return (
     <Shell>
       {notice === "group_full" && (
@@ -164,7 +244,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
         {invite.already_member ? (
           <div className="flex flex-wrap items-center gap-3">
             <p>You&apos;re already a member.</p>
-            <form action={joinGroupAction}>
+            <form action={acceptInviteAction}>
               <input type="hidden" name="token" value={token} />
               <button type="submit" className={SECONDARY}>
                 Open the group
@@ -184,7 +264,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
               . Joining doesn&apos;t make anyone your friend, and you don&apos;t
               need a timetable yet.
             </p>
-            <form action={joinGroupAction}>
+            <form action={acceptInviteAction}>
               <input type="hidden" name="token" value={token} />
               <button type="submit" className={PRIMARY}>
                 Join group

@@ -15,20 +15,25 @@ a token reveals nothing about the group unless it would work.
 
 import uuid
 
+from fastapi import HTTPException
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.groups import service as groups
 from app.groups.models import Group, GroupMember
-from app.invites.models import GROUP, Invite
+from app.invites.models import GROUP, PERSONAL, Invite
 from app.invites.presets import EXPIRY, TOKEN_RE, new_token
 from app.invites.schemas import (
-    InviteAccepted,
+    GroupInviteAccepted,
+    GroupInvitePreview,
     InviteCreate,
     InviteOut,
-    InvitePreview,
+    PersonalInviteAccepted,
+    PersonalInviteCreate,
+    PersonalInvitePreview,
 )
 from app.profiles.models import Profile
+from app.relationships import service as relationships
 from app.relationships.models import Block
 from app.relationships.schemas import PersonSummary
 
@@ -134,7 +139,7 @@ def _find(db: Session, token: str) -> Invite:
     if not TOKEN_RE.fullmatch(token):
         raise invite_not_valid()
     invite = db.scalar(select(Invite).where(Invite.token == token))
-    if invite is None or invite.kind != GROUP:
+    if invite is None:
         raise invite_not_valid()
     return invite
 
@@ -150,17 +155,26 @@ def _is_member(db: Session, group_id: uuid.UUID, user_id: uuid.UUID) -> bool:
     )
 
 
-def preview(db: Session, me: uuid.UUID, token: str) -> InvitePreview:
+def _still_active(db: Session, invite_id: uuid.UUID) -> bool:
+    return (
+        db.scalar(select(Invite.id).where(Invite.id == invite_id, _active()))
+        is not None
+    )
+
+
+def preview(
+    db: Session, me: uuid.UUID, token: str
+) -> GroupInvitePreview | PersonalInvitePreview:
     invite = _find(db, token)
+    if invite.kind == PERSONAL:
+        return _preview_personal(db, me, invite)
     assert invite.group_id is not None  # CHECK group_matches_kind
     member = _is_member(db, invite.group_id, me)
-    still_active = db.scalar(select(Invite.id).where(Invite.id == invite.id, _active()))
-    if still_active is None and not member:
+    if not member and not _still_active(db, invite.id):
         raise invite_not_valid()
     group = db.get(Group, invite.group_id)
     assert group is not None  # FK with ON DELETE CASCADE
-    return InvitePreview(
-        kind="group",
+    return GroupInvitePreview(
         group_name=group.name,
         invited_by=_inviter(db, invite.created_by, me),
         expires_at=invite.expires_at,
@@ -181,9 +195,16 @@ def _inviter(db: Session, creator: uuid.UUID, me: uuid.UUID) -> PersonSummary | 
     return PersonSummary(username=profile.username, display_name=profile.display_name)
 
 
-def accept(db: Session, me: uuid.UUID, token: str) -> InviteAccepted:
-    """Join the group behind a link. Retrying after success changes nothing."""
+def accept(
+    db: Session, me: uuid.UUID, token: str
+) -> GroupInviteAccepted | PersonalInviteAccepted:
+    """Join the group behind a link, or ask a link's owner to be friends.
+
+    Retrying after success changes nothing.
+    """
     invite = _find(db, token)
+    if invite.kind == PERSONAL:
+        return _accept_personal(db, me, invite)
     invite_id, group_id = invite.id, invite.group_id
     assert group_id is not None
     db.rollback()  # end the read above; the decision is made under locks
@@ -199,7 +220,7 @@ def accept(db: Session, me: uuid.UUID, token: str) -> InviteAccepted:
     # succeed, and an existing member spends nothing (decision D4).
     if _is_member(db, group_id, me):
         db.commit()
-        return InviteAccepted(group_id=group_id, already_member=True)
+        return GroupInviteAccepted(group_id=group_id, already_member=True)
 
     usable = db.scalar(select(Invite.id).where(Invite.id == invite_id, _active()))
     if usable is None:
@@ -217,4 +238,126 @@ def accept(db: Session, me: uuid.UUID, token: str) -> InviteAccepted:
         update(Invite).where(Invite.id == invite_id).values(uses=Invite.uses + 1)
     )
     db.commit()
-    return InviteAccepted(group_id=group_id, already_member=False)
+    return GroupInviteAccepted(group_id=group_id, already_member=False)
+
+
+# Personal links (Task 025d). A personal link is its owner's standing offer to
+# be asked: accepting sends an ordinary friend request to them, which they
+# still have to accept (REL-01, AC-33). A block in either direction makes the
+# link look exactly like an invalid one (decision 063).
+
+
+def _personal_owner(db: Session, me: uuid.UUID, invite: Invite) -> Profile:
+    blocked = db.scalar(
+        select(func.count())
+        .select_from(Block)
+        .where(
+            or_(
+                and_(Block.blocker_id == invite.created_by, Block.blocked_id == me),
+                and_(Block.blocker_id == me, Block.blocked_id == invite.created_by),
+            )
+        )
+    )
+    owner = db.get(Profile, invite.created_by)
+    if blocked or owner is None or not _still_active(db, invite.id):
+        raise invite_not_valid()
+    return owner
+
+
+def _preview_personal(
+    db: Session, me: uuid.UUID, invite: Invite
+) -> PersonalInvitePreview:
+    owner = _personal_owner(db, me, invite)
+    return PersonalInvitePreview(
+        person=relationships.card(db, me, owner), expires_at=invite.expires_at
+    )
+
+
+def _accept_personal(
+    db: Session, me: uuid.UUID, invite: Invite
+) -> PersonalInviteAccepted:
+    owner = _personal_owner(db, me, invite)
+    invite_id = invite.id
+    if owner.user_id == me:
+        return PersonalInviteAccepted(person=relationships.card(db, me, owner))
+    current = relationships.card(db, me, owner)
+    if current.relationship != "none":
+        # Already asked, already asked by them, already friends, or blocked
+        # by the caller (which _personal_owner refused): nothing to do, and
+        # a retry spends nothing (D4).
+        return PersonalInviteAccepted(person=current)
+    try:
+        person = relationships.send_request(db, me, owner.username)
+    except HTTPException as exc:
+        # A crossed request or a block committed a moment ago: report where
+        # things stand now, or the uniform invalid answer for a new block.
+        if exc.status_code == 404:
+            raise invite_not_valid() from exc
+        if exc.status_code == 409 and _code(exc) == "pending_limit_reached":
+            raise
+        return PersonalInviteAccepted(person=relationships.card(db, me, owner))
+    db.execute(
+        update(Invite).where(Invite.id == invite_id).values(uses=Invite.uses + 1)
+    )
+    db.commit()
+    return PersonalInviteAccepted(person=person)
+
+
+def _code(exc: HTTPException) -> str | None:
+    detail = exc.detail
+    return detail.get("code") if isinstance(detail, dict) else None
+
+
+def _personal_link(db: Session, me: uuid.UUID) -> Invite | None:
+    return db.scalar(
+        select(Invite).where(
+            Invite.kind == PERSONAL, Invite.created_by == me, _active()
+        )
+    )
+
+
+def get_personal_link(db: Session, me: uuid.UUID) -> InviteOut | None:
+    invite = _personal_link(db, me)
+    return _out(invite) if invite else None
+
+
+def _revoke_personal(db: Session, me: uuid.UUID) -> None:
+    db.execute(
+        update(Invite)
+        .where(
+            Invite.kind == PERSONAL,
+            Invite.created_by == me,
+            Invite.revoked_at.is_(None),
+        )
+        .values(revoked_at=func.clock_timestamp())
+    )
+
+
+def replace_personal_link(
+    db: Session, me: uuid.UUID, body: PersonalInviteCreate
+) -> InviteOut:
+    """Make a new personal link; any previous one stops working at once."""
+    # Serialise the caller's own replacements so two at once cannot both
+    # insert a current link (the partial unique index would refuse one).
+    db.execute(
+        select(Profile.user_id)
+        .where(Profile.user_id == me)
+        .with_for_update(key_share=True)
+    )
+    _revoke_personal(db, me)
+    invite = Invite(
+        token=new_token(),
+        kind=PERSONAL,
+        created_by=me,
+        expires_at=(func.now() + EXPIRY[body.expires_in] if body.expires_in else None),
+    )
+    db.add(invite)
+    db.commit()
+    db.refresh(invite)
+    return _out(invite)
+
+
+def withdraw_personal_link(db: Session, me: uuid.UUID) -> None:
+    """Withdraw the caller's personal link. Repeating it is harmless."""
+    _revoke_personal(db, me)
+    db.commit()

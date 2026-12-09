@@ -19,6 +19,11 @@ EXPIRY: dict[str, timedelta] = {
 }
 DEFAULT_EXPIRES_IN: ExpiresIn = "7d"
 
+# Personal links offer longer lives, including none, because they are meant
+# to sit on a profile or a printed QR code (D3, D9).
+PersonalExpiresIn = Literal["1d", "7d", "30d"]
+DEFAULT_PERSONAL_EXPIRES_IN: PersonalExpiresIn = "30d"
+
 
 def new_token() -> str:
     """A fresh unguessable token from the operating system's secure source."""

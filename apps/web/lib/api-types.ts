@@ -361,7 +361,8 @@ export interface paths {
     put?: never;
     /**
      * Accept Invite
-     * @description Join the group behind a link. Safe to retry: never joins twice.
+     * @description Join the group behind a group link, or send a friend request to the
+     *     owner of a personal link. Safe to retry: never joins or asks twice.
      */
     post: operations["accept_invite_api_v1_invites_accept_post"];
     delete?: never;
@@ -381,7 +382,8 @@ export interface paths {
     put?: never;
     /**
      * Preview Invite
-     * @description What a link leads to: group name, who shared it, expiry. No roster.
+     * @description What a link leads to. A group link shows the group name, who shared it
+     *     and its expiry, never the roster. A personal link shows its owner's card.
      */
     post: operations["preview_invite_api_v1_invites_preview_post"];
     delete?: never;
@@ -408,6 +410,34 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/invite": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Personal Link
+     * @description The caller's current personal link, or null if they have none.
+     */
+    get: operations["read_personal_link_api_v1_me_invite_get"];
+    put?: never;
+    /**
+     * Replace Personal Link
+     * @description Make a new personal link. The previous one, if any, stops working.
+     */
+    post: operations["replace_personal_link_api_v1_me_invite_post"];
+    /**
+     * Withdraw Personal Link
+     * @description Withdraw the caller's personal link. Repeating it is harmless.
+     */
+    delete: operations["withdraw_personal_link_api_v1_me_invite_delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -632,6 +662,42 @@ export interface components {
       /** Name */
       name: string;
     };
+    /** GroupInviteAccepted */
+    GroupInviteAccepted: {
+      /** Already Member */
+      already_member: boolean;
+      /**
+       * Group Id
+       * Format: uuid
+       */
+      group_id: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "group";
+    };
+    /**
+     * GroupInvitePreview
+     * @description What a signed-in person sees before joining a group (decision D6).
+     *
+     *     Never the roster, the member count or anyone's schedule (INV-01, AC-04).
+     *     `invited_by` is null when that person has blocked the viewer.
+     */
+    GroupInvitePreview: {
+      /** Already Member */
+      already_member: boolean;
+      /** Expires At */
+      expires_at: string | null;
+      /** Group Name */
+      group_name: string;
+      invited_by: components["schemas"]["PersonSummary"] | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "group";
+    };
     /**
      * GroupMemberOut
      * @description A roster entry: only what anyone who knows a username already sees.
@@ -690,16 +756,6 @@ export interface components {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
     };
-    /** InviteAccepted */
-    InviteAccepted: {
-      /** Already Member */
-      already_member: boolean;
-      /**
-       * Group Id
-       * Format: uuid
-       */
-      group_id: string;
-    };
     /**
      * InviteCreate
      * @description Body of POST /api/v1/groups/{group_id}/invites. Owner only (D2).
@@ -737,27 +793,6 @@ export interface components {
       token: string;
       /** Uses */
       uses: number;
-    };
-    /**
-     * InvitePreview
-     * @description What a signed-in person sees before accepting (decision D6).
-     *
-     *     Never the roster, the member count or anyone's schedule (INV-01, AC-04).
-     *     `invited_by` is null when that person has blocked the viewer.
-     */
-    InvitePreview: {
-      /** Already Member */
-      already_member: boolean;
-      /** Expires At */
-      expires_at: string | null;
-      /** Group Name */
-      group_name: string;
-      invited_by: components["schemas"]["PersonSummary"] | null;
-      /**
-       * Kind
-       * @constant
-       */
-      kind: "group";
     };
     /**
      * InviteToken
@@ -851,6 +886,49 @@ export interface components {
       display_name: string;
       /** Username */
       username: string;
+    };
+    /**
+     * PersonalInviteAccepted
+     * @description The caller's relationship with the link's owner after accepting.
+     *
+     *     Usually `outgoing_request`. If they had already asked the caller, it is
+     *     `incoming_request` and the caller can accept theirs (decision 061).
+     */
+    PersonalInviteAccepted: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "personal";
+      person: components["schemas"]["PersonCard"];
+    };
+    /**
+     * PersonalInviteCreate
+     * @description Body of POST /api/v1/me/invite. Replaces any current personal link.
+     */
+    PersonalInviteCreate: {
+      /**
+       * Expires In
+       * @default 30d
+       */
+      expires_in: ("1d" | "7d" | "30d") | null;
+    };
+    /**
+     * PersonalInvitePreview
+     * @description A personal link shows its owner's public card and your relationship.
+     *
+     *     Accepting sends a friend request; friendship still needs their accept
+     *     (REL-01).
+     */
+    PersonalInvitePreview: {
+      /** Expires At */
+      expires_at: string | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: "personal";
+      person: components["schemas"]["PersonCard"];
     };
     /** PrivacyOut */
     PrivacyOut: {
@@ -2046,7 +2124,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["InviteAccepted"];
+          "application/json":
+            | components["schemas"]["GroupInviteAccepted"]
+            | components["schemas"]["PersonalInviteAccepted"];
         };
       };
       /** @description Not authenticated */
@@ -2070,7 +2150,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description group_full */
+      /** @description group_full or pending_limit_reached */
       409: {
         headers: {
           [name: string]: unknown;
@@ -2105,7 +2185,9 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["InvitePreview"];
+          "application/json":
+            | components["schemas"]["GroupInvitePreview"]
+            | components["schemas"]["PersonalInvitePreview"];
         };
       };
       /** @description Not authenticated */
@@ -2155,6 +2237,117 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["MeResponse"];
         };
+      };
+    };
+  };
+  read_personal_link_api_v1_me_invite_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteOut"] | null;
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  replace_personal_link_api_v1_me_invite_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PersonalInviteCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description bad preset */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  withdraw_personal_link_api_v1_me_invite_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

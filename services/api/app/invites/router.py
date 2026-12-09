@@ -10,6 +10,7 @@ from app.invites.schemas import (
     InviteOut,
     InvitePreview,
     InviteToken,
+    PersonalInviteCreate,
 )
 from app.profiles.dependencies import RequireProfile
 from app.relationships.router import no_store
@@ -77,10 +78,10 @@ def revoke_group_invite(
     response_model=InvitePreview,
     responses=COMMON | NOT_VALID | {422: {"description": "invalid body"}},
 )
-def preview_invite(
-    body: InviteToken, me: RequireProfile, db: DbSession
-) -> InvitePreview:
-    """What a link leads to: group name, who shared it, expiry. No roster."""
+def preview_invite(body: InviteToken, me: RequireProfile, db: DbSession):
+    """What a link leads to. A group link shows the group name, who shared it
+    and its expiry, never the roster. A personal link shows its owner's card.
+    """
     return service.preview(db, me.user_id, body.token)
 
 
@@ -89,10 +90,38 @@ def preview_invite(
     response_model=InviteAccepted,
     responses=COMMON
     | NOT_VALID
-    | {409: {"description": "group_full"}, 422: {"description": "invalid body"}},
+    | {
+        409: {"description": "group_full or pending_limit_reached"},
+        422: {"description": "invalid body"},
+    },
 )
-def accept_invite(
-    body: InviteToken, me: RequireProfile, db: DbSession
-) -> InviteAccepted:
-    """Join the group behind a link. Safe to retry: never joins twice."""
+def accept_invite(body: InviteToken, me: RequireProfile, db: DbSession):
+    """Join the group behind a group link, or send a friend request to the
+    owner of a personal link. Safe to retry: never joins or asks twice.
+    """
     return service.accept(db, me.user_id, body.token)
+
+
+@router.get("/me/invite", response_model=InviteOut | None, responses=COMMON)
+def read_personal_link(me: RequireProfile, db: DbSession) -> InviteOut | None:
+    """The caller's current personal link, or null if they have none."""
+    return service.get_personal_link(db, me.user_id)
+
+
+@router.post(
+    "/me/invite",
+    response_model=InviteOut,
+    status_code=status.HTTP_201_CREATED,
+    responses=COMMON | {422: {"description": "bad preset"}},
+)
+def replace_personal_link(
+    body: PersonalInviteCreate, me: RequireProfile, db: DbSession
+) -> InviteOut:
+    """Make a new personal link. The previous one, if any, stops working."""
+    return service.replace_personal_link(db, me.user_id, body)
+
+
+@router.delete("/me/invite", status_code=status.HTTP_204_NO_CONTENT, responses=COMMON)
+def withdraw_personal_link(me: RequireProfile, db: DbSession):
+    """Withdraw the caller's personal link. Repeating it is harmless."""
+    service.withdraw_personal_link(db, me.user_id)

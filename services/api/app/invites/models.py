@@ -5,6 +5,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Text,
     Uuid,
@@ -45,6 +46,14 @@ class Invite(Base):
         CheckConstraint(
             "uses >= 0 AND (max_uses IS NULL OR uses <= max_uses)",
             name="uses_within_limit",
+        ),
+        # One current personal link per person: making a new one revokes the
+        # old one in the same transaction.
+        Index(
+            "uq_invites_one_personal_link",
+            "created_by",
+            unique=True,
+            postgresql_where=text(f"kind = '{PERSONAL}' AND revoked_at IS NULL"),
         ),
     )
 
