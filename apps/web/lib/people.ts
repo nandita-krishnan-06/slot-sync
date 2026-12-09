@@ -6,6 +6,7 @@ export type FriendRequest = ApiSchemas["FriendRequestOut"];
 export type FriendRequests = ApiSchemas["FriendRequestsOut"];
 export type FriendDetails = ApiSchemas["FriendDetails"];
 export type Friend = ApiSchemas["FriendOut"];
+export type Blocked = ApiSchemas["BlockedOut"];
 
 /** Why a call failed. `code` is the API's error code for 404, 409 and 422. */
 export type Failure =
@@ -20,6 +21,7 @@ const RELATIONSHIPS: readonly Relationship[] = [
   "outgoing_request",
   "incoming_request",
   "friends",
+  "blocked",
 ];
 
 /** Usernames go into URL paths, so only the documented shape is sent. */
@@ -63,6 +65,18 @@ export function parsePersonCard(value: unknown): PersonCard | null {
   const details = parseDetails(value.details);
   if (details === undefined) return null;
   return { ...summary, relationship, details };
+}
+
+export function parseBlocked(value: unknown): Blocked[] | null {
+  if (!Array.isArray(value)) return null;
+  const blocked: Blocked[] = [];
+  for (const item of value) {
+    const summary = parseSummary(item);
+    if (!summary || !isRecord(item) || typeof item.blocked_at !== "string")
+      return null;
+    blocked.push({ ...summary, blocked_at: item.blocked_at });
+  }
+  return blocked;
 }
 
 export function parseFriends(value: unknown): Friend[] | null {
@@ -244,6 +258,46 @@ export function removeFriend(
     api,
     token,
     `/api/v1/friends/${path(username)}`,
+    none,
+    { method: "DELETE" },
+    fetchImpl,
+  );
+}
+
+export function listBlocked(
+  api: string,
+  token: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(api, token, "/api/v1/blocks", parseBlocked, {}, fetchImpl);
+}
+
+export function blockPerson(
+  api: string,
+  token: string,
+  username: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    `/api/v1/blocks/${path(username)}`,
+    none,
+    { method: "PUT" },
+    fetchImpl,
+  );
+}
+
+export function unblockPerson(
+  api: string,
+  token: string,
+  username: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    `/api/v1/blocks/${path(username)}`,
     none,
     { method: "DELETE" },
     fetchImpl,

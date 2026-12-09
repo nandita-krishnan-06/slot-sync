@@ -6,6 +6,7 @@ import {
   cancelRequestAction,
   declineRequestAction,
   sendRequestAction,
+  unblockAction,
 } from "./actions";
 import { isNoticeCode, NOTICES } from "./notices";
 
@@ -132,6 +133,19 @@ export function RelationshipActions({
       );
     case "friends":
       return <p className="text-slate-700">You are friends.</p>;
+    case "blocked":
+      return (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-slate-700">You have blocked this person.</p>
+          <ActionButton
+            action={unblockAction}
+            username={username}
+            label="Unblock"
+            accessibleName={`Unblock ${name}`}
+            from={from}
+          />
+        </div>
+      );
   }
 }
 

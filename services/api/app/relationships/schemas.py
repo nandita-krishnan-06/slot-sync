@@ -9,8 +9,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# "blocked" means the caller has blocked this person. Someone who has blocked
+# the caller is never returned at all.
 Relationship = Literal[
-    "self", "none", "outgoing_request", "incoming_request", "friends"
+    "self", "none", "outgoing_request", "incoming_request", "friends", "blocked"
 ]
 
 
@@ -62,3 +64,7 @@ class FriendRequestsOut(BaseModel):
 
     incoming: list[FriendRequestOut]
     outgoing: list[FriendRequestOut]
+
+
+class BlockedOut(PersonSummary):
+    blocked_at: datetime

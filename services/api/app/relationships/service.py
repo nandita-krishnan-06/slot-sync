@@ -1,9 +1,12 @@
-"""People lookup and friend requests for the signed-in user.
+"""People lookup, friend requests, friendships and blocking for the signed-in user.
 
 Every function takes the caller's id from the verified token and the other
 person's username from the request. Races are settled by the database: the
 friendships primary key allows one row per pair, and every state change is a
 conditional UPDATE or DELETE that matches only the expected state.
+
+Blocking (decision D6): someone who has blocked the caller is invisible to
+them, with the same 404 as a username that does not exist.
 """
 
 import uuid
@@ -15,8 +18,15 @@ from sqlalchemy.orm import Session
 
 from app.profiles.models import Profile
 from app.profiles.schemas import USERNAME_RE
-from app.relationships.models import ACCEPTED, PENDING, Friendship, ordered_pair
+from app.relationships.models import (
+    ACCEPTED,
+    PENDING,
+    Block,
+    Friendship,
+    ordered_pair,
+)
 from app.relationships.schemas import (
+    BlockedOut,
     FriendDetails,
     FriendOut,
     FriendRequestOut,
@@ -41,15 +51,53 @@ def person_not_found() -> HTTPException:
     return error(404, "person_not_found")
 
 
-def find_person(db: Session, username: str) -> Profile:
-    """The profile with this username, or 404. Input is matched case-insensitively."""
+def _normalize(username: str) -> str | None:
     normalized = username.strip().lower()
-    if not USERNAME_RE.fullmatch(normalized):
+    return normalized if USERNAME_RE.fullmatch(normalized) else None
+
+
+def find_person(db: Session, me: uuid.UUID, username: str) -> Profile:
+    """The profile with this username as the caller may see it, or 404.
+
+    Input is matched case-insensitively. A person who has blocked the caller
+    gets exactly the same 404 as a username that does not exist.
+    """
+    normalized = _normalize(username)
+    if normalized is None:
         raise person_not_found()
     profile = db.scalar(select(Profile).where(Profile.username == normalized))
-    if profile is None:
+    if profile is None or _has_blocked(db, profile.user_id, me):
         raise person_not_found()
     return profile
+
+
+def _has_blocked(db: Session, blocker: uuid.UUID, blocked: uuid.UUID) -> bool:
+    return (
+        db.scalar(
+            select(Block.blocker_id).where(
+                Block.blocker_id == blocker, Block.blocked_id == blocked
+            )
+        )
+        is not None
+    )
+
+
+def _lock_pair(db: Session, a: uuid.UUID, b: uuid.UUID) -> None:
+    """Serialise changes to one pair's friendship and blocks until commit.
+
+    Sending a request and blocking touch different tables, so no row lock
+    covers both. Without this, a request inserted while a block is being
+    committed could survive the block. The transaction-scoped advisory lock
+    is released automatically at commit or rollback.
+    """
+    low, high = ordered_pair(a, b)
+    db.execute(
+        select(
+            func.pg_advisory_xact_lock(
+                func.hashtextextended(f"slotsync.pair:{low}:{high}", 0)
+            )
+        )
+    )
 
 
 def _pair_filter(a: uuid.UUID, b: uuid.UUID):
@@ -72,6 +120,8 @@ def _get_pair(db: Session, me: uuid.UUID, other: uuid.UUID) -> Friendship | None
 def card(db: Session, me: uuid.UUID, person: Profile) -> PersonCard:
     if person.user_id == me:
         relationship: Relationship = "self"
+    elif _has_blocked(db, me, person.user_id):
+        relationship = "blocked"
     else:
         relationship = _relationship(_get_pair(db, me, person.user_id), me)
     details = _details(db, person) if relationship in ("self", "friends") else None
@@ -100,13 +150,21 @@ def _details(db: Session, person: Profile) -> FriendDetails:
 
 
 def get_person(db: Session, me: uuid.UUID, username: str) -> PersonCard:
-    return card(db, me, find_person(db, username))
+    return card(db, me, find_person(db, me, username))
 
 
 def send_request(db: Session, me: uuid.UUID, username: str) -> PersonCard:
-    target = find_person(db, username)
+    target = find_person(db, me, username)
     if target.user_id == me:
         raise error(422, "self_request")
+
+    _lock_pair(db, me, target.user_id)
+    # Checked again under the pair lock, so a block committed a moment ago
+    # is always seen.
+    if _has_blocked(db, target.user_id, me):
+        raise person_not_found()
+    if _has_blocked(db, me, target.user_id):
+        raise error(409, "you_blocked")
 
     # Lock the caller's profile row so their concurrent sends are counted one
     # at a time and cannot overshoot the pending limit together. FOR NO KEY
@@ -158,7 +216,7 @@ def _conflict_for(row: Friendship, me: uuid.UUID) -> HTTPException:
 
 
 def accept_request(db: Session, me: uuid.UUID, username: str) -> PersonCard:
-    other = find_person(db, username)
+    other = find_person(db, me, username)
     accepted = db.scalar(
         update(Friendship)
         .where(
@@ -179,12 +237,12 @@ def accept_request(db: Session, me: uuid.UUID, username: str) -> PersonCard:
 
 
 def decline_request(db: Session, me: uuid.UUID, username: str) -> None:
-    other = find_person(db, username)
+    other = find_person(db, me, username)
     _delete_pending(db, me, other.user_id, requester=other.user_id)
 
 
 def cancel_request(db: Session, me: uuid.UUID, username: str) -> None:
-    other = find_person(db, username)
+    other = find_person(db, me, username)
     _delete_pending(db, me, other.user_id, requester=me)
 
 
@@ -235,7 +293,7 @@ def list_friends(db: Session, me: uuid.UUID) -> list[FriendOut]:
 
 def remove_friend(db: Session, me: uuid.UUID, username: str) -> None:
     """End a friendship. Either friend may do this without the other's approval."""
-    other = find_person(db, username)
+    other = find_person(db, me, username)
     deleted = db.scalar(
         delete(Friendship)
         .where(_pair_filter(me, other.user_id), Friendship.status == ACCEPTED)
@@ -264,3 +322,65 @@ def list_requests(db: Session, me: uuid.UUID) -> FriendRequestsOut:
         )
         (outgoing if requester_id == me else incoming).append(item)
     return FriendRequestsOut(incoming=incoming, outgoing=outgoing)
+
+
+def block(db: Session, me: uuid.UUID, username: str) -> None:
+    """Block someone. Removes any friendship or request between the two.
+
+    Repeating it is harmless. The blocked person is not told: to them the
+    caller simply no longer exists.
+    """
+    target = find_person(db, me, username)
+    if target.user_id == me:
+        raise error(422, "self_block")
+    _lock_pair(db, me, target.user_id)
+    db.execute(
+        insert(Block)
+        .values(blocker_id=me, blocked_id=target.user_id)
+        .on_conflict_do_nothing()
+    )
+    db.execute(delete(Friendship).where(_pair_filter(me, target.user_id)))
+    db.commit()
+
+
+def unblock(db: Session, me: uuid.UUID, username: str) -> None:
+    """Remove the caller's own block. Restores nothing (decision D6).
+
+    Looked up through the caller's own block rows, so it also works when the
+    other person has blocked the caller too. Every failure is the same 404,
+    so this cannot be used to test whether a hidden username exists.
+    """
+    normalized = _normalize(username)
+    blocked_id = (
+        db.scalar(
+            select(Block.blocked_id)
+            .join(Profile, Profile.user_id == Block.blocked_id)
+            .where(Block.blocker_id == me, Profile.username == normalized)
+        )
+        if normalized
+        else None
+    )
+    if blocked_id is None:
+        raise error(404, "block_not_found")
+    _lock_pair(db, me, blocked_id)
+    db.execute(
+        delete(Block).where(Block.blocker_id == me, Block.blocked_id == blocked_id)
+    )
+    db.commit()
+
+
+def list_blocks(db: Session, me: uuid.UUID) -> list[BlockedOut]:
+    rows = db.execute(
+        select(Block.created_at, Profile)
+        .join(Profile, Profile.user_id == Block.blocked_id)
+        .where(Block.blocker_id == me)
+        .order_by(Block.created_at.desc(), Profile.username)
+    ).all()
+    return [
+        BlockedOut(
+            username=profile.username,
+            display_name=profile.display_name,
+            blocked_at=created_at,
+        )
+        for created_at, profile in rows
+    ]

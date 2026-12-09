@@ -68,6 +68,32 @@ class Friendship(Base):
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Block(Base):
+    """One person blocking another. Directional: each side has its own row.
+
+    Any block between two people, in either direction, denies all
+    relationship access between them (PRIV-01). Blocking also deletes their
+    friendship or pending request (Task 024 decision D6), and unblocking
+    restores nothing.
+    """
+
+    __tablename__ = "blocks"
+    __table_args__ = (CheckConstraint("blocker_id <> blocked_id", name="not_self"),)
+
+    blocker_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("app.profiles.user_id", ondelete="CASCADE"), primary_key=True
+    )
+    blocked_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("app.profiles.user_id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 def ordered_pair(a: uuid.UUID, b: uuid.UUID) -> tuple[uuid.UUID, uuid.UUID]:
     """The (low, high) order PostgreSQL uses for uuid, which compares bytes."""
     return (a, b) if a.bytes < b.bytes else (b, a)
