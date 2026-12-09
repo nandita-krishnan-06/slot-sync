@@ -92,7 +92,7 @@ Application tables live in the `app` schema, which the browser-facing Supabase r
 | `slotsync_migrator` | Alembic only | Own and change the `app` schema |
 | `slotsync_app` | The running API | Read and write rows in `app`, nothing else |
 
-[`db/bootstrap/roles.sql`](db/bootstrap/roles.sql) creates both roles, the schema, their privileges, and a trigger that deletes a user's application data when their Supabase Auth account is deleted. It is idempotent and contains no passwords. With local Supabase running, set it up once from `services/api`:
+[`db/bootstrap/roles.sql`](db/bootstrap/roles.sql) creates both roles, the schema, their privileges, the `btree_gist` extension (which the timetable's no-overlap constraint needs, and which only the administrator may install), and a trigger that deletes a user's application data when their Supabase Auth account is deleted. It is idempotent and contains no passwords. With local Supabase running, set it up once from `services/api`:
 
 ```powershell
 Set-Location D:\Projects\SlotSync\services\api
@@ -101,7 +101,7 @@ uv run --locked python scripts/bootstrap_db.py --write-env
 uv run --locked alembic upgrade head
 ```
 
-`--write-env` generates random passwords and writes two gitignored files: `.env` holds `DATABASE_URL` for the API (the `slotsync_app` role) and `.env.migrations` holds `MIGRATION_DATABASE_URL` for Alembic (the `slotsync_migrator` role). The API never reads the migration credentials. After `supabase db reset`, rerun the bootstrap with both passwords taken from those files (`SLOTSYNC_MIGRATOR_PASSWORD`, `SLOTSYNC_APP_PASSWORD`, without `--write-env`), then upgrade again.
+`--write-env` generates random passwords and writes two gitignored files: `.env` holds `DATABASE_URL` for the API (the `slotsync_app` role) and `.env.migrations` holds `MIGRATION_DATABASE_URL` for Alembic (the `slotsync_migrator` role). The API never reads the migration credentials. Whenever `roles.sql` changes (for example when milestone 9 added `btree_gist`), rerun the bootstrap before `alembic upgrade head`. After `supabase db reset`, rerun the bootstrap with both passwords taken from those files (`SLOTSYNC_MIGRATOR_PASSWORD`, `SLOTSYNC_APP_PASSWORD`, without `--write-env`), then upgrade again.
 
 Create and check migrations from `services/api`:
 
