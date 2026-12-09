@@ -1,0 +1,1067 @@
+{
+  "cases": [
+    {
+      "file": "f1_grid_clean.png",
+      "format": "grid, days as rows, portal screenshot",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS291",
+          "classroom": "CSL-2",
+          "subject_accept": [
+            "Data Structures Lab"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS293",
+          "classroom": "CSL-1",
+          "subject_accept": [
+            "Database Lab"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "10:50",
+          "end": "12:30",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "15:00",
+          "end": "15:50",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "f2_grid_photo.jpg",
+      "format": "f1 printed and photographed (tilt, perspective, blur, noise, uneven light)",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS291",
+          "classroom": "CSL-2",
+          "subject_accept": [
+            "Data Structures Lab"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS293",
+          "classroom": "CSL-1",
+          "subject_accept": [
+            "Database Lab"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "10:50",
+          "end": "12:30",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "15:00",
+          "end": "15:50",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "f3_grid_whatsapp.jpg",
+      "format": "f1 forwarded on WhatsApp (half size, JPEG q35)",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS291",
+          "classroom": "CSL-2",
+          "subject_accept": [
+            "Data Structures Lab"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS293",
+          "classroom": "CSL-1",
+          "subject_accept": [
+            "Database Lab"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "10:50",
+          "end": "12:30",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "15:00",
+          "end": "15:50",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "f4_transposed.png",
+      "format": "grid, days as columns, 12-hour dotted times without am/pm, full names",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "08:30",
+          "end": "09:20",
+          "subject": "Operating Systems",
+          "classroom": "Room 204"
+        },
+        {
+          "weekday": 1,
+          "start": "09:20",
+          "end": "10:10",
+          "subject": "Computer Networks",
+          "classroom": "Room 118"
+        },
+        {
+          "weekday": 1,
+          "start": "11:20",
+          "end": "12:10",
+          "subject": "Software Engineering",
+          "classroom": "Room 305"
+        },
+        {
+          "weekday": 2,
+          "start": "08:30",
+          "end": "09:20",
+          "subject": "Linear Algebra",
+          "classroom": "Room 204"
+        },
+        {
+          "weekday": 2,
+          "start": "10:30",
+          "end": "11:20",
+          "subject": "Operating Systems",
+          "classroom": "Room 204"
+        },
+        {
+          "weekday": 2,
+          "start": "14:00",
+          "end": "14:50",
+          "subject": "Economics",
+          "classroom": "Room 010"
+        },
+        {
+          "weekday": 3,
+          "start": "09:20",
+          "end": "10:10",
+          "subject": "Software Engineering",
+          "classroom": "Room 305"
+        },
+        {
+          "weekday": 3,
+          "start": "10:30",
+          "end": "11:20",
+          "subject": "Computer Networks",
+          "classroom": "Room 118"
+        },
+        {
+          "weekday": 3,
+          "start": "12:10",
+          "end": "13:00",
+          "subject": "Linear Algebra",
+          "classroom": "Room 204"
+        },
+        {
+          "weekday": 3,
+          "start": "14:50",
+          "end": "15:40",
+          "subject": "Operating Systems",
+          "classroom": "Room 204"
+        },
+        {
+          "weekday": 4,
+          "start": "08:30",
+          "end": "09:20",
+          "subject": "Computer Networks",
+          "classroom": "Room 118"
+        },
+        {
+          "weekday": 4,
+          "start": "11:20",
+          "end": "12:10",
+          "subject": "Economics",
+          "classroom": "Room 010"
+        },
+        {
+          "weekday": 4,
+          "start": "14:00",
+          "end": "14:50",
+          "subject": "Software Engineering",
+          "classroom": "Room 305"
+        },
+        {
+          "weekday": 5,
+          "start": "10:30",
+          "end": "11:20",
+          "subject": "Linear Algebra",
+          "classroom": "Room 204"
+        },
+        {
+          "weekday": 5,
+          "start": "11:20",
+          "end": "12:10",
+          "subject": "Operating Systems",
+          "classroom": "Room 204"
+        },
+        {
+          "weekday": 5,
+          "start": "12:10",
+          "end": "13:00",
+          "subject": "Computer Networks",
+          "classroom": "Room 118"
+        }
+      ]
+    },
+    {
+      "file": "f5_dark_app_list.png",
+      "format": "dark-mode phone app list, 12-hour AM/PM",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "Data Structures",
+          "classroom": "LH-101"
+        },
+        {
+          "weekday": 1,
+          "start": "11:00",
+          "end": "12:30",
+          "subject": "Probability & Statistics",
+          "classroom": "B-210"
+        },
+        {
+          "weekday": 2,
+          "start": "10:00",
+          "end": "10:50",
+          "subject": "Digital Logic",
+          "classroom": "A-312"
+        },
+        {
+          "weekday": 2,
+          "start": "14:00",
+          "end": "16:00",
+          "subject": "Electronics Lab",
+          "classroom": "EL-3"
+        },
+        {
+          "weekday": 3,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "Data Structures",
+          "classroom": "LH-101"
+        }
+      ]
+    },
+    {
+      "file": "f6_codes_with_legend.png",
+      "format": "grid with codes only; names and rooms in a legend below",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 1,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS291",
+          "classroom": "CSL-2",
+          "subject_accept": [
+            "Data Structures Lab"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 2,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "10:50",
+          "end": "11:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "11:40",
+          "end": "12:30",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 3,
+          "start": "13:20",
+          "end": "15:00",
+          "subject": "CS293",
+          "classroom": "CSL-1",
+          "subject_accept": [
+            "Database Lab"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "13:20",
+          "end": "14:10",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 4,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "CS201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Data Structures"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "10:50",
+          "end": "12:30",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "14:10",
+          "end": "15:00",
+          "subject": "MA201",
+          "classroom": "LH-101",
+          "subject_accept": [
+            "Discrete Mathematics"
+          ]
+        },
+        {
+          "weekday": 5,
+          "start": "15:00",
+          "end": "15:50",
+          "subject": "EC205",
+          "classroom": "A-312",
+          "subject_accept": [
+            "Digital Logic"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "HS201",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Professional Ethics"
+          ]
+        },
+        {
+          "weekday": 6,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "CS203",
+          "classroom": "LH-204",
+          "subject_accept": [
+            "Database Systems"
+          ]
+        }
+      ]
+    }
+  ]
+}

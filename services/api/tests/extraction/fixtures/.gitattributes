@@ -1,0 +1,6 @@
+# Fixtures must be byte-identical on Windows and Linux.
+*.txt text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.png binary
+*.jpg binary

@@ -1,0 +1,6 @@
+Time	Monday	Tuesday	Wednesday	Thursday	Friday
+8.30 - 9.20	Operating Systems Room 204	Linear Algebra Room 204		Computer Networks Room 118	
+9.20 - 10.10	Computer Networks Room 118		Software Engineering Room 305		
+10.30 - 11.20		Operating Systems Room 204	Computer Networks Room 118		Linear Algebra Room 204
+12.10 - 1.00			Linear Algebra Room 204		Computer Networks Room 118
+2.00 - 2.50		Economics Room 010		Software Engineering Room 305	
