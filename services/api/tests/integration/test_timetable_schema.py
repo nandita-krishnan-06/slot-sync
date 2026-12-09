@@ -148,6 +148,7 @@ def test_semester_number_range(app_conn, owner, year, term):
         "ended_at = started_at - interval '1 second'",
         "timezone = 'Asia/Kolkata; DROP'",
         "revision = -1",
+        "revision = 1",  # version must keep up with revision
     ],
 )
 def test_inconsistent_semester_state_is_refused(app_conn, owner, assignment):
@@ -159,7 +160,7 @@ def test_inconsistent_semester_state_is_refused(app_conn, owner, assignment):
 def test_confirmed_revision_matching_revision_is_ready(app_conn, owner):
     sid = semester(app_conn, owner)
     app_conn.execute(
-        "UPDATE app.semesters SET revision = 2, confirmed_revision = 2, "
+        "UPDATE app.semesters SET revision = 2, version = 3, confirmed_revision = 2, "
         "confirmed_at = now() WHERE id = %s",
         (sid,),
     )
@@ -181,3 +182,35 @@ def test_deleting_an_account_removes_its_timetable(app_conn, owner):
         ).fetchone()[0]
         == 0
     )
+
+
+def test_a_save_may_swap_two_classes_when_the_check_is_deferred(app_conn, owner):
+    sid = semester(app_conn, owner)
+    add_class(app_conn, sid, 1, 540, 600, subject="Physics")
+    add_class(app_conn, sid, 1, 600, 660, subject="Maths")
+    with app_conn.transaction():
+        app_conn.execute("SET CONSTRAINTS app.ex_timetable_classes_no_overlap DEFERRED")
+        app_conn.execute(
+            "UPDATE app.timetable_classes SET start_minute = 600, end_minute = 660 "
+            "WHERE semester_id = %s AND subject = 'Physics'",
+            (sid,),
+        )
+        app_conn.execute(
+            "UPDATE app.timetable_classes SET start_minute = 540, end_minute = 600 "
+            "WHERE semester_id = %s AND subject = 'Maths'",
+            (sid,),
+        )
+    rows = app_conn.execute(
+        "SELECT subject, start_minute FROM app.timetable_classes "
+        "WHERE semester_id = %s ORDER BY start_minute",
+        (sid,),
+    ).fetchall()
+    assert rows == [("Maths", 540), ("Physics", 600)]
+
+
+def test_a_deferred_check_still_refuses_overlap_at_commit(app_conn, owner):
+    sid = semester(app_conn, owner)
+    add_class(app_conn, sid, 1, 540, 600)
+    with pytest.raises(psycopg.errors.ExclusionViolation), app_conn.transaction():
+        app_conn.execute("SET CONSTRAINTS app.ex_timetable_classes_no_overlap DEFERRED")
+        add_class(app_conn, sid, 1, 570, 630, subject="Maths")
