@@ -35,7 +35,7 @@ app = FastAPI(title="SlotSync API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CorsSettings().cors_allowed_origins,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
     # Tokens travel in the Authorization header, never in cookies.
     allow_credentials=False,

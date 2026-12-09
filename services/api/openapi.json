@@ -1,6 +1,30 @@
 {
   "components": {
     "schemas": {
+      "BlockedOut": {
+        "properties": {
+          "blocked_at": {
+            "format": "date-time",
+            "title": "Blocked At",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "blocked_at"
+        ],
+        "title": "BlockedOut",
+        "type": "object"
+      },
       "FriendDetails": {
         "description": "Profile details only friends (and the person themselves) see (D5).",
         "properties": {
@@ -202,7 +226,8 @@
               "none",
               "outgoing_request",
               "incoming_request",
-              "friends"
+              "friends",
+              "blocked"
             ],
             "title": "Relationship",
             "type": "string"
@@ -584,6 +609,138 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/blocks": {
+      "get": {
+        "description": "People the caller has blocked, most recent first.",
+        "operationId": "list_blocks_api_v1_blocks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlockedOut"
+                  },
+                  "title": "Response List Blocks Api V1 Blocks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Blocks",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/blocks/{username}": {
+      "delete": {
+        "description": "Remove the caller's block. Nothing that the block ended comes back.",
+        "operationId": "unblock_person_api_v1_blocks__username__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "block_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unblock Person",
+        "tags": [
+          "people"
+        ]
+      },
+      "put": {
+        "description": "Block someone. Ends any friendship or request; they are not told.\n\nIdempotent: blocking someone already blocked changes nothing.",
+        "operationId": "block_person_api_v1_blocks__username__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found"
+          },
+          "422": {
+            "description": "self_block"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Block Person",
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/api/v1/friend-requests": {
       "get": {
         "description": "The caller's pending incoming and outgoing requests, newest first.",
@@ -650,7 +807,7 @@
             "description": "person_not_found"
           },
           "409": {
-            "description": "already_friends, request_exists, incoming_request_exists or pending_limit_reached"
+            "description": "already_friends, request_exists, incoming_request_exists, pending_limit_reached or you_blocked"
           },
           "422": {
             "description": "self_request or invalid body"

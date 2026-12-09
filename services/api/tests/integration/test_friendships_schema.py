@@ -82,3 +82,30 @@ def test_deleting_an_account_removes_its_rows(app_conn, pair):
         "SELECT count(*) FROM app.friendships WHERE user_low_id = %s", (low,)
     ).fetchone()[0]
     assert count == 0
+
+
+def test_blocks_are_unique_per_direction_and_not_self(app_conn, pair):
+    low, high = pair
+    app_conn.execute(
+        "INSERT INTO app.blocks (blocker_id, blocked_id) VALUES (%s, %s)", (low, high)
+    )
+    with pytest.raises(errors.UniqueViolation):
+        app_conn.execute(
+            "INSERT INTO app.blocks (blocker_id, blocked_id) VALUES (%s, %s)",
+            (low, high),
+        )
+    # The other direction is a separate block.
+    app_conn.execute(
+        "INSERT INTO app.blocks (blocker_id, blocked_id) VALUES (%s, %s)", (high, low)
+    )
+    with pytest.raises(errors.CheckViolation):
+        app_conn.execute(
+            "INSERT INTO app.blocks (blocker_id, blocked_id) VALUES (%s, %s)",
+            (low, low),
+        )
+    app_conn.execute("DELETE FROM app.users WHERE id = %s", (high,))
+    remaining = app_conn.execute(
+        "SELECT count(*) FROM app.blocks WHERE blocker_id = %s OR blocked_id = %s",
+        (low, low),
+    ).fetchone()[0]
+    assert remaining == 0

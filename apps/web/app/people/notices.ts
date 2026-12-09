@@ -27,6 +27,25 @@ export const NOTICES = {
     tone: "info",
     text: (who: string) => `You and @${who} are not friends.`,
   },
+  blocked: {
+    tone: "success",
+    text: (who: string) =>
+      `You blocked @${who}. They are not told, and they can no longer find you.`,
+  },
+  unblocked: {
+    tone: "success",
+    text: (who: string) =>
+      `You unblocked @${who}. You are not friends; either of you can send a new request.`,
+  },
+  you_blocked: {
+    tone: "error",
+    text: (who: string) => `You have blocked @${who}. Unblock them first.`,
+  },
+  self_block: { tone: "error", text: () => "You cannot block yourself." },
+  block_not_found: {
+    tone: "info",
+    text: () => "That person is not on your blocked list.",
+  },
   request_exists: {
     tone: "info",
     text: (who: string) => `You have already sent @${who} a request.`,

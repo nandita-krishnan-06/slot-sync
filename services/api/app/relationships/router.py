@@ -6,6 +6,7 @@ from app.db.session import DbSession
 from app.profiles.dependencies import RequireProfile
 from app.relationships import service
 from app.relationships.schemas import (
+    BlockedOut,
     FriendOut,
     FriendRequestCreate,
     FriendRequestsOut,
@@ -56,7 +57,7 @@ def list_friend_requests(me: RequireProfile, db: DbSession) -> FriendRequestsOut
     | {
         409: {
             "description": "already_friends, request_exists, "
-            "incoming_request_exists or pending_limit_reached"
+            "incoming_request_exists, pending_limit_reached or you_blocked"
         },
         422: {"description": "self_request or invalid body"},
     },
@@ -119,3 +120,32 @@ def list_friends(me: RequireProfile, db: DbSession) -> list[FriendOut]:
 def remove_friend(username: Username, me: RequireProfile, db: DbSession):
     """End a friendship. Either friend can do this; the other is not asked."""
     service.remove_friend(db, me.user_id, username)
+
+
+@router.get("/blocks", response_model=list[BlockedOut], responses=COMMON)
+def list_blocks(me: RequireProfile, db: DbSession) -> list[BlockedOut]:
+    """People the caller has blocked, most recent first."""
+    return service.list_blocks(db, me.user_id)
+
+
+@router.put(
+    "/blocks/{username}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=COMMON | NOT_FOUND | {422: {"description": "self_block"}},
+)
+def block_person(username: Username, me: RequireProfile, db: DbSession):
+    """Block someone. Ends any friendship or request; they are not told.
+
+    Idempotent: blocking someone already blocked changes nothing.
+    """
+    service.block(db, me.user_id, username)
+
+
+@router.delete(
+    "/blocks/{username}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=COMMON | {404: {"description": "block_not_found"}},
+)
+def unblock_person(username: Username, me: RequireProfile, db: DbSession):
+    """Remove the caller's block. Nothing that the block ended comes back."""
+    service.unblock(db, me.user_id, username)

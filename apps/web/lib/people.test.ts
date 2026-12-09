@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   acceptFriendRequest,
+  blockPerson,
   cancelFriendRequest,
+  listBlocked,
   listFriendRequests,
   listFriends,
   lookupPerson,
@@ -9,6 +11,7 @@ import {
   parsePersonCard,
   removeFriend,
   sendFriendRequest,
+  unblockPerson,
 } from "./people";
 import { isNoticeCode, NOTICES } from "@/app/people/notices";
 
@@ -166,6 +169,39 @@ describe("friends", () => {
   });
 });
 
+describe("blocking", () => {
+  it("blocks with PUT, unblocks with DELETE and parses the list", async () => {
+    const put = respond(204);
+    expect(await blockPerson(API, "t", "ravi_k", put)).toEqual({
+      ok: true,
+      value: true,
+    });
+    expect(String(put.mock.calls[0][0])).toBe(`${API}/api/v1/blocks/ravi_k`);
+    expect(put.mock.calls[0][1].method).toBe("PUT");
+    const del = respond(404, { detail: { code: "block_not_found" } });
+    expect(await unblockPerson(API, "t", "ravi_k", del)).toEqual({
+      ok: false,
+      reason: "rejected",
+      status: 404,
+      code: "block_not_found",
+    });
+    const body = [
+      { username: "ravi_k", display_name: "Ravi", blocked_at: "2026-12-09" },
+    ];
+    expect(await listBlocked(API, "t", respond(200, body))).toEqual({
+      ok: true,
+      value: body,
+    });
+  });
+
+  it("accepts the blocked relationship", () => {
+    expect(parsePersonCard({ ...RAVI, relationship: "blocked" })).toEqual({
+      ...RAVI,
+      relationship: "blocked",
+    });
+  });
+});
+
 describe("notices", () => {
   it("recognises only known codes", () => {
     expect(isNoticeCode("sent")).toBe(true);
@@ -183,6 +219,9 @@ describe("notices", () => {
       "person_not_found",
       "self_request",
       "friendship_not_found",
+      "you_blocked",
+      "self_block",
+      "block_not_found",
     ]) {
       expect(NOTICES).toHaveProperty(code);
     }

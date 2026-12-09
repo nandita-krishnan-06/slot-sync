@@ -2,6 +2,7 @@ import Link from "next/link";
 import { publicEnv } from "@/lib/env";
 import {
   listFriendRequests,
+  listBlocked,
   listFriends,
   lookupPerson,
   normalizeUsername,
@@ -12,6 +13,7 @@ import {
   acceptRequestAction,
   cancelRequestAction,
   declineRequestAction,
+  unblockAction,
 } from "./actions";
 import {
   ActionButton,
@@ -70,10 +72,11 @@ export default async function PeoplePage({
 
   const api = publicEnv().apiBaseUrl;
   const username = query ? normalizeUsername(query) : null;
-  const [lookup, requests, friends] = await Promise.all([
+  const [lookup, requests, friends, blocked] = await Promise.all([
     username ? lookupPerson(api, gate.accessToken, username) : null,
     listFriendRequests(api, gate.accessToken),
     listFriends(api, gate.accessToken),
+    listBlocked(api, gate.accessToken),
   ]);
 
   return (
@@ -231,6 +234,38 @@ export default async function PeoplePage({
                 </ul>
               )}
             </>
+          )}
+        </section>
+        <section aria-labelledby="blocked-heading" className={CARD}>
+          <h2 id="blocked-heading" className="text-lg font-semibold">
+            Blocked{blocked.ok && ` (${blocked.value.length})`}
+          </h2>
+          {!blocked.ok ? (
+            <p role="alert">
+              We couldn&apos;t load your blocked list.{" "}
+              <Link href="/people" className={LINK}>
+                Try again
+              </Link>
+            </p>
+          ) : blocked.value.length === 0 ? (
+            <p className="text-slate-700">You haven&apos;t blocked anyone.</p>
+          ) : (
+            <ul className="space-y-3" data-testid="blocked">
+              {blocked.value.map((person) => (
+                <li
+                  key={person.username}
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <PersonLine person={person} link />
+                  <ActionButton
+                    action={unblockAction}
+                    username={person.username}
+                    label="Unblock"
+                    accessibleName={`Unblock ${person.display_name}`}
+                  />
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </div>

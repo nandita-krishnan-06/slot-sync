@@ -4,7 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { publicEnv } from "@/lib/env";
 import { lookupPerson, normalizeUsername } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
-import { removeFriendAction } from "../actions";
+import { blockAction, removeFriendAction } from "../actions";
 import {
   ActionButton,
   CARD,
@@ -92,6 +92,9 @@ export default async function PersonPage({ params, searchParams }: Props) {
   const person = result.value;
   const confirming =
     first(query.confirm) === "remove" && person.relationship === "friends";
+  const canBlock =
+    person.relationship !== "self" && person.relationship !== "blocked";
+  const confirmingBlock = first(query.confirm) === "block" && canBlock;
   const details = person.details;
 
   return (
@@ -178,6 +181,49 @@ export default async function PersonPage({ params, searchParams }: Props) {
             </p>
           ))}
       </section>
+
+      {canBlock && (
+        <section aria-labelledby="block-heading" className={CARD}>
+          <h2 id="block-heading" className="text-lg font-semibold">
+            Block
+          </h2>
+          {confirmingBlock ? (
+            <div
+              role="group"
+              aria-labelledby="confirm-block"
+              className="space-y-3 rounded border border-red-700 bg-red-50 p-4"
+            >
+              <p id="confirm-block" className="font-medium">
+                Block {person.display_name}? This ends your friendship and any
+                requests between you. They won&apos;t be told, and they will no
+                longer be able to find you or send you requests.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <ActionButton
+                  action={blockAction}
+                  username={person.username}
+                  label="Block"
+                  accessibleName={`Block ${person.display_name}`}
+                  className={DANGER}
+                  from="person"
+                />
+                <Link href={`/people/${person.username}`} className={SECONDARY}>
+                  Cancel
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <p>
+              <Link
+                href={`/people/${person.username}?confirm=block`}
+                className={LINK}
+              >
+                Block {person.display_name}
+              </Link>
+            </p>
+          )}
+        </section>
+      )}
     </Shell>
   );
 }

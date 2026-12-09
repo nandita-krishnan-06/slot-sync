@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { publicEnv } from "@/lib/env";
 import {
   acceptFriendRequest,
+  blockPerson,
   cancelFriendRequest,
   declineFriendRequest,
   normalizeUsername,
   removeFriend,
   sendFriendRequest,
+  unblockPerson,
   type Result,
 } from "@/lib/people";
 import { getViewer } from "@/lib/session";
@@ -82,4 +84,12 @@ export async function cancelRequestAction(formData: FormData) {
 
 export async function removeFriendAction(formData: FormData) {
   return act(formData, removeFriend, "removed");
+}
+
+export async function blockAction(formData: FormData) {
+  return act(formData, blockPerson, "blocked");
+}
+
+export async function unblockAction(formData: FormData) {
+  return act(formData, unblockPerson, "unblocked");
 }

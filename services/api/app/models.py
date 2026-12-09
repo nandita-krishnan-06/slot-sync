@@ -2,8 +2,8 @@
 
 from app.db.base import Base
 from app.profiles.models import Profile
-from app.relationships.models import Friendship
+from app.relationships.models import Block, Friendship
 from app.universities.models import University
 from app.users.models import User
 
-__all__ = ["Base", "Friendship", "Profile", "University", "User"]
+__all__ = ["Base", "Block", "Friendship", "Profile", "University", "User"]
