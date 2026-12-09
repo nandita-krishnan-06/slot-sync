@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { onboardedPerson } from "./helpers";
+import { befriend, onboardedPerson } from "./helpers";
 
 test("blocking hides the blocker and ends the friendship; unblocking restores nothing", async ({
   browser,
@@ -9,14 +9,7 @@ test("blocking hides the blocker and ends the friendship; unblocking restores no
   const ravi = await onboardedPerson(browser, request, "Ravi Kumar");
 
   // Become friends.
-  await asha.page.goto(`/people?u=${ravi.username}`);
-  await asha.page
-    .getByRole("button", { name: "Send friend request to Ravi Kumar" })
-    .click();
-  await ravi.page.goto("/people");
-  await ravi.page
-    .getByRole("button", { name: "Accept request from Asha Rao" })
-    .click();
+  await befriend(asha, ravi);
   await expect(ravi.page.getByTestId("friends")).toContainText("Asha Rao");
 
   // Asha blocks Ravi from his page, after a confirmation step.

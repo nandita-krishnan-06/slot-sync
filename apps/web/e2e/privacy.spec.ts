@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { onboardedPerson } from "./helpers";
+import { befriend, onboardedPerson } from "./helpers";
 
 test("privacy default and per-friend settings, with plain explanations", async ({
   browser,
@@ -15,14 +15,7 @@ test("privacy default and per-friend settings, with plain explanations", async (
   await expect(asha.page.getByText("No friends yet.")).toBeVisible();
 
   // Become friends.
-  await asha.page.goto(`/people?u=${ravi.username}`);
-  await asha.page
-    .getByRole("button", { name: "Send friend request to Ravi Kumar" })
-    .click();
-  await ravi.page.goto("/people");
-  await ravi.page
-    .getByRole("button", { name: "Accept request from Asha Rao" })
-    .click();
+  await befriend(asha, ravi);
 
   // From Ravi's page, Asha reaches his privacy setting.
   await asha.page.goto(`/people/${ravi.username}`);
@@ -64,6 +57,9 @@ test("privacy default and per-friend settings, with plain explanations", async (
   await asha.page
     .getByRole("button", { name: "Remove friend Ravi Kumar" })
     .click();
+  await expect(asha.page.getByTestId("notice")).toHaveText(
+    `You and @${ravi.username} are no longer friends.`,
+  );
   await asha.page.goto("/settings/privacy");
   await expect(explanation).toHaveText(
     "Ravi Kumar sees nothing: you are not friends. Your setting for them is kept but has no effect.",

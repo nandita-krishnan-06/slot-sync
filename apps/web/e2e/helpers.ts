@@ -76,3 +76,27 @@ export async function onboardedPerson(
   await expect(page).toHaveURL(/\/home$/);
   return { page, username };
 }
+
+type Person = { page: Page; username: string };
+
+/**
+ * Makes two people friends through the UI. Each step waits for its notice,
+ * so the next page load always sees the saved request or friendship.
+ */
+export async function befriend(sender: Person, receiver: Person) {
+  await sender.page.goto(`/people?u=${receiver.username}`);
+  await sender.page
+    .getByRole("button", { name: /^Send friend request to / })
+    .click();
+  await expect(sender.page.getByTestId("notice")).toHaveText(
+    `Friend request sent to @${receiver.username}.`,
+  );
+  await receiver.page.goto("/people");
+  await receiver.page
+    .getByTestId("incoming-requests")
+    .getByRole("button", { name: /^Accept request from / })
+    .click();
+  await expect(receiver.page.getByTestId("notice")).toHaveText(
+    `You and @${sender.username} are now friends.`,
+  );
+}
