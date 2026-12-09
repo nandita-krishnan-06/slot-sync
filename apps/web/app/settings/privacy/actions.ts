@@ -3,10 +3,13 @@
 import { redirect } from "next/navigation";
 import { publicEnv } from "@/lib/env";
 import { normalizeUsername, type Result } from "@/lib/people";
+import { normalizeGroupId } from "@/lib/groups";
 import {
+  clearGroupVisibility,
   clearOverride,
   isVisibility,
   setDefaultVisibility,
+  setGroupVisibility,
   setOverride,
 } from "@/lib/privacy";
 import { getViewer } from "@/lib/session";
@@ -19,15 +22,21 @@ async function token(): Promise<string | null> {
   return viewer.state === "ready" ? viewer.accessToken : null;
 }
 
-function finish(result: Result<unknown> | null, saved: string): never {
-  if (result?.ok) redirect(`${PAGE}?notice=${saved}`);
-  if (result?.reason === "unauthorized") redirect(`/sign-in?next=${PAGE}`);
+function finish(
+  result: Result<unknown> | null,
+  saved: string,
+  page: string = PAGE,
+): never {
+  if (result?.ok) redirect(`${page}?notice=${saved}`);
+  if (result?.reason === "unauthorized") redirect(`/sign-in?next=${page}`);
   if (result?.reason === "rejected") {
     if (result.code === "profile_required") redirect("/onboarding");
-    if (result.code === "not_friends" || result.code === "person_not_found")
-      redirect(`${PAGE}?notice=not_friends`);
+    if (result.code === "no_relationship" || result.code === "person_not_found")
+      redirect(`${page}?notice=no_relationship`);
+    if (result.code === "group_not_found")
+      redirect(`${page}?notice=group_not_found`);
   }
-  redirect(`${PAGE}?notice=unavailable`);
+  redirect(`${page}?notice=unavailable`);
 }
 
 /** Saves the global default: full timetable or availability only. */
@@ -59,4 +68,31 @@ export async function saveOverrideAction(formData: FormData) {
   }
   if (!isVisibility(choice)) finish(null, "");
   finish(await setOverride(api, accessToken, username, choice), "person_saved");
+}
+
+/**
+ * Saves what one group sees; "default" lets it inherit the default again.
+ * Used on this page and on the group's own page (`from=group`).
+ */
+export async function saveGroupVisibilityAction(formData: FormData) {
+  const groupId = normalizeGroupId(formData.get("group"));
+  const choice = formData.get("choice");
+  const page =
+    groupId && formData.get("from") === "group" ? `/groups/${groupId}` : PAGE;
+  const accessToken = await token();
+  if (!groupId || !accessToken) finish(null, "", page);
+  const api = publicEnv().apiBaseUrl;
+  if (choice === "default") {
+    finish(
+      await clearGroupVisibility(api, accessToken, groupId),
+      "group_saved",
+      page,
+    );
+  }
+  if (!isVisibility(choice)) finish(null, "", page);
+  finish(
+    await setGroupVisibility(api, accessToken, groupId, choice),
+    "group_saved",
+    page,
+  );
 }

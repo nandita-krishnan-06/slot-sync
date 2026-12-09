@@ -12,7 +12,9 @@ test("privacy default and per-friend settings, with plain explanations", async (
   await asha.page.getByRole("link", { name: "Privacy settings" }).click();
   await expect(asha.page).toHaveURL(/\/settings\/privacy$/);
   await expect(asha.page.getByLabel(/Full timetable/)).toBeChecked();
-  await expect(asha.page.getByText("No friends yet.")).toBeVisible();
+  await expect(
+    asha.page.getByText("No friends or group members yet."),
+  ).toBeVisible();
 
   // Become friends.
   await befriend(asha, ravi);
@@ -62,7 +64,7 @@ test("privacy default and per-friend settings, with plain explanations", async (
   );
   await asha.page.goto("/settings/privacy");
   await expect(explanation).toHaveText(
-    "Ravi Kumar sees nothing: you are not friends. Your setting for them is kept but has no effect.",
+    "Ravi Kumar sees nothing: you are not friends and share no groups. Your setting for them is kept but has no effect.",
   );
   await ravi.page.goto(`/people/${asha.username}`);
   await expect(ravi.page.getByRole("heading", { name: "About" })).toHaveCount(
@@ -74,5 +76,7 @@ test("privacy default and per-friend settings, with plain explanations", async (
   await asha.page
     .getByRole("button", { name: "Save setting for Ravi Kumar" })
     .click();
-  await expect(asha.page.getByText("No friends yet.")).toBeVisible();
+  await expect(
+    asha.page.getByText("No friends or group members yet."),
+  ).toBeVisible();
 });

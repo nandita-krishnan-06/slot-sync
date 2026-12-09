@@ -3,7 +3,11 @@ import { CARD, FOCUS, LINK, PRIMARY, first } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import { explain, getPrivacy, LEVEL_LABEL } from "@/lib/privacy";
 import { requireProfile } from "@/lib/session";
-import { saveDefaultAction, saveOverrideAction } from "./actions";
+import {
+  saveDefaultAction,
+  saveGroupVisibilityAction,
+  saveOverrideAction,
+} from "./actions";
 
 export const metadata = { title: "Privacy · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -11,9 +15,14 @@ export const dynamic = "force-dynamic";
 const NOTICES: Record<string, { error: boolean; text: string }> = {
   default_saved: { error: false, text: "Your default has been saved." },
   person_saved: { error: false, text: "Saved." },
-  not_friends: {
+  group_saved: { error: false, text: "Group setting saved." },
+  no_relationship: {
     error: true,
-    text: "You can only choose a setting for people who are your friends.",
+    text: "You can only choose a setting for friends and people in your groups.",
+  },
+  group_not_found: {
+    error: true,
+    text: "That group doesn't exist, or you're not a member any more.",
   },
   unavailable: {
     error: true,
@@ -59,9 +68,10 @@ export default async function PrivacyPage({
           </p>
         )}
         <p>
-          Only your friends can see your timetable, never strangers. Choose how
-          much they see. Personal busy blocks are always private: others only
-          see that you are busy. Blocked people see nothing.
+          Only your friends and people in your groups can see your timetable,
+          never strangers. Choose how much they see. Personal busy blocks are
+          always private: others only see that you are busy. Blocked people see
+          nothing.
         </p>
 
         {!privacy || !privacy.ok ? (
@@ -80,7 +90,7 @@ export default async function PrivacyPage({
               <form action={saveDefaultAction} className="space-y-3">
                 <fieldset className="space-y-2">
                   <legend className="mb-1">
-                    What friends see unless you choose otherwise for them
+                    What friends and groups see unless you choose otherwise
                   </legend>
                   <label className="flex items-start gap-2">
                     <input
@@ -125,19 +135,78 @@ export default async function PrivacyPage({
               </form>
             </section>
 
+            <section aria-labelledby="groups-heading" className={CARD}>
+              <h2 id="groups-heading" className="text-lg font-semibold">
+                Groups
+              </h2>
+              <p className="text-slate-700">
+                Someone in several of your groups sees the most private of those
+                settings, unless you choose a setting just for them below.
+              </p>
+              {privacy.value.groups.length === 0 ? (
+                <p className="text-slate-700">You&apos;re not in any groups.</p>
+              ) : (
+                <ul className="space-y-4" data-testid="privacy-groups">
+                  {privacy.value.groups.map((group) => {
+                    const id = `group-${group.id}`;
+                    return (
+                      <li key={group.id} id={`g-${group.id}`}>
+                        <form
+                          action={saveGroupVisibilityAction}
+                          className="flex flex-wrap items-end gap-2"
+                        >
+                          <input type="hidden" name="group" value={group.id} />
+                          <label htmlFor={id} className="w-full font-medium">
+                            What {group.name} sees
+                          </label>
+                          <select
+                            id={id}
+                            name="choice"
+                            defaultValue={group.visibility ?? "default"}
+                            className={SELECT}
+                          >
+                            <option value="default">
+                              Use my default (
+                              {LEVEL_LABEL[
+                                privacy.value.default_visibility
+                              ].toLowerCase()}
+                              )
+                            </option>
+                            <option value="full">{LEVEL_LABEL.full}</option>
+                            <option value="availability">
+                              {LEVEL_LABEL.availability}
+                            </option>
+                          </select>
+                          <button
+                            type="submit"
+                            aria-label={`Save setting for ${group.name}`}
+                            className={PRIMARY}
+                          >
+                            Save
+                          </button>
+                        </form>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
             <section aria-labelledby="people-heading" className={CARD}>
               <h2 id="people-heading" className="text-lg font-semibold">
-                Friends
+                People
               </h2>
               {privacy.value.people.length === 0 ? (
                 <p className="text-slate-700">
-                  No friends yet. Everyone you add will see your default.
+                  No friends or group members yet. Everyone you add will see
+                  your default.
                 </p>
               ) : (
                 <ul className="space-y-4" data-testid="privacy-people">
                   {privacy.value.people.map((person) => {
                     const id = `choice-${person.username}`;
                     const current = person.override ?? "default";
+                    const related = person.friend || person.shared_groups > 0;
                     return (
                       <li
                         key={person.username}
@@ -177,19 +246,16 @@ export default async function PrivacyPage({
                             className={SELECT}
                           >
                             <option value="default">
-                              Use my default (
-                              {LEVEL_LABEL[
-                                privacy.value.default_visibility
-                              ].toLowerCase()}
-                              )
+                              {person.shared_groups > 0
+                                ? "No setting just for them (use group settings)"
+                                : `Use my default (${LEVEL_LABEL[
+                                    privacy.value.default_visibility
+                                  ].toLowerCase()})`}
                             </option>
-                            <option value="full" disabled={!person.friend}>
+                            <option value="full" disabled={!related}>
                               {LEVEL_LABEL.full}
                             </option>
-                            <option
-                              value="availability"
-                              disabled={!person.friend}
-                            >
+                            <option value="availability" disabled={!related}>
                               {LEVEL_LABEL.availability}
                             </option>
                           </select>

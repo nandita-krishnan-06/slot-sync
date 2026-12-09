@@ -325,6 +325,37 @@
         "title": "GroupMemberOut",
         "type": "object"
       },
+      "GroupPrivacy": {
+        "description": "The caller's setting for one of their groups. null inherits the default.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Visibility"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "visibility"
+        ],
+        "title": "GroupPrivacy",
+        "type": "object"
+      },
       "GroupSummary": {
         "description": "One of the caller's groups, as listed on People > Groups and Home.",
         "properties": {
@@ -378,6 +409,19 @@
           "name"
         ],
         "title": "GroupUpdate",
+        "type": "object"
+      },
+      "GroupVisibilityUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        },
+        "required": [
+          "visibility"
+        ],
+        "title": "GroupVisibilityUpdate",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -647,6 +691,10 @@
             "title": "Reason",
             "type": "string"
           },
+          "shared_groups": {
+            "title": "Shared Groups",
+            "type": "integer"
+          },
           "username": {
             "title": "Username",
             "type": "string"
@@ -656,6 +704,7 @@
           "username",
           "display_name",
           "friend",
+          "shared_groups",
           "override",
           "effective",
           "reason"
@@ -763,6 +812,13 @@
           "default_visibility": {
             "$ref": "#/components/schemas/Visibility"
           },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupPrivacy"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
           "people": {
             "items": {
               "$ref": "#/components/schemas/PersonPrivacy"
@@ -773,6 +829,7 @@
         },
         "required": [
           "default_visibility",
+          "groups",
           "people"
         ],
         "title": "PrivacyOut",
@@ -2507,7 +2564,7 @@
     },
     "/api/v1/me/privacy": {
       "get": {
-        "description": "The caller's default visibility and how each friend sees them, and why.",
+        "description": "The caller's default, each group's setting, and how each person who can\nsee them (friends and group co-members) sees them, and why.",
         "operationId": "read_privacy_api_v1_me_privacy_get",
         "responses": {
           "200": {
@@ -2589,6 +2646,123 @@
         ]
       }
     },
+    "/api/v1/me/privacy/groups/{group_id}": {
+      "delete": {
+        "description": "Let the group inherit the caller's default visibility again.",
+        "operationId": "clear_group_visibility_api_v1_me_privacy_groups__group_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "group_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Clear Group Visibility",
+        "tags": [
+          "privacy"
+        ]
+      },
+      "put": {
+        "description": "Choose what members of one of the caller's groups see of them.",
+        "operationId": "set_group_visibility_api_v1_me_privacy_groups__group_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupVisibilityUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "group_not_found (also when not a member)"
+          },
+          "422": {
+            "description": "invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Group Visibility",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
     "/api/v1/me/privacy/overrides/{username}": {
       "delete": {
         "description": "Remove a per-person setting, so the default applies again.",
@@ -2648,7 +2822,7 @@
         ]
       },
       "put": {
-        "description": "Choose how much one friend sees. Grants nothing by itself (decision 016).",
+        "description": "Choose how much one friend or group co-member sees.\n\nGrants nothing by itself (decision 016).",
         "operationId": "set_override_api_v1_me_privacy_overrides__username__put",
         "parameters": [
           {
@@ -2694,7 +2868,7 @@
             "description": "person_not_found"
           },
           "409": {
-            "description": "not_friends"
+            "description": "no_relationship"
           },
           "422": {
             "description": "self_override or invalid body"

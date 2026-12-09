@@ -124,12 +124,14 @@ def card(db: Session, me: uuid.UUID, person: Profile) -> PersonCard:
         relationship = "blocked"
     else:
         relationship = _relationship(_get_pair(db, me, person.user_id), me)
-    # Profile details follow the same access rule as schedules: only someone
-    # the privacy policy lets in (the person themselves or a friend with no
-    # block) sees them. Imported here to avoid a circular import.
-    from app.privacy.service import decide
+    # Profile details go to the person themselves and to friends with no
+    # block (decision 062). Sharing a group grants schedule access through
+    # the privacy policy, but not these details. Imported here to avoid a
+    # circular import.
+    from app.privacy.service import load_facts
 
-    allowed = decide(db, owner=person.user_id, viewer=me).allowed
+    facts = load_facts(db, owner=person.user_id, viewer=me)
+    allowed = facts.is_self or (facts.friends and not facts.blocked)
     details = _details(db, person) if allowed else None
     return PersonCard(
         username=person.username,

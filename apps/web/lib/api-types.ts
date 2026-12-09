@@ -452,7 +452,8 @@ export interface paths {
     };
     /**
      * Read Privacy
-     * @description The caller's default visibility and how each friend sees them, and why.
+     * @description The caller's default, each group's setting, and how each person who can
+     *     see them (friends and group co-members) sees them, and why.
      */
     get: operations["read_privacy_api_v1_me_privacy_get"];
     put?: never;
@@ -467,6 +468,30 @@ export interface paths {
     patch: operations["update_privacy_api_v1_me_privacy_patch"];
     trace?: never;
   };
+  "/api/v1/me/privacy/groups/{group_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Group Visibility
+     * @description Choose what members of one of the caller's groups see of them.
+     */
+    put: operations["set_group_visibility_api_v1_me_privacy_groups__group_id__put"];
+    post?: never;
+    /**
+     * Clear Group Visibility
+     * @description Let the group inherit the caller's default visibility again.
+     */
+    delete: operations["clear_group_visibility_api_v1_me_privacy_groups__group_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/privacy/overrides/{username}": {
     parameters: {
       query?: never;
@@ -477,7 +502,9 @@ export interface paths {
     get?: never;
     /**
      * Set Override
-     * @description Choose how much one friend sees. Grants nothing by itself (decision 016).
+     * @description Choose how much one friend or group co-member sees.
+     *
+     *     Grants nothing by itself (decision 016).
      */
     put: operations["set_override_api_v1_me_privacy_overrides__username__put"];
     post?: never;
@@ -719,6 +746,20 @@ export interface components {
       username: string;
     };
     /**
+     * GroupPrivacy
+     * @description The caller's setting for one of their groups. null inherits the default.
+     */
+    GroupPrivacy: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      visibility: components["schemas"]["Visibility"] | null;
+    };
+    /**
      * GroupSummary
      * @description One of the caller's groups, as listed on People > Groups and Home.
      */
@@ -750,6 +791,10 @@ export interface components {
     GroupUpdate: {
       /** Name */
       name: string;
+    };
+    /** GroupVisibilityUpdate */
+    GroupVisibilityUpdate: {
+      visibility: components["schemas"]["Visibility"];
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -874,6 +919,8 @@ export interface components {
         | "override"
         | "group"
         | "default";
+      /** Shared Groups */
+      shared_groups: number;
       /** Username */
       username: string;
     };
@@ -933,6 +980,8 @@ export interface components {
     /** PrivacyOut */
     PrivacyOut: {
       default_visibility: components["schemas"]["Visibility"];
+      /** Groups */
+      groups: components["schemas"]["GroupPrivacy"][];
       /** People */
       people: components["schemas"]["PersonPrivacy"][];
     };
@@ -2432,6 +2481,112 @@ export interface operations {
       };
     };
   };
+  set_group_visibility_api_v1_me_privacy_groups__group_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroupVisibilityUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found (also when not a member) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  clear_group_visibility_api_v1_me_privacy_groups__group_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   set_override_api_v1_me_privacy_overrides__username__put: {
     parameters: {
       query?: never;
@@ -2477,7 +2632,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description not_friends */
+      /** @description no_relationship */
       409: {
         headers: {
           [name: string]: unknown;

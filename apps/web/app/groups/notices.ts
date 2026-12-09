@@ -61,6 +61,10 @@ export const GROUP_NOTICES = {
     tone: "error",
     text: () => "To leave, make someone else the owner or delete the group.",
   },
+  group_saved: {
+    tone: "success",
+    text: (name: string) => `Saved what ${name} sees of your timetable.`,
+  },
   renamed: {
     tone: "success",
     text: (name: string) => `Group renamed to ${name}.`,

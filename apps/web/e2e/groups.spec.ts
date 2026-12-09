@@ -36,7 +36,7 @@ test("an owner manages a private group that outsiders cannot see", async ({
 
   await owner.page.getByRole("link", { name: "Rename group" }).click();
   await owner.page.getByLabel("New group name").fill("Exam prep");
-  await owner.page.getByRole("button", { name: "Save" }).click();
+  await owner.page.getByRole("button", { name: "Save name" }).click();
   await expect(owner.page.getByTestId("notice")).toHaveText(
     "Group renamed to Exam prep.",
   );
