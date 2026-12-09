@@ -5,6 +5,13 @@ import { publicEnv } from "@/lib/env";
 import { listGroups } from "@/lib/groups";
 import { listFriendRequests } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
+import {
+  classesOn,
+  getMyTimetable,
+  readinessOf,
+  weekdayIn,
+  weekdayName,
+} from "@/lib/timetable";
 
 export const metadata = { title: "Home · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -17,14 +24,24 @@ export default async function HomePage() {
   const gate = await requireProfile("/home");
   // The People link shows how many requests are waiting; if the count cannot
   // be loaded the link still works, so the failure is not shown here.
-  const [requests, groups] =
+  const [requests, groups, timetable] =
     gate.state === "ready"
       ? await Promise.all([
           listFriendRequests(publicEnv().apiBaseUrl, gate.accessToken),
           listGroups(publicEnv().apiBaseUrl, gate.accessToken),
+          getMyTimetable(publicEnv().apiBaseUrl, gate.accessToken),
         ])
-      : [null, null];
+      : [null, null, null];
   const waiting = requests?.ok ? requests.value.incoming.length : 0;
+  const semester = timetable?.ok ? timetable.value.semester : null;
+  const readiness = readinessOf(semester);
+  // Today in the semester's own time zone: a class on "Monday" means Monday
+  // where the classes happen, wherever the person is reading.
+  const todayWeekday = semester ? weekdayIn(semester.timezone, new Date()) : 1;
+  const todaysClasses =
+    timetable?.ok && semester
+      ? classesOn(timetable.value.classes, todayWeekday)
+      : [];
 
   return (
     <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
@@ -74,12 +91,70 @@ export default async function HomePage() {
                   </Link>
                   .
                 </li>
-                <li>
-                  <span className="font-medium">Timetable:</span> not started.
-                  Adding your timetable is coming in a later update.
+                <li data-testid="setup-timetable">
+                  <span className="font-medium">Timetable:</span>{" "}
+                  {timetable && !timetable.ok ? (
+                    <>
+                      we couldn&apos;t load it.{" "}
+                      <a href="/home" className={LINK}>
+                        Try again
+                      </a>
+                    </>
+                  ) : readiness === "confirmed" ? (
+                    <>
+                      semester {semester?.number}, confirmed complete.{" "}
+                      <Link href="/timetable" className={LINK}>
+                        View timetable
+                      </Link>
+                    </>
+                  ) : readiness === "not_confirmed" ? (
+                    <>
+                      semester {semester?.number}, not confirmed yet.{" "}
+                      <Link href="/timetable" className={LINK}>
+                        Finish and confirm your timetable
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      not started.{" "}
+                      <Link href="/timetable" className={LINK}>
+                        Add your timetable
+                      </Link>
+                    </>
+                  )}
                 </li>
               </ol>
             </section>
+
+            {semester && (
+              <section
+                aria-labelledby="today-heading"
+                className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
+              >
+                <h2 id="today-heading" className="text-lg font-semibold">
+                  Today, {weekdayName(todayWeekday)}
+                </h2>
+                {todaysClasses.length === 0 ? (
+                  <p className="text-slate-700">No regular classes today.</p>
+                ) : (
+                  <ol className="space-y-1" data-testid="today-classes">
+                    {todaysClasses.map((c) => (
+                      <li key={c.id}>
+                        <span className="font-medium">
+                          {c.start}–{c.end}
+                        </span>{" "}
+                        {c.subject}
+                        {c.classroom && ` · ${c.classroom}`}
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                <p className="text-sm text-slate-700">
+                  From your regular weekly timetable, in {semester.timezone}.
+                  Cancellations and exams come in a later update.
+                </p>
+              </section>
+            )}
 
             <section
               aria-labelledby="groups-heading"
