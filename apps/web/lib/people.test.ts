@@ -3,9 +3,11 @@ import {
   acceptFriendRequest,
   cancelFriendRequest,
   listFriendRequests,
+  listFriends,
   lookupPerson,
   normalizeUsername,
   parsePersonCard,
+  removeFriend,
   sendFriendRequest,
 } from "./people";
 import { isNoticeCode, NOTICES } from "@/app/people/notices";
@@ -25,6 +27,7 @@ const RAVI = {
   username: "ravi_k",
   display_name: "Ravi Kumar",
   relationship: "none",
+  details: null,
 };
 
 describe("normalizeUsername", () => {
@@ -43,6 +46,17 @@ describe("normalizeUsername", () => {
 describe("parsePersonCard", () => {
   it("rejects unknown relationship values", () => {
     expect(parsePersonCard({ ...RAVI, relationship: "admin" })).toBeNull();
+  });
+
+  it("keeps friend details and rejects malformed ones", () => {
+    const details = {
+      university: "IIT Bombay",
+      degree: null,
+      department: "CSE",
+      graduation_year: 2027,
+    };
+    expect(parsePersonCard({ ...RAVI, details })).toEqual({ ...RAVI, details });
+    expect(parsePersonCard({ ...RAVI, details: { university: 5 } })).toBeNull();
   });
 
   it("drops fields the UI does not use", () => {
@@ -129,6 +143,29 @@ describe("people API calls", () => {
   });
 });
 
+describe("friends", () => {
+  it("parses the friends list and removes with DELETE", async () => {
+    const body = [
+      {
+        username: "asha",
+        display_name: "Asha",
+        friends_since: "2026-12-09T05:00:00Z",
+      },
+    ];
+    expect(await listFriends(API, "t", respond(200, body))).toEqual({
+      ok: true,
+      value: body,
+    });
+    expect(
+      await listFriends(API, "t", respond(200, [{ username: "a" }])),
+    ).toEqual({ ok: false, reason: "unavailable" });
+    const remove = respond(204);
+    await removeFriend(API, "t", "asha", remove);
+    expect(String(remove.mock.calls[0][0])).toBe(`${API}/api/v1/friends/asha`);
+    expect(remove.mock.calls[0][1].method).toBe("DELETE");
+  });
+});
+
 describe("notices", () => {
   it("recognises only known codes", () => {
     expect(isNoticeCode("sent")).toBe(true);
@@ -145,6 +182,7 @@ describe("notices", () => {
       "request_not_found",
       "person_not_found",
       "self_request",
+      "friendship_not_found",
     ]) {
       expect(NOTICES).toHaveProperty(code);
     }

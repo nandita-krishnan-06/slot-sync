@@ -17,12 +17,15 @@ from app.profiles.models import Profile
 from app.profiles.schemas import USERNAME_RE
 from app.relationships.models import ACCEPTED, PENDING, Friendship, ordered_pair
 from app.relationships.schemas import (
+    FriendDetails,
+    FriendOut,
     FriendRequestOut,
     FriendRequestsOut,
     PersonCard,
     PersonSummary,
     Relationship,
 )
+from app.universities.models import University
 
 # Most outgoing requests one person may have waiting at once (decision D4).
 MAX_PENDING_OUTGOING = 50
@@ -71,10 +74,28 @@ def card(db: Session, me: uuid.UUID, person: Profile) -> PersonCard:
         relationship: Relationship = "self"
     else:
         relationship = _relationship(_get_pair(db, me, person.user_id), me)
+    details = _details(db, person) if relationship in ("self", "friends") else None
     return PersonCard(
         username=person.username,
         display_name=person.display_name,
         relationship=relationship,
+        details=details,
+    )
+
+
+def _details(db: Session, person: Profile) -> FriendDetails:
+    if person.university_id is not None:
+        university = db.get(University, person.university_id)
+        assert university is not None  # FK with ON DELETE RESTRICT
+        university_name = university.name
+    else:
+        assert person.custom_university is not None  # CHECK one_university
+        university_name = person.custom_university
+    return FriendDetails(
+        university=university_name,
+        degree=person.degree,
+        department=person.department,
+        graduation_year=person.graduation_year,
     )
 
 
@@ -184,20 +205,52 @@ def _delete_pending(
         raise error(404, "request_not_found")
 
 
-def list_requests(db: Session, me: uuid.UUID) -> FriendRequestsOut:
-    other_id = (
-        # The other end of each pair involving the caller.
-        func.coalesce(
-            func.nullif(Friendship.user_low_id, me), Friendship.user_high_id
-        ).label("other_id")
+def _other_end(me: uuid.UUID):
+    """The other person in each pair that involves the caller."""
+    return func.coalesce(
+        func.nullif(Friendship.user_low_id, me), Friendship.user_high_id
     )
+
+
+def _involves(me: uuid.UUID):
+    return or_(Friendship.user_low_id == me, Friendship.user_high_id == me)
+
+
+def list_friends(db: Session, me: uuid.UUID) -> list[FriendOut]:
+    rows = db.execute(
+        select(Friendship.accepted_at, Profile)
+        .join(Profile, Profile.user_id == _other_end(me))
+        .where(Friendship.status == ACCEPTED, _involves(me))
+        .order_by(func.lower(Profile.display_name), Profile.username)
+    ).all()
+    return [
+        FriendOut(
+            username=profile.username,
+            display_name=profile.display_name,
+            friends_since=accepted_at,
+        )
+        for accepted_at, profile in rows
+    ]
+
+
+def remove_friend(db: Session, me: uuid.UUID, username: str) -> None:
+    """End a friendship. Either friend may do this without the other's approval."""
+    other = find_person(db, username)
+    deleted = db.scalar(
+        delete(Friendship)
+        .where(_pair_filter(me, other.user_id), Friendship.status == ACCEPTED)
+        .returning(Friendship.user_low_id)
+    )
+    db.commit()
+    if deleted is None:
+        raise error(404, "friendship_not_found")
+
+
+def list_requests(db: Session, me: uuid.UUID) -> FriendRequestsOut:
     rows = db.execute(
         select(Friendship.requester_id, Friendship.created_at, Profile)
-        .join(Profile, Profile.user_id == other_id)
-        .where(
-            Friendship.status == PENDING,
-            or_(Friendship.user_low_id == me, Friendship.user_high_id == me),
-        )
+        .join(Profile, Profile.user_id == _other_end(me))
+        .where(Friendship.status == PENDING, _involves(me))
         .order_by(Friendship.created_at.desc(), Profile.username)
     ).all()
     incoming: list[FriendRequestOut] = []

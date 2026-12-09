@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { onboardedPerson } from "./helpers";
 
-test("two students become friends only after both agree", async ({
+test("two students become friends only after both agree, then one removes the other", async ({
   browser,
   request,
 }) => {
@@ -66,5 +66,51 @@ test("two students become friends only after both agree", async ({
   );
   await expect(
     asha.page.getByText("You have no requests waiting"),
+  ).toBeVisible();
+
+  // Friends see each other's profile details; the friends list links there.
+  await asha.page.goto("/people");
+  await asha.page
+    .getByTestId("friends")
+    .getByRole("link", { name: "Ravi Kumar" })
+    .click();
+  await expect(asha.page).toHaveURL(new RegExp(`/people/${ravi.username}$`));
+  await expect(
+    asha.page.getByRole("heading", { name: "Ravi Kumar" }),
+  ).toBeVisible();
+  await expect(
+    asha.page.getByText("Indian Institute of Technology Bombay"),
+  ).toBeVisible();
+
+  // Removing asks for confirmation first, and "Keep friend" changes nothing.
+  await asha.page.getByRole("link", { name: "Remove friend" }).click();
+  await asha.page.getByRole("link", { name: "Keep friend" }).click();
+  await expect(asha.page.getByText("You are friends.")).toBeVisible();
+  await asha.page.getByRole("link", { name: "Remove friend" }).click();
+  await asha.page
+    .getByRole("button", { name: "Remove friend Ravi Kumar" })
+    .click();
+  await expect(asha.page.getByTestId("notice")).toHaveText(
+    `You and @${ravi.username} are no longer friends.`,
+  );
+  await expect(
+    asha.page.getByText("Indian Institute of Technology Bombay"),
+  ).toHaveCount(0);
+
+  // Ravi was not asked, and his side ends too.
+  await ravi.page.goto("/people");
+  await expect(ravi.page.getByText("No friends yet.")).toBeVisible();
+  await ravi.page.goto(`/people/${asha.username}`);
+  await expect(
+    ravi.page.getByRole("button", { name: "Send friend request to Asha Rao" }),
+  ).toBeVisible();
+  await expect(ravi.page.getByRole("heading", { name: "About" })).toHaveCount(
+    0,
+  );
+
+  // An unknown person's page says so without detail.
+  await ravi.page.goto("/people/no_such_person_here");
+  await expect(
+    ravi.page.getByRole("heading", { name: "Person not found" }),
   ).toBeVisible();
 });

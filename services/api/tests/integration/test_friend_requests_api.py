@@ -65,6 +65,7 @@ def test_lookup_returns_only_the_card(client, make_person):
         "username": ravi.username,
         "display_name": "Ravi Kumar",
         "relationship": "none",
+        "details": None,
     }
 
 

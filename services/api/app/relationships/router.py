@@ -6,6 +6,7 @@ from app.db.session import DbSession
 from app.profiles.dependencies import RequireProfile
 from app.relationships import service
 from app.relationships.schemas import (
+    FriendOut,
     FriendRequestCreate,
     FriendRequestsOut,
     PersonCard,
@@ -33,7 +34,10 @@ REQUEST_NOT_FOUND = {404: {"description": "person_not_found or request_not_found
     "/people/{username}", response_model=PersonCard, responses=COMMON | NOT_FOUND
 )
 def read_person(username: Username, me: RequireProfile, db: DbSession) -> PersonCard:
-    """Look a person up by exact username (case-insensitive)."""
+    """Look a person up by exact username (case-insensitive).
+
+    Friends also receive profile `details`; everyone else gets the card only.
+    """
     return service.get_person(db, me.user_id, username)
 
 
@@ -98,3 +102,20 @@ def decline_friend_request(username: Username, me: RequireProfile, db: DbSession
 def cancel_friend_request(username: Username, me: RequireProfile, db: DbSession):
     """Withdraw a request the caller sent to this person."""
     service.cancel_request(db, me.user_id, username)
+
+
+@router.get("/friends", response_model=list[FriendOut], responses=COMMON)
+def list_friends(me: RequireProfile, db: DbSession) -> list[FriendOut]:
+    """The caller's friends, sorted by display name."""
+    return service.list_friends(db, me.user_id)
+
+
+@router.delete(
+    "/friends/{username}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=COMMON
+    | {404: {"description": "person_not_found or friendship_not_found"}},
+)
+def remove_friend(username: Username, me: RequireProfile, db: DbSession):
+    """End a friendship. Either friend can do this; the other is not asked."""
+    service.remove_friend(db, me.user_id, username)
