@@ -2,6 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { publicEnv } from "@/lib/env";
+import {
+  extractFromText,
+  MAX_TEXT_CHARS,
+  type ImportResult,
+} from "@/lib/extraction";
 import type { Result } from "@/lib/people";
 import { getViewer } from "@/lib/session";
 import {
@@ -229,4 +234,29 @@ export async function saveClassesAction(input: unknown): Promise<SaveResult> {
     }
   }
   return { ok: false, error: "We couldn't reach SlotSync. Please try again." };
+}
+
+/**
+ * Reads pasted timetable text into a proposal (Task 027d, decision D12).
+ * Nothing is saved: the editor shows the proposal as unsaved rows.
+ */
+export async function extractTextAction(input: unknown): Promise<ImportResult> {
+  const source = (typeof input === "object" && input) || {};
+  const { semester, text } = source as Record<string, unknown>;
+  const id = normalizeSemesterId(semester);
+  if (!id) return { ok: false, code: "semester_not_found" };
+  if (typeof text !== "string" || text.trim().length === 0)
+    return { ok: false, code: "empty_text" };
+  if (text.length > MAX_TEXT_CHARS) return { ok: false, code: "text_too_long" };
+  const accessToken = await token();
+  if (!accessToken) return { ok: false, code: "unavailable" };
+  const result = await extractFromText(
+    publicEnv().apiBaseUrl,
+    accessToken,
+    id,
+    text,
+  );
+  if (!result.ok && result.code === "unauthorized")
+    redirect(`/sign-in?next=${encodeURIComponent(BACK)}`);
+  return result;
 }

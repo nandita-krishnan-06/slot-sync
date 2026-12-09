@@ -55,6 +55,8 @@ export type DraftClass = {
   end: string;
   subject: string;
   classroom: string;
+  /** Review flags on a class imported from an image or pasted text. */
+  flags?: ApiSchemas["ProposedClassOut"]["flags"];
 };
 
 export function toDraft(saved: TimetableClass, key: string): DraftClass {

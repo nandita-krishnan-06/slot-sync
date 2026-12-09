@@ -4,6 +4,12 @@ import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { DANGER, FOCUS, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
 import {
+  FLAG_TEXT,
+  toImportedDrafts,
+  type Flag,
+  type ProposedClass,
+} from "@/lib/extraction";
+import {
   CLASSROOM_MAX,
   findOverlaps,
   MAX_CLASSES,
@@ -17,6 +23,7 @@ import {
   type TimetableClass,
 } from "@/lib/timetable";
 import { saveClassesAction } from "./actions";
+import { ImportPanel, type ImportMode } from "./import";
 
 const INPUT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
 
@@ -27,6 +34,11 @@ type NewClass = {
   subject: string;
   classroom: string;
 };
+
+/** Flags the person must look at before saving. A missing classroom is
+ * not one: classrooms are optional and an empty box already shows it. */
+const reviewFlags = (row: DraftClass): Flag[] =>
+  (row.flags ?? []).filter((flag) => flag !== "classroom_missing");
 
 const EMPTY: NewClass = {
   days: [],
@@ -71,6 +83,10 @@ export function TimetableEditor({
     return map;
   }, [overlaps]);
   const problemRows = rows.filter((row) => rowProblems(row).length > 0).length;
+  const uncheckedRows = rows.filter(
+    (row) => reviewFlags(row).length > 0,
+  ).length;
+  const [importNote, setImportNote] = useState<string | null>(null);
 
   function newKey() {
     nextKey.current += 1;
@@ -107,8 +123,35 @@ export function TimetableEditor({
     setAdding({ ...EMPTY, days: [] });
   }
 
+  function importClasses(proposed: ProposedClass[], mode: ImportMode) {
+    const drafts = toImportedDrafts(proposed, newKey);
+    const total = (mode === "replace" ? 0 : rows.length) + drafts.length;
+    setFormError(null);
+    if (total > MAX_CLASSES) {
+      setImportNote(null);
+      setFormError(
+        `A timetable holds at most ${MAX_CLASSES} classes. Remove some classes or replace your week instead.`,
+      );
+    } else {
+      setRows((current) =>
+        mode === "replace" ? drafts : [...current, ...drafts],
+      );
+      setImportNote(
+        `${mode === "replace" ? "Replaced your week with" : "Added"} ${drafts.length} imported ${drafts.length === 1 ? "class" : "classes"}. Check them below, then save. Nothing is saved yet.`,
+      );
+    }
+    summaryRef.current?.focus();
+  }
+
   function save(confirm: boolean) {
     setFormError(null);
+    if (uncheckedRows > 0) {
+      setFormError(
+        "Check the highlighted imported classes and press \u201cLooks right\u201d on each before saving. Nothing has been saved yet.",
+      );
+      summaryRef.current?.focus();
+      return;
+    }
     if (overlaps.length > 0 || problemRows > 0) {
       setFormError(
         "Fix the highlighted classes before saving. Nothing has been saved yet.",
@@ -146,7 +189,14 @@ export function TimetableEditor({
             ` · ${overlaps.length} ${overlaps.length === 1 ? "overlap" : "overlaps"} to fix`}
           {problemRows > 0 &&
             ` · ${problemRows} ${problemRows === 1 ? "class needs" : "classes need"} attention`}
+          {uncheckedRows > 0 &&
+            ` · ${uncheckedRows} imported ${uncheckedRows === 1 ? "class" : "classes"} to check`}
         </p>
+        {importNote && (
+          <p data-testid="import-note" className="text-slate-800">
+            {importNote}
+          </p>
+        )}
         {formError && (
           <p
             role="alert"
@@ -157,6 +207,12 @@ export function TimetableEditor({
           </p>
         )}
       </div>
+
+      <ImportPanel
+        semesterId={semesterId}
+        hasRows={rows.length > 0}
+        onImport={importClasses}
+      />
 
       <section aria-labelledby="add-heading" className="space-y-3">
         <h2 id="add-heading" className="text-lg font-semibold">
@@ -270,14 +326,22 @@ export function TimetableEditor({
                 describe(rows[other]),
               );
               const flagged = problems.length > 0 || clashes.length > 0;
+              const checks = reviewFlags(row);
               const noteId = `row-note-${row.key}`;
+              const checkId = `row-check-${row.key}`;
+              const describedBy =
+                [flagged ? noteId : null, checks.length > 0 ? checkId : null]
+                  .filter(Boolean)
+                  .join(" ") || undefined;
               return (
                 <li
                   key={row.key}
                   className={`space-y-2 rounded border p-3 ${
                     flagged
                       ? "border-red-700 bg-red-50"
-                      : "border-slate-300 bg-white"
+                      : checks.length > 0
+                        ? "border-amber-700 bg-amber-50"
+                        : "border-slate-300 bg-white"
                   }`}
                   data-testid="editor-row"
                 >
@@ -286,7 +350,7 @@ export function TimetableEditor({
                       <span className="text-sm">Day</span>
                       <select
                         aria-label={`Day for class ${n}`}
-                        aria-describedby={flagged ? noteId : undefined}
+                        aria-describedby={describedBy}
                         value={row.weekday}
                         onChange={(e) =>
                           updateRow(row.key, {
@@ -367,6 +431,28 @@ export function TimetableEditor({
                       Remove
                     </button>
                   </div>
+                  {checks.length > 0 && (
+                    <div
+                      id={checkId}
+                      className="space-y-1 text-amber-950"
+                      data-testid="import-check"
+                    >
+                      <p className="font-medium">Imported: please check</p>
+                      <ul className="list-disc pl-5">
+                        {checks.map((flag) => (
+                          <li key={flag}>{FLAG_TEXT[flag]}</li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        aria-label={`Class ${n} looks right`}
+                        onClick={() => updateRow(row.key, { flags: [] })}
+                        className={SECONDARY}
+                      >
+                        Looks right
+                      </button>
+                    </div>
+                  )}
                   {flagged && (
                     <ul id={noteId} className="list-disc pl-5 text-red-900">
                       {problems.map((problem) => (
