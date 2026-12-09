@@ -1,0 +1,169 @@
+{
+  "cases": [
+    {
+      "file": "t5_sheet_two_header_rows.txt",
+      "format": "spreadsheet copy with a period-number row above the time row, MON/TUE labels",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "08:45",
+          "end": "09:40",
+          "subject": "Thermodynamics",
+          "classroom": "M-12"
+        },
+        {
+          "weekday": 1,
+          "start": "10:50",
+          "end": "11:45",
+          "subject": "Fluid Mechanics",
+          "classroom": "M-14"
+        },
+        {
+          "weekday": 2,
+          "start": "09:40",
+          "end": "10:35",
+          "subject": "Machine Drawing",
+          "classroom": "D-HALL"
+        },
+        {
+          "weekday": 2,
+          "start": "13:30",
+          "end": "14:25",
+          "subject": "Thermodynamics",
+          "classroom": "M-12"
+        },
+        {
+          "weekday": 3,
+          "start": "08:45",
+          "end": "09:40",
+          "subject": "Fluid Mechanics",
+          "classroom": "M-14"
+        },
+        {
+          "weekday": 3,
+          "start": "11:45",
+          "end": "12:40",
+          "subject": "Thermodynamics",
+          "classroom": "M-12"
+        },
+        {
+          "weekday": 4,
+          "start": "10:50",
+          "end": "11:45",
+          "subject": "Machine Drawing",
+          "classroom": "D-HALL"
+        }
+      ]
+    },
+    {
+      "file": "t6_freeform_lines.txt",
+      "format": "free-form lines: hours without minutes, 'to', 'in', commas and semicolons",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "08:00",
+          "end": "08:50",
+          "subject": "Organic Chem",
+          "classroom": "C-101"
+        },
+        {
+          "weekday": 1,
+          "start": "09:40",
+          "end": "10:30",
+          "subject": "Physical Chem",
+          "classroom": "C-102"
+        },
+        {
+          "weekday": 2,
+          "start": "08:50",
+          "end": "09:40",
+          "subject": "Biochem",
+          "classroom": "B-201"
+        },
+        {
+          "weekday": 2,
+          "start": "10:45",
+          "end": "11:35",
+          "subject": "Stats",
+          "classroom": "LT-3"
+        },
+        {
+          "weekday": 3,
+          "start": "08:00",
+          "end": "08:50",
+          "subject": "Physical Chem",
+          "classroom": "C-102"
+        },
+        {
+          "weekday": 5,
+          "start": "08:50",
+          "end": "09:40",
+          "subject": "Organic Chem",
+          "classroom": "C-101"
+        }
+      ]
+    },
+    {
+      "file": "t7_merged_blanks.txt",
+      "format": "spreadsheet copy where a merged 3-period lab becomes one value then blank cells; batch-split lab",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "DS (L)",
+          "classroom": "F-21"
+        },
+        {
+          "weekday": 1,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "OOP (L)",
+          "classroom": "F-21"
+        },
+        {
+          "weekday": 1,
+          "start": "13:10",
+          "end": "15:40",
+          "subject": "B1: DS LAB / B2: OOP LAB",
+          "classroom": "LAB-3"
+        },
+        {
+          "weekday": 2,
+          "start": "10:40",
+          "end": "11:30",
+          "subject": "COA (L)",
+          "classroom": "F-22"
+        },
+        {
+          "weekday": 2,
+          "start": "11:30",
+          "end": "12:20",
+          "subject": "DS (T)",
+          "classroom": "F-22"
+        },
+        {
+          "weekday": 3,
+          "start": "09:00",
+          "end": "09:50",
+          "subject": "OOP (L)",
+          "classroom": "F-21"
+        },
+        {
+          "weekday": 3,
+          "start": "09:50",
+          "end": "10:40",
+          "subject": "COA (L)",
+          "classroom": "F-21"
+        },
+        {
+          "weekday": 3,
+          "start": "14:00",
+          "end": "14:50",
+          "subject": "DS (L)",
+          "classroom": "F-23"
+        }
+      ]
+    }
+  ]
+}

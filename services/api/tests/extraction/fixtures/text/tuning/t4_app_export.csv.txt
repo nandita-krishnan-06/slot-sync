@@ -1,0 +1,7 @@
+Day,Start,End,Course,Room
+Mon,09:00,09:55,Machine Learning,R-401
+Mon,09:55,10:50,Compiler Design,R-402
+Tue,11:05,12:00,Soft Skills,SEM-HALL
+Wed,13:45,14:40,Cloud Computing,R-110
+Thu,09:55,10:50,Machine Learning,R-401
+Fri,12:00,12:55,Compiler Design,R-402
