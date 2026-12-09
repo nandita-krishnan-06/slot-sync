@@ -659,6 +659,50 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/semesters/{semester_id}/extract": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Extract From Image
+     * @description Read a photo or screenshot of a timetable and propose classes.
+     *
+     *     Nothing is saved. A layout the reader does not recognise returns
+     *     `layout: "not_recognised"` with no classes, never a guess.
+     */
+    post: operations["extract_from_image_api_v1_me_semesters__semester_id__extract_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/extract-text": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Extract From Text
+     * @description Read a pasted timetable (spreadsheet cells, a web table, or lines
+     *     like "Mon 9:00-10:00 Physics") and propose classes. Nothing is saved.
+     */
+    post: operations["extract_from_text_api_v1_me_semesters__semester_id__extract_text_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/timetable": {
     parameters: {
       query?: never;
@@ -847,6 +891,26 @@ export interface components {
     ConfirmBody: {
       /** Revision */
       revision: number;
+    };
+    /**
+     * ExtractionOut
+     * @description A proposal to review. Nothing has been saved.
+     */
+    ExtractionOut: {
+      /** Classes */
+      classes: components["schemas"]["ProposedClassOut"][];
+      /**
+       * Layout
+       * @enum {string}
+       */
+      layout:
+        | "grid_days_as_rows"
+        | "grid_days_as_columns"
+        | "list"
+        | "table_export"
+        | "not_recognised";
+      /** Words Read */
+      words_read: number;
     };
     /**
      * FriendDetails
@@ -1330,6 +1394,31 @@ export interface components {
       /** University Id */
       university_id?: string | null;
     };
+    /** ProposedClassOut */
+    ProposedClassOut: {
+      /** Classroom */
+      classroom: string | null;
+      /** End */
+      end: string;
+      /** Flags */
+      flags: (
+        | "low_confidence"
+        | "time_inferred"
+        | "merged_span"
+        | "unusual_time"
+        | "overlap"
+        | "duplicate"
+        | "subject_missing"
+        | "batch_split"
+        | "classroom_missing"
+      )[];
+      /** Start */
+      start: string;
+      /** Subject */
+      subject: string | null;
+      /** Weekday */
+      weekday: number;
+    };
     /**
      * SemesterCreate
      * @description Body of POST /api/v1/me/semesters.
@@ -1445,6 +1534,14 @@ export interface components {
       ready: boolean;
       /** Timezone */
       timezone: string;
+    };
+    /**
+     * TextIn
+     * @description Body of POST /api/v1/me/semesters/{id}/extract-text.
+     */
+    TextIn: {
+      /** Text */
+      text: string;
     };
     /** UniversityOut */
     UniversityOut: {
@@ -3616,6 +3713,166 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  extract_from_image_api_v1_me_semesters__semester_id__extract_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    /** @description The image file's bytes. The type is read from the bytes themselves; the Content-Type header is not trusted. */
+    requestBody: {
+      content: {
+        "image/jpeg": string;
+        "image/png": string;
+        "image/webp": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExtractionOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description too_large (over 8 MB) or too_many_pixels */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description unsupported_type (PNG, JPEG or WebP only) */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description unreadable (a damaged or truncated image) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited, with Retry-After in seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description extraction_busy or extraction_timeout */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  extract_from_text_api_v1_me_semesters__semester_id__extract_text_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TextIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExtractionOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited, with Retry-After in seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

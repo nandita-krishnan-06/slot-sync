@@ -174,6 +174,40 @@
         "title": "ConfirmBody",
         "type": "object"
       },
+      "ExtractionOut": {
+        "description": "A proposal to review. Nothing has been saved.",
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedClassOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "layout": {
+            "enum": [
+              "grid_days_as_rows",
+              "grid_days_as_columns",
+              "list",
+              "table_export",
+              "not_recognised"
+            ],
+            "title": "Layout",
+            "type": "string"
+          },
+          "words_read": {
+            "title": "Words Read",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "layout",
+          "classes",
+          "words_read"
+        ],
+        "title": "ExtractionOut",
+        "type": "object"
+      },
       "FriendDetails": {
         "description": "Profile details only friends (and the person themselves) see (D5).",
         "properties": {
@@ -1312,6 +1346,72 @@
         "title": "ProfileUpdate",
         "type": "object"
       },
+      "ProposedClassOut": {
+        "properties": {
+          "classroom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classroom"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "flags": {
+            "items": {
+              "enum": [
+                "low_confidence",
+                "time_inferred",
+                "merged_span",
+                "unusual_time",
+                "overlap",
+                "duplicate",
+                "subject_missing",
+                "batch_split",
+                "classroom_missing"
+              ],
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "start",
+          "end",
+          "subject",
+          "classroom",
+          "flags"
+        ],
+        "title": "ProposedClassOut",
+        "type": "object"
+      },
       "SemesterCreate": {
         "additionalProperties": false,
         "description": "Body of POST /api/v1/me/semesters.",
@@ -1594,6 +1694,23 @@
           "ready"
         ],
         "title": "SharedSemesterFull",
+        "type": "object"
+      },
+      "TextIn": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/me/semesters/{id}/extract-text.",
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "TextIn",
         "type": "object"
       },
       "UniversityOut": {
@@ -3944,6 +4061,163 @@
         "summary": "End Semester",
         "tags": [
           "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/extract": {
+      "post": {
+        "description": "Read a photo or screenshot of a timetable and propose classes.\n\nNothing is saved. A layout the reader does not recognise returns\n`layout: \"not_recognised\"` with no classes, never a guess.",
+        "operationId": "extract_from_image_api_v1_me_semesters__semester_id__extract_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "The image file's bytes. The type is read from the bytes themselves; the Content-Type header is not trusted.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "413": {
+            "description": "too_large (over 8 MB) or too_many_pixels"
+          },
+          "415": {
+            "description": "unsupported_type (PNG, JPEG or WebP only)"
+          },
+          "422": {
+            "description": "unreadable (a damaged or truncated image)"
+          },
+          "429": {
+            "description": "rate_limited, with Retry-After in seconds"
+          },
+          "503": {
+            "description": "extraction_busy or extraction_timeout"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Extract From Image",
+        "tags": [
+          "extraction"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/extract-text": {
+      "post": {
+        "description": "Read a pasted timetable (spreadsheet cells, a web table, or lines\nlike \"Mon 9:00-10:00 Physics\") and propose classes. Nothing is saved.",
+        "operationId": "extract_from_text_api_v1_me_semesters__semester_id__extract_text_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "422": {
+            "description": "invalid body"
+          },
+          "429": {
+            "description": "rate_limited, with Retry-After in seconds"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Extract From Text",
+        "tags": [
+          "extraction"
         ]
       }
     },
