@@ -1,0 +1,143 @@
+import { isRecord, type ApiSchemas } from "@/lib/api";
+import { call } from "@/lib/people";
+
+export type GroupSummary = ApiSchemas["GroupSummary"];
+export type GroupDetail = ApiSchemas["GroupDetail"];
+export type GroupMember = ApiSchemas["GroupMemberOut"];
+export type Role = GroupSummary["my_role"];
+
+const ROLES: readonly Role[] = ["owner", "member"];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Group ids go into URL paths, so only a well-formed UUID is ever sent. */
+export function normalizeGroupId(raw: unknown): string | null {
+  if (typeof raw !== "string") return null;
+  const id = raw.trim().toLowerCase();
+  return UUID.test(id) ? id : null;
+}
+
+/** The same rule the API applies, so the form can explain it up front. */
+export const GROUP_NAME_MAX = 60;
+
+const isRole = (value: unknown): value is Role => ROLES.includes(value as Role);
+
+function parseSummary(value: unknown): GroupSummary | null {
+  if (!isRecord(value)) return null;
+  const { id, name, my_role, member_count, joined_at } = value;
+  if (normalizeGroupId(id) === null || typeof name !== "string") return null;
+  if (!isRole(my_role) || typeof member_count !== "number") return null;
+  if (typeof joined_at !== "string") return null;
+  return { id: id as string, name, my_role, member_count, joined_at };
+}
+
+export function parseGroups(value: unknown): GroupSummary[] | null {
+  if (!Array.isArray(value)) return null;
+  const groups: GroupSummary[] = [];
+  for (const item of value) {
+    const group = parseSummary(item);
+    if (!group) return null;
+    groups.push(group);
+  }
+  return groups;
+}
+
+function parseMember(value: unknown): GroupMember | null {
+  if (!isRecord(value)) return null;
+  const { username, display_name, role, joined_at } = value;
+  if (typeof username !== "string" || typeof display_name !== "string")
+    return null;
+  if (!isRole(role) || typeof joined_at !== "string") return null;
+  return { username, display_name, role, joined_at };
+}
+
+export function parseGroup(value: unknown): GroupDetail | null {
+  if (!isRecord(value) || !Array.isArray(value.members)) return null;
+  const { id, name, my_role, created_at } = value;
+  if (normalizeGroupId(id) === null || typeof name !== "string") return null;
+  if (!isRole(my_role) || typeof created_at !== "string") return null;
+  const members: GroupMember[] = [];
+  for (const item of value.members) {
+    const member = parseMember(item);
+    if (!member) return null;
+    members.push(member);
+  }
+  return { id: id as string, name, my_role, created_at, members };
+}
+
+const none = () => true as const;
+const groupPath = (id: string) => `/api/v1/groups/${encodeURIComponent(id)}`;
+
+export function listGroups(
+  api: string,
+  token: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(api, token, "/api/v1/groups", parseGroups, {}, fetchImpl);
+}
+
+export function getGroup(
+  api: string,
+  token: string,
+  id: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(api, token, groupPath(id), parseGroup, {}, fetchImpl);
+}
+
+export function createGroup(
+  api: string,
+  token: string,
+  name: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    "/api/v1/groups",
+    parseGroup,
+    { method: "POST", body: { name } },
+    fetchImpl,
+  );
+}
+
+export function renameGroup(
+  api: string,
+  token: string,
+  id: string,
+  name: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    groupPath(id),
+    parseGroup,
+    { method: "PATCH", body: { name } },
+    fetchImpl,
+  );
+}
+
+export function deleteGroup(
+  api: string,
+  token: string,
+  id: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(api, token, groupPath(id), none, { method: "DELETE" }, fetchImpl);
+}
+
+export function leaveGroup(
+  api: string,
+  token: string,
+  id: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    `${groupPath(id)}/leave`,
+    none,
+    { method: "POST" },
+    fetchImpl,
+  );
+}

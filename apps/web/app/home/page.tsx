@@ -2,6 +2,7 @@ import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import { Avatar } from "@/components/avatar";
 import { publicEnv } from "@/lib/env";
+import { listGroups } from "@/lib/groups";
 import { listFriendRequests } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
 
@@ -16,10 +17,13 @@ export default async function HomePage() {
   const gate = await requireProfile("/home");
   // The People link shows how many requests are waiting; if the count cannot
   // be loaded the link still works, so the failure is not shown here.
-  const requests =
+  const [requests, groups] =
     gate.state === "ready"
-      ? await listFriendRequests(publicEnv().apiBaseUrl, gate.accessToken)
-      : null;
+      ? await Promise.all([
+          listFriendRequests(publicEnv().apiBaseUrl, gate.accessToken),
+          listGroups(publicEnv().apiBaseUrl, gate.accessToken),
+        ])
+      : [null, null];
   const waiting = requests?.ok ? requests.value.incoming.length : 0;
 
   return (
@@ -75,6 +79,42 @@ export default async function HomePage() {
                   Adding your timetable is coming in a later update.
                 </li>
               </ol>
+            </section>
+
+            <section
+              aria-labelledby="groups-heading"
+              className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
+            >
+              <h2 id="groups-heading" className="text-lg font-semibold">
+                Your groups
+              </h2>
+              {groups && !groups.ok ? (
+                <p role="alert">
+                  We couldn&apos;t load your groups.{" "}
+                  <a href="/home" className={LINK}>
+                    Try again
+                  </a>
+                </p>
+              ) : groups && groups.value.length > 0 ? (
+                <ul className="space-y-1" data-testid="home-groups">
+                  {groups.value.map((group) => (
+                    <li key={group.id}>
+                      <Link href={`/groups/${group.id}`} className={LINK}>
+                        {group.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-slate-700">
+                  You&apos;re not in any groups yet.
+                </p>
+              )}
+              <p>
+                <Link href="/groups" className={LINK}>
+                  See all groups or create one
+                </Link>
+              </p>
             </section>
 
             <ul className="space-y-2">

@@ -82,9 +82,12 @@ export default async function PeoplePage({
   return (
     <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
       <div className="mx-auto max-w-lg space-y-6">
-        <p>
+        <p className="flex gap-4">
           <Link href="/home" className={LINK}>
             Back to Home
+          </Link>
+          <Link href="/groups" className={LINK}>
+            Groups
           </Link>
         </p>
         <h1 className="text-3xl font-semibold">People</h1>
