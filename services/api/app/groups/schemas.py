@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.profiles.schemas import _clean_text, _length
 
@@ -61,3 +61,11 @@ class GroupDetail(BaseModel):
     my_role: Role
     created_at: datetime
     members: list[GroupMemberOut]
+
+
+class OwnershipTransfer(BaseModel):
+    """Body of POST /api/v1/groups/{group_id}/transfer."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=1, max_length=64)

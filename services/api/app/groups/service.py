@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.groups.models import Group, GroupMember
 from app.groups.schemas import GroupDetail, GroupMemberOut, GroupSummary, Role
 from app.profiles.models import Profile
+from app.profiles.schemas import USERNAME_RE
 
 # Limits (Task 025 decision D10). Constants, easy to raise later.
 MAX_MEMBERS = 50
@@ -178,6 +179,67 @@ def leave_group(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> None:
     db.execute(
         delete(GroupMember).where(
             GroupMember.group_id == group.id, GroupMember.user_id == me
+        )
+    )
+    db.commit()
+
+
+def _member_by_username(db: Session, group_id: uuid.UUID, username: str) -> uuid.UUID:
+    """A current member's id, found within the group only, or 404.
+
+    Blocks do not hide members from the owner here (Task 025 decision D8):
+    the owner must be able to remove anyone, and may hand the group to any
+    member.
+    """
+    normalized = username.strip().lower()
+    member = None
+    if USERNAME_RE.fullmatch(normalized):
+        member = db.scalar(
+            select(GroupMember.user_id)
+            .join(Profile, Profile.user_id == GroupMember.user_id)
+            .where(GroupMember.group_id == group_id, Profile.username == normalized)
+        )
+    if member is None:
+        raise error(404, "member_not_found")
+    return member
+
+
+def transfer_ownership(
+    db: Session, me: uuid.UUID, group_id: uuid.UUID, username: str
+) -> GroupDetail:
+    """Make another member the owner. The caller becomes an ordinary member.
+
+    Ownership adds administrative power only, never schedule access
+    (decision 041), so any current member is eligible.
+    """
+    group = get_owned(db, me, group_id)  # locks the group row
+    heir = _member_by_username(db, group.id, username)
+    if heir == me:
+        raise error(422, "self_transfer")
+    db.execute(
+        update(Group)
+        .where(Group.id == group.id)
+        .values(owner_id=heir, updated_at=func.now())
+    )
+    db.commit()
+    return get_group(db, me, group_id)
+
+
+def remove_member(
+    db: Session, me: uuid.UUID, group_id: uuid.UUID, username: str
+) -> None:
+    """Remove someone from the group (REL-03). Owner only.
+
+    Their group-derived access ends at once (REL-04); friendships and their
+    own data are untouched. They are not notified until milestone 15 (D13).
+    """
+    group = get_owned(db, me, group_id)
+    member = _member_by_username(db, group.id, username)
+    if member == me:
+        raise error(422, "self_remove")
+    db.execute(
+        delete(GroupMember).where(
+            GroupMember.group_id == group.id, GroupMember.user_id == member
         )
     )
     db.commit()
