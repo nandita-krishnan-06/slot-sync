@@ -1,0 +1,161 @@
+"""Semesters and their recurring weekly classes (Task 026, milestone 9).
+
+A recurring class is a rule in wall-clock time, not a list of moments:
+"every Monday 09:00 to 10:00 in Asia/Kolkata". It is stored as an ISO weekday
+and minutes since local midnight, and the semester holds the IANA time zone
+that gives those times meaning. Turning rules into instants is the
+availability engine's job (milestone 11), so nothing here stores UTC times.
+"""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base
+from app.profiles.models import _trimmed_length
+
+DEFAULT_TIMEZONE = "Asia/Kolkata"
+MINUTES_PER_DAY = 1440
+
+
+def _label(column: str, high: int) -> str:
+    """Trimmed, 1..high characters, NFC, no control characters (as profiles)."""
+    return (
+        _trimmed_length(column, 1, high)
+        + f" AND {column} !~ '[[:cntrl:]]' AND {column} IS NFC NORMALIZED"
+    )
+
+
+class Semester(Base):
+    """One academic semester, named by its number: year-term, such as 2-1.
+
+    There are no dates (owner decision, 9 December 2026). A semester starts
+    when it is created and is active until its owner ends it or starts the
+    next one, which sets `ended_at`. The partial unique index lets each
+    person have at most one active semester, so the database settles two
+    simultaneous "start semester" requests.
+
+    Readiness (TT-03) is a revision counter. Every availability-affecting
+    change increases `revision`; confirming records which revision the owner
+    declared complete. The timetable is ready exactly when
+    `confirmed_revision = revision`, so an edit cannot forget to invalidate
+    readiness: changing the timetable is what moves the number.
+    """
+
+    __tablename__ = "semesters"
+    __table_args__ = (
+        CheckConstraint("year BETWEEN 1 AND 6", name="year_range"),
+        CheckConstraint("term BETWEEN 1 AND 3", name="term_range"),
+        # Shape only. The API checks the name against the tz database, which
+        # PostgreSQL cannot do in an immutable CHECK.
+        CheckConstraint(
+            "timezone ~ '^[A-Za-z][A-Za-z0-9_+/-]{0,63}$'", name="timezone_shape"
+        ),
+        CheckConstraint(
+            "ended_at IS NULL OR ended_at >= started_at", name="ends_after_start"
+        ),
+        CheckConstraint("revision >= 0", name="revision_non_negative"),
+        CheckConstraint(
+            "confirmed_revision BETWEEN 0 AND revision", name="confirmed_revision_range"
+        ),
+        CheckConstraint(
+            "(confirmed_revision IS NULL) = (confirmed_at IS NULL)",
+            name="confirmation_complete",
+        ),
+        UniqueConstraint("user_id", "year", "term", name="uq_semesters_user_number"),
+        Index(
+            "uq_semesters_one_active",
+            "user_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("app.profiles.user_id", ondelete="CASCADE")
+    )
+    year: Mapped[int] = mapped_column(SmallInteger)
+    term: Mapped[int] = mapped_column(SmallInteger)
+    timezone: Mapped[str] = mapped_column(
+        Text, server_default=text(f"'{DEFAULT_TIMEZONE}'")
+    )
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    confirmed_revision: Mapped[int | None] = mapped_column(Integer)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class TimetableClass(Base):
+    """One weekly class: ISO weekday, local start and end, subject, classroom.
+
+    Times are minutes since local midnight, half-open [start, end), so a
+    class from 10:00 to 11:00 ends where an 11:00 class begins without
+    overlapping (AC-12). A class never crosses midnight; it may end at 24:00
+    (1440). The exclusion constraint refuses two overlapping classes in one
+    semester by placing each class on a single week-long number line
+    (weekday * 1440 + minute) and forbidding intersecting ranges. It needs
+    the btree_gist extension for the plain equality on semester_id.
+    """
+
+    __tablename__ = "timetable_classes"
+    __table_args__ = (
+        CheckConstraint("weekday BETWEEN 1 AND 7", name="weekday_range"),
+        CheckConstraint(
+            f"start_minute >= 0 AND start_minute < end_minute "
+            f"AND end_minute <= {MINUTES_PER_DAY}",
+            name="minutes_valid",
+        ),
+        CheckConstraint(_label("subject", 80), name="subject_valid"),
+        CheckConstraint(_label("classroom", 60), name="classroom_valid"),
+        ExcludeConstraint(
+            ("semester_id", "="),
+            (
+                text(
+                    f"int4range(weekday * {MINUTES_PER_DAY} + start_minute, "
+                    f"weekday * {MINUTES_PER_DAY} + end_minute)"
+                ),
+                "&&",
+            ),
+            name="ex_timetable_classes_no_overlap",
+            using="gist",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    semester_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("app.semesters.id", ondelete="CASCADE")
+    )
+    weekday: Mapped[int] = mapped_column(SmallInteger)
+    start_minute: Mapped[int] = mapped_column(SmallInteger)
+    end_minute: Mapped[int] = mapped_column(SmallInteger)
+    subject: Mapped[str] = mapped_column(Text)
+    classroom: Mapped[str | None] = mapped_column(Text)

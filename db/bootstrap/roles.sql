@@ -46,6 +46,15 @@ GRANT slotsync_migrator TO CURRENT_USER WITH INHERIT FALSE, SET TRUE;
 --    the schema's privileges runs as its owner.
 CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION slotsync_migrator;
 
+-- btree_gist lets an exclusion constraint combine plain equality (same
+-- semester) with range overlap (same weekday and time), so the database
+-- itself refuses overlapping timetable classes. Extensions need the
+-- administrator; Supabase keeps them in the `extensions` schema. Index
+-- operator classes are found without a search_path, so the migrator needs no
+-- privilege on that schema.
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions;
+
 SET ROLE slotsync_migrator;
 
 -- Nobody gets anything by default, including Supabase's browser-facing roles.
