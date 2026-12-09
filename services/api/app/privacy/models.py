@@ -1,7 +1,15 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, Uuid, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Text,
+    Uuid,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -51,6 +59,34 @@ class VisibilityOverride(Base):
         primary_key=True,
         index=True,
     )
+    visibility: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class GroupVisibility(Base):
+    """The owner's visibility for the members of one group they belong to.
+
+    No row means the group inherits the owner's global default (decision
+    016). Viewers who share several groups with the owner get the most
+    restrictive setting among them, unless a per-person override applies.
+    The row hangs off the membership, so leaving or removal deletes it.
+    """
+
+    __tablename__ = "group_visibility"
+    __table_args__ = (
+        CheckConstraint(f"visibility IN {_LEVELS}", name="visibility_valid"),
+        ForeignKeyConstraint(
+            ["group_id", "user_id"],
+            ["app.group_members.group_id", "app.group_members.user_id"],
+            name="fk_group_visibility_membership",
+            ondelete="CASCADE",
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    group_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, index=True)
     visibility: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

@@ -58,7 +58,11 @@ def test_endpoints_need_a_token_and_a_profile(client, new_user, method, path):
 
 def test_default_is_full_and_can_change(client, make_person):
     asha = make_person()
-    assert privacy(client, asha) == {"default_visibility": "full", "people": []}
+    assert privacy(client, asha) == {
+        "default_visibility": "full",
+        "groups": [],
+        "people": [],
+    }
     changed = client.patch(
         "/api/v1/me/privacy",
         headers=asha.headers,
@@ -86,6 +90,7 @@ def test_explanation_follows_default_and_override(client, make_person):
         "username": ravi.username,
         "display_name": "Ravi",
         "friend": True,
+        "shared_groups": 0,
         "override": None,
         "effective": "full",
         "reason": "default",
@@ -117,7 +122,7 @@ def test_override_only_for_current_friends(client, make_person):
     asha, ravi = make_person(), make_person()
     refused = set_override(client, asha, ravi, "full")
     assert refused.status_code == 409
-    assert refused.json() == {"detail": {"code": "not_friends"}}
+    assert refused.json() == {"detail": {"code": "no_relationship"}}
     client.post(
         "/api/v1/friend-requests",
         headers=asha.headers,

@@ -14,6 +14,8 @@ import { publicEnv } from "@/lib/env";
 import { CopyField } from "@/components/copy-field";
 import { getGroup, GROUP_NAME_MAX, normalizeGroupId } from "@/lib/groups";
 import { normalizeUsername } from "@/lib/people";
+import { getPrivacy, LEVEL_LABEL } from "@/lib/privacy";
+import { saveGroupVisibilityAction } from "@/app/settings/privacy/actions";
 import {
   EXPIRY_OPTIONS,
   inviteUrl,
@@ -117,9 +119,10 @@ export default async function GroupPage({ params, searchParams }: Props) {
   }
 
   const env = publicEnv();
-  const [result, invites] = await Promise.all([
+  const [result, invites, privacy] = await Promise.all([
     getGroup(env.apiBaseUrl, gate.accessToken, id),
     listGroupInvites(env.apiBaseUrl, gate.accessToken, id),
+    getPrivacy(env.apiBaseUrl, gate.accessToken),
   ]);
   if (!result.ok) {
     // A missing group and someone else's group look the same (REL-02).
@@ -260,6 +263,55 @@ export default async function GroupPage({ params, searchParams }: Props) {
               </Link>
             </div>
           </div>
+        )}
+      </section>
+
+      <section aria-labelledby="visibility-heading" className={CARD}>
+        <h2 id="visibility-heading" className="text-lg font-semibold">
+          What this group sees of you
+        </h2>
+        {!privacy.ok ? (
+          <p role="alert">
+            We couldn&apos;t load your privacy settings.{" "}
+            <Link href={`/groups/${group.id}`} className={LINK}>
+              Try again
+            </Link>
+          </p>
+        ) : (
+          <form
+            action={saveGroupVisibilityAction}
+            className="flex flex-wrap items-end gap-2"
+          >
+            <input type="hidden" name="group" value={group.id} />
+            <input type="hidden" name="from" value="group" />
+            <label htmlFor="group-visibility" className="w-full">
+              Members see your timetable at this level, unless you chose a
+              setting for someone in{" "}
+              <Link href="/settings/privacy" className={LINK}>
+                Privacy settings
+              </Link>
+              . Being the owner gives no one extra access.
+            </label>
+            <select
+              id="group-visibility"
+              name="choice"
+              defaultValue={
+                privacy.value.groups.find((g) => g.id === group.id)
+                  ?.visibility ?? "default"
+              }
+              className={`rounded border border-slate-500 bg-white px-2 py-1.5 ${FOCUS}`}
+            >
+              <option value="default">
+                Use my default (
+                {LEVEL_LABEL[privacy.value.default_visibility].toLowerCase()})
+              </option>
+              <option value="full">{LEVEL_LABEL.full}</option>
+              <option value="availability">{LEVEL_LABEL.availability}</option>
+            </select>
+            <button type="submit" className={PRIMARY}>
+              Save
+            </button>
+          </form>
         )}
       </section>
 

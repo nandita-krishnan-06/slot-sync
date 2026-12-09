@@ -1,8 +1,10 @@
 import { isRecord, type ApiSchemas } from "@/lib/api";
+import { normalizeGroupId } from "@/lib/groups";
 import { call } from "@/lib/people";
 
 export type Privacy = ApiSchemas["PrivacyOut"];
 export type PersonPrivacy = ApiSchemas["PersonPrivacy"];
+export type GroupPrivacy = ApiSchemas["GroupPrivacy"];
 export type Visibility = Privacy["default_visibility"];
 type Reason = PersonPrivacy["reason"];
 
@@ -22,10 +24,19 @@ export function isVisibility(value: unknown): value is Visibility {
 
 function parsePerson(value: unknown): PersonPrivacy | null {
   if (!isRecord(value)) return null;
-  const { username, display_name, friend, override, effective, reason } = value;
+  const {
+    username,
+    display_name,
+    friend,
+    shared_groups,
+    override,
+    effective,
+    reason,
+  } = value;
   if (typeof username !== "string" || typeof display_name !== "string")
     return null;
-  if (typeof friend !== "boolean") return null;
+  if (typeof friend !== "boolean" || typeof shared_groups !== "number")
+    return null;
   if (override !== null && !isVisibility(override)) return null;
   if (effective !== null && !isVisibility(effective)) return null;
   if (!REASONS.includes(reason as Reason)) return null;
@@ -33,22 +44,37 @@ function parsePerson(value: unknown): PersonPrivacy | null {
     username,
     display_name,
     friend,
+    shared_groups,
     override,
     effective,
     reason: reason as Reason,
   };
 }
 
+function parseGroup(value: unknown): GroupPrivacy | null {
+  if (!isRecord(value)) return null;
+  const { id, name, visibility } = value;
+  if (normalizeGroupId(id) === null || typeof name !== "string") return null;
+  if (visibility !== null && !isVisibility(visibility)) return null;
+  return { id: id as string, name, visibility };
+}
+
 export function parsePrivacy(value: unknown): Privacy | null {
   if (!isRecord(value) || !isVisibility(value.default_visibility)) return null;
-  if (!Array.isArray(value.people)) return null;
+  if (!Array.isArray(value.people) || !Array.isArray(value.groups)) return null;
   const people: PersonPrivacy[] = [];
   for (const item of value.people) {
     const person = parsePerson(item);
     if (!person) return null;
     people.push(person);
   }
-  return { default_visibility: value.default_visibility, people };
+  const groups: GroupPrivacy[] = [];
+  for (const item of value.groups) {
+    const group = parseGroup(item);
+    if (!group) return null;
+    groups.push(group);
+  }
+  return { default_visibility: value.default_visibility, groups, people };
 }
 
 export const LEVEL_LABEL: Record<Visibility, string> = {
@@ -62,7 +88,7 @@ export function explain(person: PersonPrivacy): string {
   if (person.effective === null) {
     return person.reason === "blocked"
       ? `${name} sees nothing: one of you has blocked the other.`
-      : `${name} sees nothing: you are not friends. Your setting for them is kept but has no effect.`;
+      : `${name} sees nothing: you are not friends and share no groups. Your setting for them is kept but has no effect.`;
   }
   const what =
     person.effective === "full"
@@ -72,7 +98,9 @@ export function explain(person: PersonPrivacy): string {
     person.reason === "override"
       ? "you chose this for them"
       : person.reason === "group"
-        ? "of a group you share"
+        ? person.shared_groups > 1
+          ? "of the most private setting among the groups you share"
+          : "of the group you share"
         : "of your default";
   return `${name} sees ${what}, because ${why}.`;
 }
@@ -128,6 +156,41 @@ export function clearOverride(
     api,
     token,
     user(username),
+    parsePrivacy,
+    { method: "DELETE" },
+    f,
+  );
+}
+
+const groupPath = (id: string) => `${PATH}/groups/${encodeURIComponent(id)}`;
+
+export function setGroupVisibility(
+  api: string,
+  token: string,
+  groupId: string,
+  level: Visibility,
+  f?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    groupPath(groupId),
+    parsePrivacy,
+    { method: "PUT", body: { visibility: level } },
+    f,
+  );
+}
+
+export function clearGroupVisibility(
+  api: string,
+  token: string,
+  groupId: string,
+  f?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    groupPath(groupId),
     parsePrivacy,
     { method: "DELETE" },
     f,

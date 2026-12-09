@@ -7,7 +7,7 @@ of I/O lets one table-driven test cover every branch.
 
 Two questions are kept apart on purpose:
 1. May the viewer see anything? Only the owner themselves, or someone with a
-   relationship (friendship now, a shared group from milestone 8) and no
+   relationship (a friendship or a shared group) and no
    block in either direction.
 2. If so, how much? A per-person override, else the most restrictive shared
    group setting, else the owner's global default. An override never answers
@@ -42,7 +42,7 @@ class Facts:
     default: Visibility = DEFAULT_VISIBILITY  # the owner's global default
     override: Visibility | None = None  # the owner's setting for this viewer
     # One entry per group both belong to: the owner's setting for that group,
-    # or None where the owner has not configured it. Empty until milestone 8.
+    # or None where the owner has not configured it.
     shared_groups: tuple[Visibility | None, ...] = field(default=())
 
 

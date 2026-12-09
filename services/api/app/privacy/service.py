@@ -6,12 +6,15 @@ Every read of another person's schedule-derived data must go through
 """
 
 import uuid
+from collections import defaultdict
 
 from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
-from app.privacy.models import PrivacySettings, VisibilityOverride
+from app.groups import service as groups
+from app.groups.models import Group, GroupMember
+from app.privacy.models import GroupVisibility, PrivacySettings, VisibilityOverride
 from app.privacy.policy import (
     DEFAULT_VISIBILITY,
     Decision,
@@ -19,7 +22,7 @@ from app.privacy.policy import (
     Visibility,
     effective_visibility,
 )
-from app.privacy.schemas import PersonPrivacy, PrivacyOut
+from app.privacy.schemas import GroupPrivacy, PersonPrivacy, PrivacyOut
 from app.profiles.models import Profile
 from app.profiles.schemas import USERNAME_RE
 from app.relationships.models import ACCEPTED, Block, Friendship, ordered_pair
@@ -33,6 +36,33 @@ def default_visibility(db: Session, owner: uuid.UUID) -> Visibility:
         )
     )
     return Visibility(stored) if stored else DEFAULT_VISIBILITY
+
+
+def _shared_group_settings(owner: uuid.UUID, viewer: uuid.UUID | None = None):
+    """Rows (viewer_id, owner's setting or None), one per group the owner shares.
+
+    The owner's own membership rows joined to everyone else's in the same
+    groups, with the owner's per-group setting where one exists.
+    """
+    mine = aliased(GroupMember)
+    theirs = aliased(GroupMember)
+    query = (
+        select(theirs.user_id, GroupVisibility.visibility)
+        .select_from(mine)
+        .join(
+            theirs,
+            and_(theirs.group_id == mine.group_id, theirs.user_id != mine.user_id),
+        )
+        .outerjoin(
+            GroupVisibility,
+            and_(
+                GroupVisibility.user_id == mine.user_id,
+                GroupVisibility.group_id == mine.group_id,
+            ),
+        )
+        .where(mine.user_id == owner)
+    )
+    return query if viewer is None else query.where(theirs.user_id == viewer)
 
 
 def load_facts(db: Session, owner: uuid.UUID, viewer: uuid.UUID) -> Facts:
@@ -60,12 +90,14 @@ def load_facts(db: Session, owner: uuid.UUID, viewer: uuid.UUID) -> Facts:
             VisibilityOverride.viewer_id == viewer,
         )
     )
+    shared = db.execute(_shared_group_settings(owner, viewer)).all()
     return Facts(
         is_self=False,
         blocked=bool(blocked),
         friends=friends == ACCEPTED,
         default=default_visibility(db, owner),
         override=Visibility(override) if override else None,
+        shared_groups=tuple(Visibility(v) if v else None for _, v in shared),
     )
 
 
@@ -95,7 +127,10 @@ def get_privacy(db: Session, me: uuid.UUID) -> PrivacyOut:
             )
         )
     }
-    people_ids = friend_ids | overrides.keys()
+    shared: dict[uuid.UUID, list[Visibility | None]] = defaultdict(list)
+    for viewer, level in db.execute(_shared_group_settings(me)):
+        shared[viewer].append(Visibility(level) if level else None)
+    people_ids = friend_ids | overrides.keys() | shared.keys()
     blocked_ids = set(
         db.scalars(select(Block.blocked_id).where(Block.blocker_id == me))
     ) | set(db.scalars(select(Block.blocker_id).where(Block.blocked_id == me)))
@@ -115,6 +150,7 @@ def get_privacy(db: Session, me: uuid.UUID) -> PrivacyOut:
                 friends=viewer in friend_ids,
                 default=default,
                 override=overrides.get(viewer),
+                shared_groups=tuple(shared.get(viewer, ())),
             )
         )
         people.append(
@@ -122,12 +158,32 @@ def get_privacy(db: Session, me: uuid.UUID) -> PrivacyOut:
                 username=profile.username,
                 display_name=profile.display_name,
                 friend=viewer in friend_ids,
+                shared_groups=len(shared.get(viewer, ())),
                 override=overrides.get(viewer),
                 effective=decision.level,
                 reason=decision.reason,
             )
         )
-    return PrivacyOut(default_visibility=default, people=people)
+    my_groups = db.execute(
+        select(Group.id, Group.name, GroupVisibility.visibility)
+        .join(GroupMember, GroupMember.group_id == Group.id)
+        .outerjoin(
+            GroupVisibility,
+            and_(GroupVisibility.group_id == Group.id, GroupVisibility.user_id == me),
+        )
+        .where(GroupMember.user_id == me)
+        .order_by(func.lower(Group.name), Group.created_at)
+    ).all()
+    return PrivacyOut(
+        default_visibility=default,
+        groups=[
+            GroupPrivacy(
+                id=group_id, name=name, visibility=Visibility(level) if level else None
+            )
+            for group_id, name, level in my_groups
+        ],
+        people=people,
+    )
 
 
 def set_default(db: Session, me: uuid.UUID, level: Visibility) -> PrivacyOut:
@@ -146,12 +202,18 @@ def set_default(db: Session, me: uuid.UUID, level: Visibility) -> PrivacyOut:
 def set_override(
     db: Session, me: uuid.UUID, username: str, level: Visibility
 ) -> PrivacyOut:
-    """Set how much one friend sees. Only current friends (decision D7)."""
+    """Set how much one person sees.
+
+    Only for someone the caller currently shares a friendship or a group with
+    (Task 025 decision D11, amending 065). Once set, it outlives that
+    relationship but grants nothing on its own.
+    """
     viewer = find_person(db, me, username)
     if viewer.user_id == me:
         raise error(422, "self_override")
-    if not load_facts(db, me, viewer.user_id).friends:
-        raise error(409, "not_friends")
+    facts = load_facts(db, me, viewer.user_id)
+    if not facts.friends and not facts.shared_groups:
+        raise error(409, "no_relationship")
     db.execute(
         insert(VisibilityOverride)
         .values(owner_id=me, viewer_id=viewer.user_id, visibility=level.value)
@@ -185,4 +247,35 @@ def clear_override(db: Session, me: uuid.UUID, username: str) -> PrivacyOut:
     db.commit()
     if deleted is None:
         raise error(404, "override_not_found")
+    return get_privacy(db, me)
+
+
+def set_group_visibility(
+    db: Session, me: uuid.UUID, group_id: uuid.UUID, level: Visibility
+) -> PrivacyOut:
+    """Choose what one of the caller's groups sees of them. Members only."""
+    group = groups.get_membership(db, me, group_id)
+    db.execute(
+        insert(GroupVisibility)
+        .values(user_id=me, group_id=group.id, visibility=level.value)
+        .on_conflict_do_update(
+            index_elements=[GroupVisibility.user_id, GroupVisibility.group_id],
+            set_={"visibility": level.value, "updated_at": func.now()},
+        )
+    )
+    db.commit()
+    return get_privacy(db, me)
+
+
+def clear_group_visibility(
+    db: Session, me: uuid.UUID, group_id: uuid.UUID
+) -> PrivacyOut:
+    """Let the group inherit the caller's default again. Repeating is harmless."""
+    group = groups.get_membership(db, me, group_id)
+    db.execute(
+        delete(GroupVisibility).where(
+            GroupVisibility.user_id == me, GroupVisibility.group_id == group.id
+        )
+    )
+    db.commit()
     return get_privacy(db, me)

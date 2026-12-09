@@ -1,10 +1,16 @@
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path
 
 from app.db.session import DbSession
 from app.privacy import service
-from app.privacy.schemas import OverrideUpdate, PrivacyOut, PrivacyUpdate
+from app.privacy.schemas import (
+    GroupVisibilityUpdate,
+    OverrideUpdate,
+    PrivacyOut,
+    PrivacyUpdate,
+)
 from app.profiles.dependencies import RequireProfile
 from app.relationships.router import no_store
 
@@ -21,7 +27,8 @@ COMMON = {
 
 @router.get("", response_model=PrivacyOut, responses=COMMON)
 def read_privacy(me: RequireProfile, db: DbSession) -> PrivacyOut:
-    """The caller's default visibility and how each friend sees them, and why."""
+    """The caller's default, each group's setting, and how each person who can
+    see them (friends and group co-members) sees them, and why."""
     return service.get_privacy(db, me.user_id)
 
 
@@ -39,14 +46,17 @@ def update_privacy(
     responses=COMMON
     | {
         404: {"description": "person_not_found"},
-        409: {"description": "not_friends"},
+        409: {"description": "no_relationship"},
         422: {"description": "self_override or invalid body"},
     },
 )
 def set_override(
     username: Username, body: OverrideUpdate, me: RequireProfile, db: DbSession
 ) -> PrivacyOut:
-    """Choose how much one friend sees. Grants nothing by itself (decision 016)."""
+    """Choose how much one friend or group co-member sees.
+
+    Grants nothing by itself (decision 016).
+    """
     return service.set_override(db, me.user_id, username, body.visibility)
 
 
@@ -58,3 +68,31 @@ def set_override(
 def clear_override(username: Username, me: RequireProfile, db: DbSession) -> PrivacyOut:
     """Remove a per-person setting, so the default applies again."""
     return service.clear_override(db, me.user_id, username)
+
+
+@router.put(
+    "/groups/{group_id}",
+    response_model=PrivacyOut,
+    responses=COMMON
+    | {
+        404: {"description": "group_not_found (also when not a member)"},
+        422: {"description": "invalid body"},
+    },
+)
+def set_group_visibility(
+    group_id: uuid.UUID, body: GroupVisibilityUpdate, me: RequireProfile, db: DbSession
+) -> PrivacyOut:
+    """Choose what members of one of the caller's groups see of them."""
+    return service.set_group_visibility(db, me.user_id, group_id, body.visibility)
+
+
+@router.delete(
+    "/groups/{group_id}",
+    response_model=PrivacyOut,
+    responses=COMMON | {404: {"description": "group_not_found"}},
+)
+def clear_group_visibility(
+    group_id: uuid.UUID, me: RequireProfile, db: DbSession
+) -> PrivacyOut:
+    """Let the group inherit the caller's default visibility again."""
+    return service.clear_group_visibility(db, me.user_id, group_id)
