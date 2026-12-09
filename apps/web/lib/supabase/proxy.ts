@@ -8,6 +8,7 @@ const PROTECTED_PREFIXES = [
   "/people",
   "/settings",
   "/profile",
+  "/timetable",
   "/reset-password",
 ];
 
