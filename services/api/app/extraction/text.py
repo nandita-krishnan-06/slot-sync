@@ -116,8 +116,8 @@ def _records(text: str) -> list[ProposedClass] | None:
     return out
 
 
-# One meeting in a scheduling-system export, such as Jindal's
-# "JSGP-THU-11:10-AM-1:10-PM_T1-S29": day, start, end, then the venue.
+# One meeting in a scheduling-system export, such as
+# "SCH-THU-11:10-AM-1:10-PM_B2-104": day, start, end, then the venue.
 _MEETING = re.compile(
     r"(?<![A-Za-z])(mon|tue|wed|thu|fri|sat|sun)[a-z]*-"
     r"(\d{1,2}[:.]\d{2})-?(am|pm)?-(\d{1,2}[:.]\d{2})-?(am|pm)?"
