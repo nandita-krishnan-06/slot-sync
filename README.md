@@ -206,6 +206,20 @@ Both need your active semester (`404 semester_not_found`, `409 semester_ended`),
 
 To follow an image in request order, read [`import.tsx`](apps/web/app/timetable/import.tsx), the route handler [`semesters/[id]/extract/route.ts`](apps/web/app/timetable/semesters/[id]/extract/route.ts), [`app/extraction/router.py`](services/api/app/extraction/router.py) (limits and error mapping) and [`app/extraction/service.py`](services/api/app/extraction/service.py). Accuracy checks run with `uv run --locked pytest tests/extraction` against the synthetic fixtures in `tests/extraction/fixtures`; regenerate them with `scripts/make_extraction_fixtures.py`.
 
+## Availability engine
+
+Milestone 11 adds the engine that will answer "when is everyone free?" and "who is free right now?". It is internal: no endpoint or page uses it until milestone 13, because exams, cancellations, holidays and private busy blocks (milestone 12) are not yet part of the facts.
+
+Read it in this order: [`intervals.py`](services/api/app/availability/intervals.py) (half-open interval operations), [`localtime.py`](services/api/app/availability/localtime.py) (wall-clock rules to UTC, daylight saving), [`regular.py`](services/api/app/availability/regular.py) (semesters and classes to coverage and busy time), [`timeline.py`](services/api/app/availability/timeline.py) (one person's Free, Busy and Unknown), [`search.py`](services/api/app/availability/search.py) (common windows and explanations) and [`now.py`](services/api/app/availability/now.py) (free-until).
+
+```powershell
+cd D:\Projects\SlotSync\services\api
+uv run --locked pytest tests/availability
+uv run --locked python scripts/benchmark_availability.py
+```
+
+The first command runs the PRD acceptance cases and the Hypothesis property tests, which compare the engine with a minute-by-minute recomputation on random schedules. The second times the engine on synthetic workloads. Its numbers depend on the machine, and they exclude the database and HTTP.
+
 ## Web sign-in and sessions
 
 The web app signs students in with Supabase Auth and keeps the session in HTTP cookies through `@supabase/ssr`. Copy `apps/web/.env.example` to `.env.local` and paste the publishable key that `supabase status` prints. With local Supabase, the API and the web app running, open [http://localhost:3000/sign-up](http://localhost:3000/sign-up). Confirmation emails arrive in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).

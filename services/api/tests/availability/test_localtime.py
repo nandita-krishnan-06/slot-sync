@@ -234,11 +234,11 @@ def test_invalid_ranges_are_refused(start, end, weekday):
 
 def test_local_dates_include_the_previous_day():
     window = Interval(utc(2027, 1, 11, 12), utc(2027, 1, 12, 12))
-    assert local_dates(window, KOLKATA) == [
+    assert local_dates(window, KOLKATA) == (
         date(2027, 1, 10),
         date(2027, 1, 11),
         date(2027, 1, 12),
-    ]
+    )
 
 
 @given(

@@ -31,11 +31,13 @@ class Interval:
     end: datetime
 
     def __post_init__(self) -> None:
-        require_aware(self.start, "start")
-        require_aware(self.end, "end")
-        # Store UTC so equal instants look equal when printed and sorted.
-        object.__setattr__(self, "start", self.start.astimezone(UTC))
-        object.__setattr__(self, "end", self.end.astimezone(UTC))
+        # Fast path: the engine builds most intervals from UTC instants.
+        if self.start.tzinfo is not UTC or self.end.tzinfo is not UTC:
+            require_aware(self.start, "start")
+            require_aware(self.end, "end")
+            # Store UTC so equal instants look equal when printed and sorted.
+            object.__setattr__(self, "start", self.start.astimezone(UTC))
+            object.__setattr__(self, "end", self.end.astimezone(UTC))
         if not self.start < self.end:
             raise ValueError("an interval's start must be before its end")
 
@@ -51,9 +53,11 @@ class Interval:
 
 def span(start: datetime, end: datetime) -> Interval | None:
     """An interval, or None when start is not before end (an empty span)."""
+    if start < end:
+        return Interval(start, end)  # checks both are timezone-aware
     require_aware(start, "start")
     require_aware(end, "end")
-    return Interval(start, end) if start < end else None
+    return None
 
 
 def normalise(intervals: Iterable[Interval]) -> list[Interval]:

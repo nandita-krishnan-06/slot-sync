@@ -26,7 +26,7 @@ Everything else follows decision 072 unchanged.
 
 from collections.abc import Iterable, Sequence
 from datetime import UTC, date, datetime, time, timedelta
-from functools import cache
+from functools import cache, lru_cache
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.availability.intervals import Interval, normalise, span
@@ -65,15 +65,17 @@ def wall_to_instant(
     return min(first, naive.replace(tzinfo=tz, fold=1).astimezone(UTC))
 
 
-def local_dates(window: Interval, tz: ZoneInfo) -> list[date]:
+@lru_cache(maxsize=256)
+def local_dates(window: Interval, tz: ZoneInfo) -> tuple[date, ...]:
     """Local dates whose rules could produce an instant inside window.
 
     Includes the day before the window starts, because a range that crosses
-    midnight (22:00 to 02:00) begins on the previous date.
+    midnight (22:00 to 02:00) begins on the previous date. Cached, because
+    every class of a semester asks for the same window.
     """
     first = window.start.astimezone(tz).date() - timedelta(days=1)
     last = window.end.astimezone(tz).date()
-    return [first + timedelta(days=n) for n in range((last - first).days + 1)]
+    return tuple(first + timedelta(days=n) for n in range((last - first).days + 1))
 
 
 def validate_range(start_minute: int, end_minute: int) -> None:
@@ -112,10 +114,11 @@ def occurrences(
     if weekday is not None and not 1 <= weekday <= 7:
         raise ValueError("weekday must be between 1 (Monday) and 7 (Sunday)")
     crosses_midnight = end_minute <= start_minute
+    days = local_dates(window, tz)
+    if weekday is not None:
+        days = tuple(day for day in days if day.isoweekday() == weekday)
     result: list[tuple[date, Interval]] = []
-    for day in local_dates(window, tz):
-        if weekday is not None and day.isoweekday() != weekday:
-            continue
+    for day in days:
         start = wall_to_instant(day, start_minute, tz, earliest=busy)
         end_day = day + timedelta(days=1) if crosses_midnight else day
         end = wall_to_instant(end_day, end_minute, tz)
