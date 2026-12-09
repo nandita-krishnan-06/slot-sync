@@ -55,6 +55,11 @@ class Semester(Base):
     declared complete. The timetable is ready exactly when
     `confirmed_revision = revision`, so an edit cannot forget to invalidate
     readiness: changing the timetable is what moves the number.
+
+    `version` increases on every saved change, including subject and
+    classroom edits that keep `revision` (and readiness). Writes send the
+    version they started from, so a stale browser tab gets 409 instead of
+    silently overwriting newer edits (optimistic concurrency).
     """
 
     __tablename__ = "semesters"
@@ -70,6 +75,7 @@ class Semester(Base):
             "ended_at IS NULL OR ended_at >= started_at", name="ends_after_start"
         ),
         CheckConstraint("revision >= 0", name="revision_non_negative"),
+        CheckConstraint("version >= revision", name="version_covers_revision"),
         CheckConstraint(
             "confirmed_revision BETWEEN 0 AND revision", name="confirmed_revision_range"
         ),
@@ -102,6 +108,7 @@ class Semester(Base):
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revision: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     confirmed_revision: Mapped[int | None] = mapped_column(Integer)
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
@@ -122,6 +129,9 @@ class TimetableClass(Base):
     semester by placing each class on a single week-long number line
     (weekday * 1440 + minute) and forbidding intersecting ranges. It needs
     the btree_gist extension for the plain equality on semester_id.
+
+    Ids are kept across saves when a class is edited, so date-specific
+    cancellations (milestone 12) can refer to a class.
     """
 
     __tablename__ = "timetable_classes"
@@ -145,6 +155,10 @@ class TimetableClass(Base):
             ),
             name="ex_timetable_classes_no_overlap",
             using="gist",
+            # Checked per statement unless a transaction defers it. Saving a
+            # week defers it, so two classes can swap times in one save.
+            deferrable=True,
+            initially="IMMEDIATE",
         ),
     )
 

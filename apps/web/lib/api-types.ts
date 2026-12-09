@@ -542,6 +542,100 @@ export interface paths {
     patch: operations["update_my_profile_api_v1_me_profile_patch"];
     trace?: never;
   };
+  "/api/v1/me/semesters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List My Semesters
+     * @description All of the caller's semesters, including ended ones, newest first.
+     */
+    get: operations["list_my_semesters_api_v1_me_semesters_get"];
+    put?: never;
+    /**
+     * Create Semester
+     * @description Start a semester. With `end_current`, the active one ends in the same
+     *     transaction (Start next semester); without it, an active semester is a 409.
+     */
+    post: operations["create_semester_api_v1_me_semesters_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Semester
+     * @description One of the caller's semesters, active or ended, with its classes.
+     */
+    get: operations["read_semester_api_v1_me_semesters__semester_id__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Semester
+     * @description Delete a semester and all its classes.
+     */
+    delete: operations["delete_semester_api_v1_me_semesters__semester_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Update Semester
+     * @description Change the semester's time zone. Classes keep their wall-clock times;
+     *     a real change invalidates readiness. `base_version` must be current.
+     */
+    patch: operations["update_semester_api_v1_me_semesters__semester_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/end": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * End Semester
+     * @description End the active semester. It becomes read-only and stays listed.
+     */
+    post: operations["end_semester_api_v1_me_semesters__semester_id__end_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/timetable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read My Timetable
+     * @description The caller's active semester and its classes, or no semester.
+     */
+    get: operations["read_my_timetable_api_v1_me_timetable_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/people/{username}": {
     parameters: {
       query?: never;
@@ -556,6 +650,26 @@ export interface paths {
      *     Friends also receive profile `details`; everyone else gets the card only.
      */
     get: operations["read_person_api_v1_people__username__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/timezones": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Timezones
+     * @description IANA time zone names a semester may use, sorted.
+     */
+    get: operations["list_timezones_api_v1_timezones_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -602,6 +716,24 @@ export interface components {
       display_name: string;
       /** Username */
       username: string;
+    };
+    /** ClassOut */
+    ClassOut: {
+      /** Classroom */
+      classroom: string | null;
+      /** End */
+      end: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Start */
+      start: string;
+      /** Subject */
+      subject: string;
+      /** Weekday */
+      weekday: number;
     };
     /**
      * FriendDetails
@@ -861,6 +993,15 @@ export interface components {
       id: string;
       profile: components["schemas"]["ProfileResponse"] | null;
     };
+    /**
+     * MyTimetable
+     * @description The caller's active semester, or none, with its classes.
+     */
+    MyTimetable: {
+      /** Classes */
+      classes: components["schemas"]["ClassOut"][];
+      semester: components["schemas"]["SemesterOut"] | null;
+    };
     /** OverrideUpdate */
     OverrideUpdate: {
       visibility: components["schemas"]["Visibility"];
@@ -1053,6 +1194,84 @@ export interface components {
       graduation_year?: number | null;
       /** University Id */
       university_id?: string | null;
+    };
+    /**
+     * SemesterCreate
+     * @description Body of POST /api/v1/me/semesters.
+     */
+    SemesterCreate: {
+      /**
+       * End Current
+       * @default false
+       */
+      end_current: boolean;
+      /** Term */
+      term: number;
+      /**
+       * Timezone
+       * @default Asia/Kolkata
+       */
+      timezone: string;
+      /** Year */
+      year: number;
+    };
+    /** SemesterOut */
+    SemesterOut: {
+      /** Confirmed At */
+      confirmed_at: string | null;
+      /** Confirmed Revision */
+      confirmed_revision: number | null;
+      /** Ended At */
+      ended_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Number */
+      number: string;
+      /** Ready */
+      ready: boolean;
+      /** Revision */
+      revision: number;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "ended";
+      /** Term */
+      term: number;
+      /** Timezone */
+      timezone: string;
+      /** Version */
+      version: number;
+      /** Year */
+      year: number;
+    };
+    /**
+     * SemesterTimetable
+     * @description One semester and its classes, sorted by weekday then start.
+     */
+    SemesterTimetable: {
+      /** Classes */
+      classes: components["schemas"]["ClassOut"][];
+      semester: components["schemas"]["SemesterOut"];
+    };
+    /**
+     * SemesterUpdate
+     * @description Body of PATCH /api/v1/me/semesters/{id}. Changing the zone moves every
+     *     class's real moments, so it invalidates readiness (decision D6).
+     */
+    SemesterUpdate: {
+      /** Base Version */
+      base_version: number;
+      /** Timezone */
+      timezone: string;
     };
     /** UniversityOut */
     UniversityOut: {
@@ -2797,6 +3016,348 @@ export interface operations {
       };
     };
   };
+  list_my_semesters_api_v1_me_semesters_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SemesterOut"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  create_semester_api_v1_me_semesters_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SemesterCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SemesterTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_active or semester_number_taken */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  read_semester_api_v1_me_semesters__semester_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SemesterTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_semester_api_v1_me_semesters__semester_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_semester_api_v1_me_semesters__semester_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SemesterUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SemesterTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or stale_version */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  end_semester_api_v1_me_semesters__semester_id__end_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SemesterTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_my_timetable_api_v1_me_timetable_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   read_person_api_v1_people__username__get: {
     parameters: {
       query?: never;
@@ -2846,6 +3407,40 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  list_timezones_api_v1_timezones_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": string[];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

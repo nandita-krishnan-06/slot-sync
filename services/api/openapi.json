@@ -25,6 +25,54 @@
         "title": "BlockedOut",
         "type": "object"
       },
+      "ClassOut": {
+        "properties": {
+          "classroom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classroom"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "weekday": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "weekday",
+          "start",
+          "end",
+          "subject",
+          "classroom"
+        ],
+        "title": "ClassOut",
+        "type": "object"
+      },
       "FriendDetails": {
         "description": "Profile details only friends (and the person themselves) see (D5).",
         "properties": {
@@ -576,6 +624,34 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "MyTimetable": {
+        "description": "The caller's active semester, or none, with its classes.",
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SemesterOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "semester",
+          "classes"
+        ],
+        "title": "MyTimetable",
+        "type": "object"
+      },
       "OverrideUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -1067,6 +1143,186 @@
           }
         },
         "title": "ProfileUpdate",
+        "type": "object"
+      },
+      "SemesterCreate": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/me/semesters.",
+        "properties": {
+          "end_current": {
+            "default": false,
+            "title": "End Current",
+            "type": "boolean"
+          },
+          "term": {
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Term",
+            "type": "integer"
+          },
+          "timezone": {
+            "default": "Asia/Kolkata",
+            "maxLength": 64,
+            "title": "Timezone",
+            "type": "string"
+          },
+          "year": {
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year",
+          "term"
+        ],
+        "title": "SemesterCreate",
+        "type": "object"
+      },
+      "SemesterOut": {
+        "properties": {
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "confirmed_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Revision"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "term": {
+            "title": "Term",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "year",
+          "term",
+          "timezone",
+          "status",
+          "started_at",
+          "ended_at",
+          "revision",
+          "version",
+          "confirmed_revision",
+          "confirmed_at",
+          "ready"
+        ],
+        "title": "SemesterOut",
+        "type": "object"
+      },
+      "SemesterTimetable": {
+        "description": "One semester and its classes, sorted by weekday then start.",
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "semester": {
+            "$ref": "#/components/schemas/SemesterOut"
+          }
+        },
+        "required": [
+          "semester",
+          "classes"
+        ],
+        "title": "SemesterTimetable",
+        "type": "object"
+      },
+      "SemesterUpdate": {
+        "additionalProperties": false,
+        "description": "Body of PATCH /api/v1/me/semesters/{id}. Changing the zone moves every\nclass's real moments, so it invalidates readiness (decision D6).",
+        "properties": {
+          "base_version": {
+            "minimum": 0.0,
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "base_version"
+        ],
+        "title": "SemesterUpdate",
         "type": "object"
       },
       "UniversityOut": {
@@ -2978,6 +3234,353 @@
         ]
       }
     },
+    "/api/v1/me/semesters": {
+      "get": {
+        "description": "All of the caller's semesters, including ended ones, newest first.",
+        "operationId": "list_my_semesters_api_v1_me_semesters_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SemesterOut"
+                  },
+                  "title": "Response List My Semesters Api V1 Me Semesters Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List My Semesters",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "post": {
+        "description": "Start a semester. With `end_current`, the active one ends in the same\ntransaction (Start next semester); without it, an active semester is a 409.",
+        "operationId": "create_semester_api_v1_me_semesters_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemesterCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemesterTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "409": {
+            "description": "semester_active or semester_number_taken"
+          },
+          "422": {
+            "description": "invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Semester",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}": {
+      "delete": {
+        "description": "Delete a semester and all its classes.",
+        "operationId": "delete_semester_api_v1_me_semesters__semester_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Semester",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "get": {
+        "description": "One of the caller's semesters, active or ended, with its classes.",
+        "operationId": "read_semester_api_v1_me_semesters__semester_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemesterTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Semester",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "patch": {
+        "description": "Change the semester's time zone. Classes keep their wall-clock times;\na real change invalidates readiness. `base_version` must be current.",
+        "operationId": "update_semester_api_v1_me_semesters__semester_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemesterUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemesterTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended or stale_version"
+          },
+          "422": {
+            "description": "invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Semester",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/end": {
+      "post": {
+        "description": "End the active semester. It becomes read-only and stays listed.",
+        "operationId": "end_semester_api_v1_me_semesters__semester_id__end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemesterTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End Semester",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/timetable": {
+      "get": {
+        "description": "The caller's active semester and its classes, or no semester.",
+        "operationId": "read_my_timetable_api_v1_me_timetable_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read My Timetable",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
     "/api/v1/people/{username}": {
       "get": {
         "description": "Look a person up by exact username (case-insensitive).\n\nFriends also receive profile `details`; everyone else gets the card only.",
@@ -3034,6 +3637,43 @@
         "summary": "Read Person",
         "tags": [
           "people"
+        ]
+      }
+    },
+    "/api/v1/timezones": {
+      "get": {
+        "description": "IANA time zone names a semester may use, sorted.",
+        "operationId": "list_timezones_api_v1_timezones_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Timezones Api V1 Timezones Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Timezones",
+        "tags": [
+          "timetable"
         ]
       }
     },

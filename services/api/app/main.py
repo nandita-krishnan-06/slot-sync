@@ -12,6 +12,7 @@ from app.invites.router import router as invites_router
 from app.privacy.router import router as privacy_router
 from app.profiles.router import router as profiles_router
 from app.relationships.router import router as relationships_router
+from app.timetable.router import router as timetable_router
 from app.universities.router import router as universities_router
 from app.users.router import router as users_router
 
@@ -51,6 +52,7 @@ app.include_router(relationships_router)
 app.include_router(privacy_router)
 app.include_router(groups_router)
 app.include_router(invites_router)
+app.include_router(timetable_router)
 
 
 @app.get("/api/v1/health")
