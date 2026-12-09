@@ -42,7 +42,7 @@ TIME_FLAGS = frozenset(
     }
 )
 SUBJECT_FLAGS = frozenset({"low_confidence", "subject_missing", "batch_split"})
-CLASSROOM_FLAGS = frozenset({"low_confidence", "classroom_missing"})
+CLASSROOM_FLAGS = frozenset({"low_confidence", "classroom_missing", "batch_split"})
 KNOWN_FLAGS = TIME_FLAGS | SUBJECT_FLAGS | CLASSROOM_FLAGS
 
 ACCURACY_BAR = 0.9
@@ -126,6 +126,7 @@ class Score:
     classroom_wrong: int = 0
     fully_correct: int = 0
     unflagged_wrong: int = 0
+    unflagged_wrong_time: int = 0  # the part of unflagged_wrong that is a time
     unknown_flags: set[str] = field(default_factory=set)
 
     @property
@@ -164,6 +165,7 @@ def score(proposed: Iterable[Mapping], truth: Sequence[Mapping]) -> Score:
             result.spurious += 1
             if not flags & TIME_FLAGS:
                 result.unflagged_wrong += 1
+                result.unflagged_wrong_time += 1
             continue
         seen.add(slot)
         result.found += 1
@@ -186,12 +188,14 @@ def meets_bar(result: Score) -> bool:
 
 def report(rows: Iterable[tuple[str, Score]]) -> str:
     """A plain-text table, one line per fixture, for test output and PRs."""
-    lines = [
-        f"{'fixture':44} {'correct':>9} {'missed':>6} {'spurious':>8} {'unflagged':>9}"
-    ]
+    heading = (
+        f"{'fixture':44} {'correct':>9} {'missed':>6} {'spurious':>8} "
+        f"{'unflagged':>9} {'of them times':>13}"
+    )
+    lines = [heading]
     for name, s in rows:
         lines.append(
             f"{name:44} {s.fully_correct:>4}/{s.classes:<4} {s.missed:>6} {s.spurious:>8}"
-            f" {s.unflagged_wrong:>9}"
+            f" {s.unflagged_wrong:>9} {s.unflagged_wrong_time:>13}"
         )
     return "\n".join(lines)

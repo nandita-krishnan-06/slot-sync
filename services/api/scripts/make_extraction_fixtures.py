@@ -1036,7 +1036,7 @@ PROMOTED = (
 )
 # Layouts outside milestone 10 (plan section "Out of scope"). Extraction must
 # return no wrong rows for them, ideally none at all.
-UNSUPPORTED = ("h2_period_numbers.png", "h6_calendar_week.png")
+UNSUPPORTED = ("h2_period_numbers.png",)
 
 
 def main():

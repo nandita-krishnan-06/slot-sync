@@ -30,7 +30,8 @@ _INITIALS = re.compile(r"^\(\s*[A-Z]{2,5}(?:\s*[,/]\s*[A-Z]{2,5})*\s*\)$")
 _BATCH = re.compile(r"\b(?:B\d|batch\s*\d|G\d|group\s*\d)\s*:", re.IGNORECASE)
 _EDGE_PUNCT = " \t-–—,;:|/"
 _BREAK = re.compile(
-    r"^(lunch|break|recess|short break|tea break|free|library)$", re.IGNORECASE
+    r"^(lunch|lunch break|break|recess|short break|tea break|free|library)$",
+    re.IGNORECASE,
 )
 
 
@@ -82,9 +83,21 @@ def split_cell(lines: list[str]) -> tuple[str | None, str | None]:
     return subject, room
 
 
+_GROUP = re.compile(r"\b(?:B|G|batch\s*|group\s*)(\d)\b", re.IGNORECASE)
+_CHOICE = re.compile(r"(?:^|\s)1\.\s.*\s2\.\s")
+
+
 def is_batch_split(subject: str | None) -> bool:
-    """'B1: DS LAB / B2: OOP LAB' names two batches; the student keeps theirs."""
-    return bool(subject) and len(_BATCH.findall(subject)) >= 1 and "/" in subject
+    """'B1: DS LAB / B2: OOP LAB' or 'CN(G2) ... /DAA(G1)' names two batches,
+    and '1. DSE-FINANCE 2. DSE-MARKETING' offers a choice: the student keeps
+    theirs."""
+    if not subject:
+        return False
+    if _BATCH.search(subject) and "/" in subject:
+        return True
+    if len({m.group(1) for m in _GROUP.finditer(subject)}) >= 2:
+        return True
+    return bool(_CHOICE.search(" " + subject))
 
 
 def looks_like_lab(subject: str | None) -> bool:

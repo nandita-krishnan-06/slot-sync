@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 DAY_WORDS = {
     "mon": 1, "monday": 1, "tue": 2, "tues": 2, "tuesday": 2, "wed": 3, "wednesday": 3,
-    "thu": 4, "thur": 4, "thurs": 4, "thursday": 4, "fri": 5, "friday": 5,
+    "thu": 4, "thur": 4, "thurs": 4, "thus": 4, "thursday": 4, "fri": 5, "friday": 5,
     "sat": 6, "saturday": 6, "sun": 7, "sunday": 7,
 }  # fmt: skip
 
@@ -30,10 +30,38 @@ EARLIEST = 7 * 60
 LATEST = 21 * 60
 
 
+_FULL_DAYS = [
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+]  # fmt: skip
+
+
+def near_miss(a: str, b: str) -> bool:
+    """One letter missing, extra or different: OCR's "Thurday", "Wednsday"."""
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b, strict=True)) <= 1
+    short, long_ = sorted((a, b), key=len)
+    return any(long_[:i] + long_[i + 1 :] == short for i in range(len(long_)))
+
+
+def day_word(word: str) -> int | None:
+    """ISO weekday for a day name or abbreviation, tolerating one misread
+    letter in a full name (abbreviations are too short to guess safely)."""
+    word = word.lower()
+    if word in DAY_WORDS:
+        return DAY_WORDS[word]
+    if len(word) >= 6:
+        for i, name in enumerate(_FULL_DAYS):
+            if near_miss(word, name):
+                return i + 1
+    return None
+
+
 def day_alone(text: str) -> int | None:
     """ISO weekday if `text` is only a day name."""
     m = _DAY_ALONE.match(text)
-    return DAY_WORDS.get(m.group(1).lower()) if m else None
+    return day_word(m.group(1)) if m else None
 
 
 def day_prefix(text: str) -> tuple[int, str] | None:
