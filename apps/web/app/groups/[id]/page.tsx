@@ -309,7 +309,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
               <option value="availability">{LEVEL_LABEL.availability}</option>
             </select>
             <button type="submit" className={PRIMARY}>
-              Save
+              Save group setting
             </button>
           </form>
         )}
@@ -436,7 +436,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 className={`min-w-0 flex-1 rounded border border-slate-500 px-3 py-1.5 ${FOCUS}`}
               />
               <button type="submit" className={PRIMARY}>
-                Save
+                Save name
               </button>
               <Link href={`/groups/${group.id}`} className={SECONDARY}>
                 Cancel

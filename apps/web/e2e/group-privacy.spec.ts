@@ -34,7 +34,7 @@ test("group visibility applies to members and ends when they leave", async ({
     .selectOption("availability");
   await asha.page
     .getByRole("region", { name: "What this group sees of you" })
-    .getByRole("button", { name: "Save" })
+    .getByRole("button", { name: "Save group setting" })
     .click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
     "Saved what Physics lab sees of your timetable.",
