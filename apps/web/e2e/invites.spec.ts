@@ -16,7 +16,9 @@ async function createGroup(page: Page, name: string): Promise<string> {
 }
 
 async function linkValue(page: Page, index = 1): Promise<string> {
-  return page.getByLabel(`Invitation link ${index}`).inputValue();
+  return page
+    .getByLabel(`Invitation link ${index}`, { exact: true })
+    .inputValue();
 }
 
 // Task 025b, AC-02: a brand-new person opens an invitation signed out, signs
