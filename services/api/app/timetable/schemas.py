@@ -158,3 +158,54 @@ class MyTimetable(BaseModel):
 
     semester: SemesterOut | None
     classes: list[ClassOut]
+
+
+# --- Another person's timetable (Task 026e) -------------------------------
+# Two separate models rather than one with optional fields: an
+# availability-only viewer's response has no subject, classroom or semester
+# number keys at all, so a bug cannot fill them in (PRIV-02, decision D14).
+
+
+class SharedClassFull(BaseModel):
+    weekday: int
+    start: str
+    end: str
+    subject: str
+    classroom: str | None
+
+
+class SharedClassAvailability(BaseModel):
+    weekday: int
+    start: str
+    end: str
+
+
+class SharedSemesterFull(BaseModel):
+    number: str
+    timezone: str
+    ready: bool
+
+
+class SharedSemesterAvailability(BaseModel):
+    # The number is left out: it reveals year of study, which decision 062
+    # keeps among the profile details only friends see.
+    timezone: str
+    ready: bool
+
+
+class PersonTimetableFull(BaseModel):
+    visibility: Literal["full"] = "full"
+    semester: SharedSemesterFull | None
+    classes: list[SharedClassFull]
+
+
+class PersonTimetableAvailability(BaseModel):
+    visibility: Literal["availability"] = "availability"
+    semester: SharedSemesterAvailability | None
+    classes: list[SharedClassAvailability]
+
+
+PersonTimetable = Annotated[
+    PersonTimetableFull | PersonTimetableAvailability,
+    Field(discriminator="visibility"),
+]

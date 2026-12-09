@@ -701,6 +701,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/people/{username}/timetable": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Person Timetable
+     * @description Another person's active timetable at the level their privacy allows.
+     *
+     *     `visibility` says which shape came back. Availability-only responses
+     *     carry weekdays and times only: no subject, classroom or semester number.
+     *     These are regular weekly classes, not a free-time check.
+     */
+    get: operations["read_person_timetable_api_v1_people__username__timetable_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/timezones": {
     parameters: {
       query?: never;
@@ -1164,6 +1188,28 @@ export interface components {
       /** Username */
       username: string;
     };
+    /** PersonTimetableAvailability */
+    PersonTimetableAvailability: {
+      /** Classes */
+      classes: components["schemas"]["SharedClassAvailability"][];
+      semester: components["schemas"]["SharedSemesterAvailability"] | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      visibility: "availability";
+    };
+    /** PersonTimetableFull */
+    PersonTimetableFull: {
+      /** Classes */
+      classes: components["schemas"]["SharedClassFull"][];
+      semester: components["schemas"]["SharedSemesterFull"] | null;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      visibility: "full";
+    };
     /**
      * PersonalInviteAccepted
      * @description The caller's relationship with the link's owner after accepting.
@@ -1359,6 +1405,44 @@ export interface components {
     SemesterUpdate: {
       /** Base Version */
       base_version: number;
+      /** Timezone */
+      timezone: string;
+    };
+    /** SharedClassAvailability */
+    SharedClassAvailability: {
+      /** End */
+      end: string;
+      /** Start */
+      start: string;
+      /** Weekday */
+      weekday: number;
+    };
+    /** SharedClassFull */
+    SharedClassFull: {
+      /** Classroom */
+      classroom: string | null;
+      /** End */
+      end: string;
+      /** Start */
+      start: string;
+      /** Subject */
+      subject: string;
+      /** Weekday */
+      weekday: number;
+    };
+    /** SharedSemesterAvailability */
+    SharedSemesterAvailability: {
+      /** Ready */
+      ready: boolean;
+      /** Timezone */
+      timezone: string;
+    };
+    /** SharedSemesterFull */
+    SharedSemesterFull: {
+      /** Number */
+      number: string;
+      /** Ready */
+      ready: boolean;
       /** Timezone */
       timezone: string;
     };
@@ -3604,6 +3688,60 @@ export interface operations {
         content?: never;
       };
       /** @description person_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_person_timetable_api_v1_people__username__timetable_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        username: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            | components["schemas"]["PersonTimetableFull"]
+            | components["schemas"]["PersonTimetableAvailability"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required or no_relationship */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description person_not_found (also when blocked either way) */
       404: {
         headers: {
           [name: string]: unknown;

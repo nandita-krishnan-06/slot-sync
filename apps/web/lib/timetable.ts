@@ -381,3 +381,62 @@ export function confirmTimetable(
     fetchImpl,
   );
 }
+
+// --- Another person's timetable (Task 026e) ------------------------------
+
+export type PersonTimetable =
+  | ApiSchemas["PersonTimetableFull"]
+  | ApiSchemas["PersonTimetableAvailability"];
+
+export function parsePersonTimetable(value: unknown): PersonTimetable | null {
+  if (!isRecord(value) || !Array.isArray(value.classes)) return null;
+  const { visibility, semester } = value;
+  if (visibility !== "full" && visibility !== "availability") return null;
+  if (semester !== null) {
+    if (!isRecord(semester)) return null;
+    if (typeof semester.timezone !== "string") return null;
+    if (typeof semester.ready !== "boolean") return null;
+    if (visibility === "full" && typeof semester.number !== "string")
+      return null;
+  }
+  for (const item of value.classes) {
+    if (!isRecord(item)) return null;
+    const { weekday, start, end } = item;
+    if (typeof weekday !== "number" || weekday < 1 || weekday > 7) return null;
+    if (typeof start !== "string" || toMinutes(start) === null) return null;
+    if (typeof end !== "string" || toMinutes(end) === null) return null;
+    if (visibility === "full" && typeof item.subject !== "string") return null;
+  }
+  return value as PersonTimetable;
+}
+
+/**
+ * Classes in the shape the grid and agenda draw. Availability-only classes
+ * have no subject, so they read as "Busy" and nothing more.
+ */
+export function displayClasses(timetable: PersonTimetable): TimetableClass[] {
+  return timetable.classes.map((c, i) => ({
+    id: String(i),
+    weekday: c.weekday,
+    start: c.start,
+    end: c.end,
+    subject: "subject" in c ? c.subject : "Busy",
+    classroom: "classroom" in c ? c.classroom : null,
+  }));
+}
+
+export function getPersonTimetable(
+  api: string,
+  token: string,
+  username: string,
+  fetchImpl?: typeof fetch,
+) {
+  return call(
+    api,
+    token,
+    `/api/v1/people/${encodeURIComponent(username)}/timetable`,
+    parsePersonTimetable,
+    {},
+    fetchImpl,
+  );
+}

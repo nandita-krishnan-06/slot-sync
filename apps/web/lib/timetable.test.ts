@@ -4,6 +4,8 @@ import {
   findOverlaps,
   normalizeSemesterId,
   parseMyTimetable,
+  parsePersonTimetable,
+  displayClasses,
   readinessOf,
   rowProblems,
   toClassInputs,
@@ -215,5 +217,62 @@ describe("normalizeSemesterId", () => {
     expect(normalizeSemesterId(` ${ID.toUpperCase()} `)).toBe(ID);
     expect(normalizeSemesterId("../me")).toBeNull();
     expect(normalizeSemesterId(1)).toBeNull();
+  });
+});
+
+describe("parsePersonTimetable and displayClasses", () => {
+  it("draws availability-only classes as Busy with nothing else", () => {
+    const body = {
+      visibility: "availability",
+      semester: { timezone: "Asia/Kolkata", ready: true },
+      classes: [{ weekday: 2, start: "09:00", end: "10:00" }],
+    };
+    const parsed = parsePersonTimetable(body);
+    expect(parsed).not.toBeNull();
+    expect(displayClasses(parsed!)).toEqual([
+      {
+        id: "0",
+        weekday: 2,
+        start: "09:00",
+        end: "10:00",
+        subject: "Busy",
+        classroom: null,
+      },
+    ]);
+  });
+  it("keeps subjects and classrooms at full visibility", () => {
+    const parsed = parsePersonTimetable({
+      visibility: "full",
+      semester: { number: "2-1", timezone: "UTC", ready: false },
+      classes: [
+        {
+          weekday: 1,
+          start: "09:00",
+          end: "10:00",
+          subject: "P",
+          classroom: "R",
+        },
+      ],
+    });
+    expect(displayClasses(parsed!)[0]).toMatchObject({
+      subject: "P",
+      classroom: "R",
+    });
+  });
+  it("rejects malformed responses", () => {
+    expect(
+      parsePersonTimetable({
+        visibility: "secret",
+        semester: null,
+        classes: [],
+      }),
+    ).toBeNull();
+    expect(
+      parsePersonTimetable({
+        visibility: "full",
+        semester: null,
+        classes: [{ weekday: 1, start: "09:00", end: "10:00" }],
+      }),
+    ).toBeNull();
   });
 });
