@@ -8,6 +8,8 @@ from app.relationships.router import no_store
 from app.timetable import service
 from app.timetable.rules import timezone_names
 from app.timetable.schemas import (
+    ClassesUpdate,
+    ConfirmBody,
     MyTimetable,
     SemesterCreate,
     SemesterOut,
@@ -113,6 +115,49 @@ def end_semester(
 def delete_semester(semester_id: uuid.UUID, me: RequireProfile, db: DbSession):
     """Delete a semester and all its classes."""
     service.delete_semester(db, me.user_id, semester_id)
+
+
+@router.put(
+    "/me/semesters/{semester_id}/classes",
+    response_model=SemesterTimetable,
+    responses=COMMON
+    | NOT_FOUND
+    | {
+        409: {"description": "semester_ended or stale_version"},
+        422: {
+            "description": "classes_overlap (with overlapping position pairs), "
+            "unknown_class, duplicate_class_id or invalid body"
+        },
+    },
+)
+def save_classes(
+    semester_id: uuid.UUID, body: ClassesUpdate, me: RequireProfile, db: DbSession
+) -> SemesterTimetable:
+    """Replace the week's classes atomically, optionally confirming them.
+
+    Subject and classroom edits keep readiness; any change to weekdays or
+    times invalidates it unless `confirm` is set.
+    """
+    semester = service.replace_classes(db, me.user_id, semester_id, body)
+    return service.timetable_of(db, semester)
+
+
+@router.post(
+    "/me/semesters/{semester_id}/confirm",
+    response_model=SemesterTimetable,
+    responses=COMMON
+    | NOT_FOUND
+    | {
+        409: {"description": "semester_ended or stale_revision"},
+        422: {"description": "invalid body"},
+    },
+)
+def confirm_timetable(
+    semester_id: uuid.UUID, body: ConfirmBody, me: RequireProfile, db: DbSession
+) -> SemesterTimetable:
+    """Confirm the timetable as complete, including a genuinely empty one."""
+    semester = service.confirm(db, me.user_id, semester_id, body.revision)
+    return service.timetable_of(db, semester)
 
 
 @router.get("/timezones", response_model=list[str], responses=COMMON)

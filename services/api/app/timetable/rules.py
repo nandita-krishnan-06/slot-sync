@@ -71,3 +71,40 @@ def local_weekday(timezone: str, now: datetime) -> int:
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     return now.astimezone(ZoneInfo(timezone)).isoweekday()
+
+
+Slot = tuple[int, int, int]  # (weekday, start_minute, end_minute)
+
+
+def overlaps(a: Slot, b: Slot) -> bool:
+    """Half-open intervals on the same weekday intersect.
+
+    [10:00, 11:00) and [11:00, 12:00) do not overlap: the first ends exactly
+    where the second begins (AC-12).
+    """
+    return a[0] == b[0] and a[1] < b[2] and b[1] < a[2]
+
+
+def overlapping_pairs(slots: list[Slot]) -> list[tuple[int, int]]:
+    """Every pair (i, j), i < j, of positions in `slots` that overlap.
+
+    Checks all pairs. A week holds at most 100 classes, so this is at most
+    4,950 comparisons, and listing every conflict lets the editor flag each
+    one rather than only the first.
+    """
+    return [
+        (i, j)
+        for i in range(len(slots))
+        for j in range(i + 1, len(slots))
+        if overlaps(slots[i], slots[j])
+    ]
+
+
+def availability_changed(old: list[Slot], new: list[Slot]) -> bool:
+    """True when the week's busy times differ, whatever the labels say.
+
+    Compares the multisets of (weekday, start, end). Subject and classroom
+    edits, and two classes trading places, leave the busy times as they
+    were, so readiness is kept (Task 026 decision D9, AC-30).
+    """
+    return sorted(old) != sorted(new)

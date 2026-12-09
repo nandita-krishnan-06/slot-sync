@@ -10,10 +10,20 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 
+from app.profiles.schemas import _blank_to_none, _clean_text, _length
 from app.timetable.models import DEFAULT_TIMEZONE
-from app.timetable.rules import is_timezone
+from app.timetable.rules import Slot, is_timezone, parse_hhmm
+
+MAX_CLASSES = 100
 
 SemesterStatus = Literal["active", "ended"]
 
@@ -47,6 +57,65 @@ class SemesterUpdate(BaseModel):
 
     timezone: TimeZoneName
     base_version: int = Field(ge=0)
+
+
+def _hhmm(value: str) -> str:
+    parse_hhmm(value)  # raises ValueError with a readable message
+    return value
+
+
+ClockTime = Annotated[str, AfterValidator(_hhmm)]
+Subject = Annotated[str, BeforeValidator(_clean_text), AfterValidator(_length(1, 80))]
+Classroom = Annotated[
+    str | None, BeforeValidator(_blank_to_none), AfterValidator(_length(1, 60))
+]
+
+
+class ClassIn(BaseModel):
+    """One weekly class in a save. Send `id` to keep an existing class (so
+    later cancellations still refer to it); leave it out for a new class."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: uuid.UUID | None = None
+    weekday: int = Field(ge=1, le=7)  # ISO: 1 = Monday
+    start: ClockTime
+    end: ClockTime
+    subject: Subject
+    classroom: Classroom = None
+
+    @model_validator(mode="after")
+    def _starts_before_it_ends(self) -> "ClassIn":
+        if parse_hhmm(self.start) >= parse_hhmm(self.end):
+            raise ValueError("a class must end after it starts, on the same day")
+        return self
+
+    @property
+    def slot(self) -> Slot:
+        return (self.weekday, parse_hhmm(self.start), parse_hhmm(self.end))
+
+
+class ClassesUpdate(BaseModel):
+    """Body of PUT /api/v1/me/semesters/{id}/classes: the whole week.
+
+    Saved atomically. With `confirm`, the saved week is also confirmed as
+    complete in the same transaction (decision 040).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    base_version: int = Field(ge=0)
+    confirm: bool = False
+    classes: list[ClassIn] = Field(max_length=MAX_CLASSES)
+
+
+class ConfirmBody(BaseModel):
+    """Body of POST /api/v1/me/semesters/{id}/confirm: the revision the owner
+    saw and declares complete. Refused if the timetable changed since."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    revision: int = Field(ge=0)
 
 
 class SemesterOut(BaseModel):
