@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   createProfile,
@@ -9,6 +10,7 @@ import {
   type University,
 } from "@/lib/api";
 import { publicEnv } from "@/lib/env";
+import { RESUME_COOKIE, resumePath } from "@/lib/resume";
 import { getViewer } from "@/lib/session";
 
 export type UniversitySearch =
@@ -46,6 +48,18 @@ const KEYS = [
   "graduation_year",
 ] as const;
 
+/**
+ * Where a newly set-up person goes next: back to the invitation that brought
+ * them here, if one is remembered (lib/resume.ts), otherwise Home.
+ */
+async function afterOnboarding(): Promise<string> {
+  const store = await cookies();
+  const resume = resumePath(store.get(RESUME_COOKIE)?.value);
+  if (resume) return resume;
+  store.delete(RESUME_COOKIE);
+  return "/home";
+}
+
 /** Sends the finished wizard to the API in one request, then opens Home. */
 export async function finishOnboarding(input: unknown): Promise<FinishResult> {
   const viewer = await getViewer();
@@ -68,7 +82,8 @@ export async function finishOnboarding(input: unknown): Promise<FinishResult> {
     viewer.accessToken,
     body,
   );
-  if (result.ok || result.reason === "exists") redirect("/home");
+  if (result.ok || result.reason === "exists")
+    redirect(await afterOnboarding());
   if (result.reason === "unauthorized") redirect("/sign-in?next=/onboarding");
   if (result.reason === "invalid") {
     return { ok: false, fieldErrors: result.fieldErrors };

@@ -229,6 +229,50 @@ export interface paths {
     patch: operations["rename_group_api_v1_groups__group_id__patch"];
     trace?: never;
   };
+  "/api/v1/groups/{group_id}/invites": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Group Invites
+     * @description The group's active links, newest first. Any member may share them.
+     */
+    get: operations["list_group_invites_api_v1_groups__group_id__invites_get"];
+    put?: never;
+    /**
+     * Create Group Invite
+     * @description Create a link with an expiry and an optional use limit. Owner only.
+     */
+    post: operations["create_group_invite_api_v1_groups__group_id__invites_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/groups/{group_id}/invites/{invite_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revoke Group Invite
+     * @description Revoke a link so it admits nobody else. Owner only; repeating is harmless.
+     */
+    delete: operations["revoke_group_invite_api_v1_groups__group_id__invites__invite_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/groups/{group_id}/leave": {
     parameters: {
       query?: never;
@@ -260,6 +304,46 @@ export interface paths {
     get: operations["health_api_v1_health_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invites/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept Invite
+     * @description Join the group behind a link. Safe to retry: never joins twice.
+     */
+    post: operations["accept_invite_api_v1_invites_accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invites/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview Invite
+     * @description What a link leads to: group name, who shared it, expiry. No roster.
+     */
+    post: operations["preview_invite_api_v1_invites_preview_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -565,6 +649,83 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** InviteAccepted */
+    InviteAccepted: {
+      /** Already Member */
+      already_member: boolean;
+      /**
+       * Group Id
+       * Format: uuid
+       */
+      group_id: string;
+    };
+    /**
+     * InviteCreate
+     * @description Body of POST /api/v1/groups/{group_id}/invites. Owner only (D2).
+     */
+    InviteCreate: {
+      /**
+       * Expires In
+       * @default 7d
+       * @enum {string}
+       */
+      expires_in: "1h" | "1d" | "7d" | "30d";
+      /** Max Uses */
+      max_uses?: (1 | 10 | 50) | null;
+    };
+    /**
+     * InviteOut
+     * @description An active group link, shown to every member so they can share it.
+     */
+    InviteOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Expires At */
+      expires_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Max Uses */
+      max_uses: number | null;
+      /** Token */
+      token: string;
+      /** Uses */
+      uses: number;
+    };
+    /**
+     * InvitePreview
+     * @description What a signed-in person sees before accepting (decision D6).
+     *
+     *     Never the roster, the member count or anyone's schedule (INV-01, AC-04).
+     *     `invited_by` is null when that person has blocked the viewer.
+     */
+    InvitePreview: {
+      /** Already Member */
+      already_member: boolean;
+      /** Expires At */
+      expires_at: string | null;
+      /** Group Name */
+      group_name: string;
+      invited_by: components["schemas"]["PersonSummary"] | null;
+      /**
+       * Kind
+       * @constant
+       */
+      kind: "group";
+    };
+    /**
+     * InviteToken
+     * @description Body of POST /api/v1/invites/preview and /accept.
+     */
+    InviteToken: {
+      /** Token */
+      token: string;
     };
     /** MeResponse */
     MeResponse: {
@@ -1472,6 +1633,170 @@ export interface operations {
       };
     };
   };
+  list_group_invites_api_v1_groups__group_id__invites_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteOut"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found (also when not a member) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_group_invite_api_v1_groups__group_id__invites_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required or owner_only */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found (also when not a member) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invite_limit_reached */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description bad preset */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  revoke_group_invite_api_v1_groups__group_id__invites__invite_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+        invite_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required or owner_only */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found or invite_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   leave_group_api_v1_groups__group_id__leave_post: {
     parameters: {
       query?: never;
@@ -1548,6 +1873,117 @@ export interface operations {
             [key: string]: string;
           };
         };
+      };
+    };
+  };
+  accept_invite_api_v1_invites_accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteToken"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InviteAccepted"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invite_not_valid: unknown, revoked, expired or used up */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_full */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  preview_invite_api_v1_invites_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteToken"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvitePreview"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invite_not_valid: unknown, revoked, expired or used up */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

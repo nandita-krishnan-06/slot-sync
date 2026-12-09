@@ -41,28 +41,37 @@ export async function confirmationLink(
   throw new Error(`No confirmation email for ${email}`);
 }
 
-/**
- * Signs up a new account in its own browser context, confirms it through
- * Mailpit and finishes onboarding. Returns the signed-in page and username.
- */
-export async function onboardedPerson(
-  browser: Browser,
-  request: APIRequestContext,
-  displayName: string,
-): Promise<{ page: Page; username: string }> {
-  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const email = `e2e-${suffix}@example.test`;
-  const username = `e2e_${suffix}`;
-  const page = await (await browser.newContext()).newPage();
+function uniqueSuffix(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
 
-  await page.goto("/sign-up");
+/**
+ * Fills in /sign-up with a fresh address and opens the confirmation link
+ * from Mailpit. Where the page lands afterwards is up to the caller.
+ */
+export async function signUpAndConfirm(
+  page: Page,
+  request: APIRequestContext,
+): Promise<string> {
+  const suffix = uniqueSuffix();
+  const email = `e2e-${suffix}@example.test`;
+  await expect(page).toHaveURL(/\/sign-up$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("status")).toContainText("Check your email");
   await page.goto(await confirmationLink(request, email));
-  await expect(page).toHaveURL(/\/onboarding$/);
+  return suffix;
+}
 
+/** Completes the four onboarding steps with a username built from `suffix`. */
+export async function completeOnboarding(
+  page: Page,
+  displayName: string,
+  suffix: string,
+): Promise<string> {
+  const username = `e2e_${suffix}`;
+  await expect(page).toHaveURL(/\/onboarding$/);
   await page.getByLabel("Your name").fill(displayName);
   await page.getByLabel("Username").fill(username);
   await page.getByRole("button", { name: "Next" }).click();
@@ -73,6 +82,22 @@ export async function onboardedPerson(
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Finish" }).click();
+  return username;
+}
+
+/**
+ * Signs up a new account in its own browser context, confirms it through
+ * Mailpit and finishes onboarding. Returns the signed-in page and username.
+ */
+export async function onboardedPerson(
+  browser: Browser,
+  request: APIRequestContext,
+  displayName: string,
+): Promise<{ page: Page; username: string }> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/sign-up");
+  const suffix = await signUpAndConfirm(page, request);
+  const username = await completeOnboarding(page, displayName, suffix);
   await expect(page).toHaveURL(/\/home$/);
   return { page, username };
 }

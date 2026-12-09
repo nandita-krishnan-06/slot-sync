@@ -8,6 +8,7 @@ from app.auth.jwt import JwksKeyResolver, TokenVerifier
 from app.core.config import CorsSettings, get_settings
 from app.db.session import make_engine, make_session_factory
 from app.groups.router import router as groups_router
+from app.invites.router import router as invites_router
 from app.privacy.router import router as privacy_router
 from app.profiles.router import router as profiles_router
 from app.relationships.router import router as relationships_router
@@ -49,6 +50,7 @@ app.include_router(universities_router)
 app.include_router(relationships_router)
 app.include_router(privacy_router)
 app.include_router(groups_router)
+app.include_router(invites_router)
 
 
 @app.get("/api/v1/health")

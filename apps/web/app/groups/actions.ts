@@ -10,6 +10,12 @@ import {
   normalizeGroupId,
   renameGroup,
 } from "@/lib/groups";
+import {
+  createGroupInvite,
+  parseExpiresIn,
+  parseMaxUses,
+  revokeGroupInvite,
+} from "@/lib/invites";
 import type { Result } from "@/lib/people";
 import { getViewer } from "@/lib/session";
 import { isGroupNoticeCode, type GroupNoticeCode } from "./notices";
@@ -27,14 +33,17 @@ async function token(back: string): Promise<string | null> {
   return viewer.state === "ready" ? viewer.accessToken : null;
 }
 
-function noticeFor(result: Result<unknown>, back: string): GroupNoticeCode {
+function noticeFor(
+  result: Result<unknown>,
+  back: string,
+  invalid: GroupNoticeCode = "invalid_name",
+): GroupNoticeCode {
   if (result.ok) throw new Error("noticeFor expects a failure");
   if (result.reason === "unauthorized")
     redirect(`/sign-in?next=${encodeURIComponent(back)}`);
   if (result.reason === "rejected" && result.code === "profile_required")
     redirect("/onboarding");
-  if (result.reason === "rejected" && result.status === 422)
-    return "invalid_name";
+  if (result.reason === "rejected" && result.status === 422) return invalid;
   if (result.reason === "rejected" && isGroupNoticeCode(result.code))
     return result.code;
   return "unavailable";
@@ -97,4 +106,44 @@ export async function leaveGroupAction(formData: FormData) {
   const result = await leaveGroup(publicEnv().apiBaseUrl, accessToken, id);
   if (!result.ok) redirect(to(back, noticeFor(result, back)));
   redirect(to("/groups", "left"));
+}
+
+export async function createInviteAction(formData: FormData) {
+  const id = normalizeGroupId(formData.get("group"));
+  if (!id) redirect(to("/groups", "group_not_found"));
+  const back = `/groups/${id}`;
+  const expiresIn = parseExpiresIn(formData.get("expires_in"));
+  const maxUses = parseMaxUses(formData.get("max_uses"));
+  if (!expiresIn || maxUses === undefined) redirect(to(back, "invalid_preset"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
+  const result = await createGroupInvite(
+    publicEnv().apiBaseUrl,
+    accessToken,
+    id,
+    { expires_in: expiresIn, max_uses: maxUses },
+  );
+  redirect(
+    to(
+      back,
+      result.ok ? "link_created" : noticeFor(result, back, "invalid_preset"),
+    ),
+  );
+}
+
+export async function revokeInviteAction(formData: FormData) {
+  const id = normalizeGroupId(formData.get("group"));
+  const invite = normalizeGroupId(formData.get("invite"));
+  if (!id) redirect(to("/groups", "group_not_found"));
+  const back = `/groups/${id}`;
+  if (!invite) redirect(to(back, "invite_not_found"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
+  const result = await revokeGroupInvite(
+    publicEnv().apiBaseUrl,
+    accessToken,
+    id,
+    invite,
+  );
+  redirect(to(back, result.ok ? "link_revoked" : noticeFor(result, back)));
 }

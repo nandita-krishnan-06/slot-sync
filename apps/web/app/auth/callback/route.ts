@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNextPath } from "@/lib/safe-redirect";
+import { RESUME_COOKIE, resumePath } from "@/lib/resume";
+import { DEFAULT_AFTER_SIGN_IN, safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -8,7 +9,11 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
-  const next = safeNextPath(request.nextUrl.searchParams.get("next"));
+  let next = safeNextPath(request.nextUrl.searchParams.get("next"));
+  // Email confirmation and Google sign-in cannot carry `next` through
+  // Supabase, so a remembered invitation takes its place (lib/resume.ts).
+  const resume = resumePath(request.cookies.get(RESUME_COOKIE)?.value);
+  if (next === DEFAULT_AFTER_SIGN_IN && resume) next = resume;
 
   if (code) {
     const supabase = await createClient();

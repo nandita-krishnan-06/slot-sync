@@ -7,7 +7,40 @@ export const GROUP_NOTICES = {
   created: {
     tone: "success",
     text: (name: string) =>
-      `You created ${name}. Inviting people by link arrives in the next update.`,
+      `You created ${name}. Share the invitation link below to add people.`,
+  },
+  joined: {
+    tone: "success",
+    text: (name: string) => `You joined ${name}.`,
+  },
+  already_member: {
+    tone: "info",
+    text: (name: string) => `You're already a member of ${name}.`,
+  },
+  link_created: {
+    tone: "success",
+    text: () => "New invitation link created. Copy it below to share it.",
+  },
+  link_revoked: {
+    tone: "success",
+    text: () => "Link withdrawn. Nobody else can join with it.",
+  },
+  invite_limit_reached: {
+    tone: "error",
+    text: () =>
+      "This group already has 20 active links. Withdraw one before creating another.",
+  },
+  invite_not_found: {
+    tone: "info",
+    text: () => "That link isn't part of this group.",
+  },
+  invite_not_valid: {
+    tone: "error",
+    text: () => "That invitation can't be used.",
+  },
+  invalid_preset: {
+    tone: "error",
+    text: () => "Choose one of the offered expiry and limit options.",
   },
   renamed: {
     tone: "success",

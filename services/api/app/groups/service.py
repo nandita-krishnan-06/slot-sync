@@ -40,7 +40,7 @@ def _role(group: Group, user_id: uuid.UUID) -> Role:
     return "owner" if group.owner_id == user_id else "member"
 
 
-def _membership(
+def get_membership(
     db: Session, me: uuid.UUID, group_id: uuid.UUID, *, lock: bool = False
 ) -> Group:
     """The group if the caller is a member, else 404. Optionally locks it."""
@@ -57,8 +57,8 @@ def _membership(
     return group
 
 
-def _owned(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> Group:
-    group = _membership(db, me, group_id, lock=True)
+def get_owned(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> Group:
+    group = get_membership(db, me, group_id, lock=True)
     if group.owner_id != me:
         raise error(403, "owner_only")
     return group
@@ -82,6 +82,11 @@ def create_group(db: Session, me: uuid.UUID, name: str) -> GroupDetail:
     db.add(group)
     db.flush()  # assigns the id; the owner-is-member check waits for commit
     db.add(GroupMember(group_id=group.id, user_id=me))
+    # Creating a group also creates its first link (REL-02), with the
+    # default presets. Imported here: invites builds on this module.
+    from app.invites.service import add_group_invite
+
+    add_group_invite(db, group.id, me)
     db.commit()
     return get_group(db, me, group.id)
 
@@ -118,7 +123,7 @@ def get_group(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> GroupDetail:
     from a shared roster would reveal the block. Blocks deny schedule access
     instead, through the privacy policy.
     """
-    group = _membership(db, me, group_id)
+    group = get_membership(db, me, group_id)
     rows = db.execute(
         select(GroupMember.joined_at, Profile)
         .join(Profile, Profile.user_id == GroupMember.user_id)
@@ -148,7 +153,7 @@ def get_group(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> GroupDetail:
 def rename_group(
     db: Session, me: uuid.UUID, group_id: uuid.UUID, name: str
 ) -> GroupDetail:
-    group = _owned(db, me, group_id)
+    group = get_owned(db, me, group_id)
     db.execute(
         update(Group)
         .where(Group.id == group.id)
@@ -160,14 +165,14 @@ def rename_group(
 
 def delete_group(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> None:
     """Delete the group and every membership (REL-03). Owner only."""
-    group = _owned(db, me, group_id)
+    group = get_owned(db, me, group_id)
     db.execute(delete(Group).where(Group.id == group.id))
     db.commit()
 
 
 def leave_group(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> None:
     """Leave a group. The owner must transfer ownership or delete it first."""
-    group = _membership(db, me, group_id, lock=True)
+    group = get_membership(db, me, group_id, lock=True)
     if group.owner_id == me:
         raise error(409, "owner_must_transfer")
     db.execute(
