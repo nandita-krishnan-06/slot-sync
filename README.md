@@ -141,6 +141,22 @@ None of these takes a user id. The caller is always the verified token's subject
 
 After changing an endpoint, regenerate the shared contract: run `uv run --locked python scripts/export_openapi.py` in `services/api`, then `npm run gen:api` in `apps/web`, and commit both generated files.
 
+## People, blocking and privacy
+
+Milestone 7 adds friendships, blocking and privacy settings. Every route needs a finished profile (`403 profile_required` otherwise), names people by their permanent username, and sends `Cache-Control: no-store`.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/people/{username}` | Exact, case-insensitive lookup. Returns name, username and your relationship (`self`, `none`, `outgoing_request`, `incoming_request`, `friends`, `blocked`). `details` (university and optional fields) only for friends and yourself. Unknown usernames and people who blocked you get the same `404 person_not_found`. |
+| `GET`, `POST /api/v1/friend-requests` | Your pending requests, or send one. `409` for `already_friends`, `request_exists`, `incoming_request_exists` (accept theirs instead), `pending_limit_reached` (50) or `you_blocked`. |
+| `POST /api/v1/friend-requests/{username}/accept` and `/decline`, `DELETE /api/v1/friend-requests/{username}` | Accept or decline their request, or cancel yours. |
+| `GET /api/v1/friends`, `DELETE /api/v1/friends/{username}` | Your friends, or end a friendship without the other person's approval. |
+| `GET /api/v1/blocks`, `PUT` and `DELETE /api/v1/blocks/{username}` | Your blocked list, block (ends any friendship or request), unblock (restores nothing). |
+| `GET`, `PATCH /api/v1/me/privacy` | Your default visibility (`full` or `availability`) and, for each friend, what they see and why. |
+| `PUT`, `DELETE /api/v1/me/privacy/overrides/{username}` | Choose what one friend sees, or go back to your default. Only for current friends. |
+
+Visibility is decided in one pure function, [`app/privacy/policy.py`](services/api/app/privacy/policy.py): yourself, then blocks, then a relationship, then a per-person override, then the most restrictive shared group (from milestone 8), then your default. Each pair of people is stored once in `app.friendships`, in a fixed order, so the primary key settles duplicate and crossed requests. A per-pair advisory lock keeps a request from surviving a simultaneous block.
+
 ## Web sign-in and sessions
 
 The web app signs students in with Supabase Auth and keeps the session in HTTP cookies through `@supabase/ssr`. Copy `apps/web/.env.example` to `.env.local` and paste the publishable key that `supabase status` prints. With local Supabase, the API and the web app running, open [http://localhost:3000/sign-up](http://localhost:3000/sign-up). Confirmation emails arrive in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).
@@ -153,6 +169,9 @@ The web app signs students in with Supabase Auth and keeps the session in HTTP c
 | `/sign-in` | Server action signs in. One generic error covers a wrong password, an unknown email and an unconfirmed email. `?next=` accepts only same-site paths. |
 | `/onboarding` | Protected. A four-step wizard: name and permanent username, university, optional details, then review. Finish creates the profile with one request. People who already have a profile are sent to `/home`. |
 | `/home` | Protected and needs a profile. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. Shows the profile and setup progress. |
+| `/people` | Protected and needs a profile. Find someone by exact username, answer requests, and see your friends and blocked list. |
+| `/people/{username}` | A person's page: their details if you are friends, friend-request actions, Remove friend and Block, each behind a confirmation step. |
+| `/settings/privacy` | Your default visibility and a setting for each friend, each with a plain explanation of what they see. |
 | `/profile` | Protected and needs a profile. Edit everything except the username, and set or change a password (Google accounts can add one). Supabase's secure password change is on, so an older session must enter a code sent by email first. |
 | `/forgot-password` | Emails a password reset link. The notice is the same whether or not the address has an account. The link works in the browser that asked for it. |
 | `/auth/recovery` | The reset link returns here with a one-time code, which signs the user in and opens `/reset-password`. |
