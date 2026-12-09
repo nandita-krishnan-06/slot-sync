@@ -319,6 +319,182 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "InviteAccepted": {
+        "properties": {
+          "already_member": {
+            "title": "Already Member",
+            "type": "boolean"
+          },
+          "group_id": {
+            "format": "uuid",
+            "title": "Group Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "already_member"
+        ],
+        "title": "InviteAccepted",
+        "type": "object"
+      },
+      "InviteCreate": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/groups/{group_id}/invites. Owner only (D2).",
+        "properties": {
+          "expires_in": {
+            "default": "7d",
+            "enum": [
+              "1h",
+              "1d",
+              "7d",
+              "30d"
+            ],
+            "title": "Expires In",
+            "type": "string"
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "enum": [
+                  1,
+                  10,
+                  50
+                ],
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          }
+        },
+        "title": "InviteCreate",
+        "type": "object"
+      },
+      "InviteOut": {
+        "description": "An active group link, shown to every member so they can share it.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_uses": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Uses"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "uses": {
+            "title": "Uses",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "token",
+          "expires_at",
+          "max_uses",
+          "uses",
+          "created_at"
+        ],
+        "title": "InviteOut",
+        "type": "object"
+      },
+      "InvitePreview": {
+        "description": "What a signed-in person sees before accepting (decision D6).\n\nNever the roster, the member count or anyone's schedule (INV-01, AC-04).\n`invited_by` is null when that person has blocked the viewer.",
+        "properties": {
+          "already_member": {
+            "title": "Already Member",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "invited_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "const": "group",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "group_name",
+          "invited_by",
+          "expires_at",
+          "already_member"
+        ],
+        "title": "InvitePreview",
+        "type": "object"
+      },
+      "InviteToken": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/invites/preview and /accept.",
+        "properties": {
+          "token": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "InviteToken",
+        "type": "object"
+      },
       "MeResponse": {
         "properties": {
           "created_at": {
@@ -1586,6 +1762,191 @@
         ]
       }
     },
+    "/api/v1/groups/{group_id}/invites": {
+      "get": {
+        "description": "The group's active links, newest first. Any member may share them.",
+        "operationId": "list_group_invites_api_v1_groups__group_id__invites_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InviteOut"
+                  },
+                  "title": "Response List Group Invites Api V1 Groups  Group Id  Invites Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "group_not_found (also when not a member)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Group Invites",
+        "tags": [
+          "invites"
+        ]
+      },
+      "post": {
+        "description": "Create a link with an expiry and an optional use limit. Owner only.",
+        "operationId": "create_group_invite_api_v1_groups__group_id__invites_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required or owner_only"
+          },
+          "404": {
+            "description": "group_not_found (also when not a member)"
+          },
+          "409": {
+            "description": "invite_limit_reached"
+          },
+          "422": {
+            "description": "bad preset"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Group Invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/api/v1/groups/{group_id}/invites/{invite_id}": {
+      "delete": {
+        "description": "Revoke a link so it admits nobody else. Owner only; repeating is harmless.",
+        "operationId": "revoke_group_invite_api_v1_groups__group_id__invites__invite_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Group Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required or owner_only"
+          },
+          "404": {
+            "description": "group_not_found or invite_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Group Invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
     "/api/v1/groups/{group_id}/leave": {
       "post": {
         "description": "Leave the group. The owner must transfer ownership or delete it first.",
@@ -1660,6 +2021,107 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/v1/invites/accept": {
+      "post": {
+        "description": "Join the group behind a link. Safe to retry: never joins twice.",
+        "operationId": "accept_invite_api_v1_invites_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InviteAccepted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "invite_not_valid: unknown, revoked, expired or used up"
+          },
+          "409": {
+            "description": "group_full"
+          },
+          "422": {
+            "description": "invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Invite",
+        "tags": [
+          "invites"
+        ]
+      }
+    },
+    "/api/v1/invites/preview": {
+      "post": {
+        "description": "What a link leads to: group name, who shared it, expiry. No roster.",
+        "operationId": "preview_invite_api_v1_invites_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteToken"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitePreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "invite_not_valid: unknown, revoked, expired or used up"
+          },
+          "422": {
+            "description": "invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Invite",
+        "tags": [
+          "invites"
+        ]
       }
     },
     "/api/v1/me": {

@@ -138,6 +138,9 @@ describe("group notices", () => {
       "owner_only",
       "owner_must_transfer",
       "group_limit_reached",
+      "invite_limit_reached",
+      "invite_not_found",
+      "invite_not_valid",
     ]) {
       expect(isGroupNoticeCode(code)).toBe(true);
     }

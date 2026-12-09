@@ -11,12 +11,22 @@ import {
   SECONDARY,
 } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
+import { CopyField } from "@/components/copy-field";
 import { getGroup, GROUP_NAME_MAX, normalizeGroupId } from "@/lib/groups";
+import {
+  EXPIRY_OPTIONS,
+  inviteUrl,
+  listGroupInvites,
+  USE_OPTIONS,
+  type GroupInvite,
+} from "@/lib/invites";
 import { requireProfile } from "@/lib/session";
 import {
+  createInviteAction,
   deleteGroupAction,
   leaveGroupAction,
   renameGroupAction,
+  revokeInviteAction,
 } from "../actions";
 import { GroupNotice } from "../ui";
 
@@ -65,6 +75,23 @@ function GroupButton({
   );
 }
 
+const DATE = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata",
+});
+
+function describe(invite: GroupInvite): string {
+  const expiry = invite.expires_at
+    ? `Expires ${DATE.format(new Date(invite.expires_at))}`
+    : "Never expires";
+  const used =
+    invite.max_uses === null
+      ? `${invite.uses} joined, no limit`
+      : `${invite.uses} of ${invite.max_uses} places used`;
+  return `${expiry} · ${used}`;
+}
+
 export default async function GroupPage({ params, searchParams }: Props) {
   const { id: raw } = await params;
   const id = normalizeGroupId(raw);
@@ -86,7 +113,11 @@ export default async function GroupPage({ params, searchParams }: Props) {
     );
   }
 
-  const result = await getGroup(publicEnv().apiBaseUrl, gate.accessToken, id);
+  const env = publicEnv();
+  const [result, invites] = await Promise.all([
+    getGroup(env.apiBaseUrl, gate.accessToken, id),
+    listGroupInvites(env.apiBaseUrl, gate.accessToken, id),
+  ]);
   if (!result.ok) {
     // A missing group and someone else's group look the same (REL-02).
     const missing = result.reason === "rejected" && result.status === 404;
@@ -153,6 +184,106 @@ export default async function GroupPage({ params, searchParams }: Props) {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section aria-labelledby="invite-heading" className={CARD}>
+        <h2 id="invite-heading" className="text-lg font-semibold">
+          Invite people
+        </h2>
+        <p className="text-slate-700">
+          Anyone with an active link can ask to join after signing in. Share it
+          only with people you want in the group.
+          {!isOwner && " Only the owner can create or withdraw links."}
+        </p>
+        {!invites.ok ? (
+          <p role="alert">
+            We couldn&apos;t load the invitation links.{" "}
+            <Link href={`/groups/${group.id}`} className={LINK}>
+              Try again
+            </Link>
+          </p>
+        ) : invites.value.length === 0 ? (
+          <p className="text-slate-700">
+            {isOwner
+              ? "There are no active links. Create one below."
+              : "There are no active links. Ask the owner for one."}
+          </p>
+        ) : (
+          <ul className="space-y-4" data-testid="invite-links">
+            {invites.value.map((invite, index) => (
+              <li key={invite.id} className="space-y-1">
+                <CopyField
+                  label={`Invitation link ${index + 1}`}
+                  value={inviteUrl(env.siteUrl, invite.token)}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm text-slate-700">{describe(invite)}</p>
+                  {isOwner && (
+                    <form action={revokeInviteAction}>
+                      <input type="hidden" name="group" value={group.id} />
+                      <input type="hidden" name="invite" value={invite.id} />
+                      <button
+                        type="submit"
+                        aria-label={`Withdraw invitation link ${index + 1}`}
+                        className={SECONDARY}
+                      >
+                        Withdraw
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {isOwner && (
+          <form
+            action={createInviteAction}
+            className="flex flex-wrap items-end gap-3"
+          >
+            <input type="hidden" name="group" value={group.id} />
+            <div className="space-y-1">
+              <label htmlFor="expires_in" className="block font-medium">
+                Expires after
+              </label>
+              <select
+                id="expires_in"
+                name="expires_in"
+                defaultValue="7d"
+                className={`rounded border border-slate-500 px-2 py-1.5 ${FOCUS}`}
+              >
+                {EXPIRY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="max_uses" className="block font-medium">
+                Who can join
+              </label>
+              <select
+                id="max_uses"
+                name="max_uses"
+                defaultValue="none"
+                className={`rounded border border-slate-500 px-2 py-1.5 ${FOCUS}`}
+              >
+                {USE_OPTIONS.map((option) => (
+                  <option
+                    key={option.label}
+                    value={option.value === null ? "none" : option.value}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button type="submit" className={PRIMARY}>
+              Create link
+            </button>
+          </form>
+        )}
       </section>
 
       {isOwner && (

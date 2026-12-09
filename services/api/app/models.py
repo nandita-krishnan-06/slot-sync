@@ -2,6 +2,7 @@
 
 from app.db.base import Base
 from app.groups.models import Group, GroupMember
+from app.invites.models import Invite
 from app.privacy.models import PrivacySettings, VisibilityOverride
 from app.profiles.models import Profile
 from app.relationships.models import Block, Friendship
@@ -14,6 +15,7 @@ __all__ = [
     "Friendship",
     "Group",
     "GroupMember",
+    "Invite",
     "PrivacySettings",
     "Profile",
     "University",
