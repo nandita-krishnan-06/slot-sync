@@ -8,8 +8,13 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const actions = vi.hoisted(() => ({ saveClassesAction: vi.fn() }));
+const actions = vi.hoisted(() => ({
+  saveClassesAction: vi.fn(),
+  extractTextAction: vi.fn(),
+}));
 vi.mock("./actions", () => actions);
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("next/link", () => ({
   default: ({
     children,
@@ -144,5 +149,187 @@ describe("TimetableEditor", () => {
     expect(
       screen.getByText(/save and\s+confirm an empty timetable/),
     ).toBeTruthy();
+  });
+
+  describe("import", () => {
+    const PROPOSAL = {
+      ok: true,
+      proposal: {
+        layout: "list",
+        words_read: 12,
+        classes: [
+          {
+            weekday: 2,
+            start: "09:00",
+            end: "09:50",
+            subject: "Chemistry",
+            classroom: "B-210",
+            flags: [],
+          },
+          {
+            weekday: 2,
+            start: "13:00",
+            end: "14:00",
+            subject: null,
+            classroom: null,
+            flags: ["time_inferred", "subject_missing", "classroom_missing"],
+          },
+        ],
+      },
+    };
+
+    const panel = () =>
+      within(
+        screen.getByRole("region", {
+          name: "Import from an image or pasted text",
+        }),
+      );
+
+    async function readPasted(text = "Tue 9:00-9:50 Chemistry") {
+      fireEvent.change(panel().getByLabelText("Or paste your timetable"), {
+        target: { value: text },
+      });
+      await act(async () => {
+        fireEvent.click(panel().getByRole("button", { name: "Read text" }));
+      });
+    }
+
+    it("adds proposed classes as unsaved rows that must be checked", async () => {
+      actions.extractTextAction.mockResolvedValue(PROPOSAL);
+      render(
+        <TimetableEditor
+          semesterId={SEMESTER}
+          baseVersion={2}
+          classes={SAVED}
+        />,
+      );
+      await readPasted();
+      expect(actions.extractTextAction).toHaveBeenCalledWith({
+        semester: SEMESTER,
+        text: "Tue 9:00-9:50 Chemistry",
+      });
+      expect(screen.getByTestId("import-status").textContent).toContain(
+        "Found 2 classes. 1 needs checking",
+      );
+      // Nothing changes until the person chooses.
+      expect(screen.getAllByTestId("editor-row")).toHaveLength(1);
+      fireEvent.click(panel().getByRole("button", { name: "Add to my week" }));
+      expect(screen.getAllByTestId("editor-row")).toHaveLength(3);
+      expect(screen.getByTestId("import-note").textContent).toContain(
+        "Nothing is saved yet",
+      );
+      expect(screen.getByTestId("editor-summary").textContent).toContain(
+        "1 imported class to check",
+      );
+      const check = screen.getByTestId("import-check");
+      expect(check.textContent).toContain("The time was guessed");
+      expect(check.textContent).not.toContain("No classroom was found");
+
+      // Saving is refused until each flagged class is checked.
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      expect(actions.saveClassesAction).not.toHaveBeenCalled();
+      expect(screen.getByRole("alert").textContent).toContain("Looks right");
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "Class 3 looks right" }),
+      );
+      expect(screen.queryByTestId("import-check")).toBeNull();
+      // The missing subject is still an ordinary problem to fix.
+      expect(screen.getByTestId("editor-summary").textContent).toContain(
+        "1 class needs attention",
+      );
+    });
+
+    it("replaces the week when asked", async () => {
+      actions.extractTextAction.mockResolvedValue(PROPOSAL);
+      render(
+        <TimetableEditor
+          semesterId={SEMESTER}
+          baseVersion={2}
+          classes={SAVED}
+        />,
+      );
+      await readPasted();
+      fireEvent.click(panel().getByRole("button", { name: "Replace my week" }));
+      const rows = screen.getAllByTestId("editor-row");
+      expect(rows).toHaveLength(2);
+      expect(
+        (screen.getByLabelText("Subject for class 1") as HTMLInputElement)
+          .value,
+      ).toBe("Chemistry");
+    });
+
+    it("says when nothing was recognised", async () => {
+      actions.extractTextAction.mockResolvedValue({
+        ok: true,
+        proposal: { layout: "not_recognised", words_read: 3, classes: [] },
+      });
+      render(
+        <TimetableEditor semesterId={SEMESTER} baseVersion={0} classes={[]} />,
+      );
+      await readPasted("hello");
+      expect(screen.getByTestId("import-status").textContent).toContain(
+        "couldn't recognise a timetable",
+      );
+      expect(panel().queryByRole("button", { name: /Use these/ })).toBeNull();
+    });
+
+    it("explains failures, including the rate limit", async () => {
+      actions.extractTextAction.mockResolvedValue({
+        ok: false,
+        code: "rate_limited",
+        retryAfter: 600,
+      });
+      render(
+        <TimetableEditor semesterId={SEMESTER} baseVersion={0} classes={[]} />,
+      );
+      await readPasted();
+      expect(screen.getByRole("alert").textContent).toBe(
+        "You've reached the import limit for now. Try again in 10 minutes.",
+      );
+    });
+
+    it("checks the image before sending it", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+      render(
+        <TimetableEditor semesterId={SEMESTER} baseVersion={0} classes={[]} />,
+      );
+      const input = panel().getByLabelText(/Photo or screenshot/);
+      const heic = new File(["x"], "IMG_0001.HEIC", { type: "image/heic" });
+      fireEvent.change(input, { target: { files: [heic] } });
+      await act(async () => {
+        fireEvent.click(panel().getByRole("button", { name: "Read image" }));
+      });
+      expect(screen.getByRole("alert").textContent).toContain("HEIC");
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    });
+
+    it("sends the image to the app's own route and shows the proposal", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(Response.json(PROPOSAL));
+      render(
+        <TimetableEditor semesterId={SEMESTER} baseVersion={0} classes={[]} />,
+      );
+      const png = new File([new Uint8Array([0x89, 0x50])], "week.png", {
+        type: "image/png",
+      });
+      fireEvent.change(panel().getByLabelText(/Photo or screenshot/), {
+        target: { files: [png] },
+      });
+      await act(async () => {
+        fireEvent.click(panel().getByRole("button", { name: "Read image" }));
+      });
+      expect(fetchSpy).toHaveBeenCalledWith(
+        `/timetable/semesters/${SEMESTER}/extract`,
+        expect.objectContaining({ method: "POST", body: png }),
+      );
+      fireEvent.click(
+        panel().getByRole("button", { name: "Use these classes" }),
+      );
+      expect(screen.getAllByTestId("editor-row")).toHaveLength(2);
+      fetchSpy.mockRestore();
+    });
   });
 });

@@ -1,0 +1,85 @@
+import path from "node:path";
+import { expect, test } from "@playwright/test";
+import { onboardedPerson } from "./helpers";
+
+// Task 027d: import a timetable from pasted text and from a screenshot,
+// review the flagged classes, then save. Uses a synthetic fixture image.
+
+const IMAGE = path.resolve(
+  __dirname,
+  "../../../services/api/tests/extraction/fixtures/images/tuning/f5_dark_app_list.png",
+);
+
+const PASTED = [
+  "Monday",
+  "9:00-9:50 Data Structures - LH-101",
+  "Tuesday",
+  "11:00-12:30 Probability (B-210)",
+  "1:00-2:00 Lab",
+].join("\n");
+
+test("a student imports classes from pasted text and a screenshot", async ({
+  browser,
+  request,
+}) => {
+  const { page } = await onboardedPerson(browser, request, "Kavya Menon");
+  await page.goto("/timetable");
+  await page.getByRole("button", { name: "Start semester" }).click();
+  await expect(page.getByTestId("notice")).toContainText("Semester started.");
+  await page.getByRole("link", { name: "Edit classes" }).click();
+
+  const panel = page.getByRole("region", {
+    name: "Import from an image or pasted text",
+  });
+
+  // Text that is not a timetable adds nothing.
+  await panel.getByLabel("Or paste your timetable").fill("See you at lunch!");
+  await panel.getByRole("button", { name: "Read text" }).click();
+  await expect(page.getByTestId("import-status")).toContainText(
+    "couldn't recognise a timetable",
+  );
+  await expect(page.getByTestId("editor-summary")).toHaveText("0 classes");
+
+  // Pasted lines become unsaved rows; the guessed pm time must be checked.
+  await panel.getByLabel("Or paste your timetable").fill(PASTED);
+  await panel.getByRole("button", { name: "Read text" }).click();
+  await expect(page.getByTestId("import-status")).toContainText(
+    "Found 3 classes. 1 needs checking",
+  );
+  await panel.getByRole("button", { name: "Use these classes" }).click();
+  await expect(page.getByTestId("editor-summary")).toContainText(
+    "3 classes · 1 imported class to check",
+  );
+  await expect(page.getByTestId("import-check")).toContainText(
+    "The time was guessed",
+  );
+  await expect(page.getByLabel("Start time for class 3")).toHaveValue("13:00");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("editor-error")).toContainText("Looks right");
+  await page.getByRole("button", { name: "Class 3 looks right" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("notice")).toHaveText("Timetable saved.");
+  await expect(page.getByTestId("readiness")).toContainText("Not confirmed");
+
+  // A screenshot replaces the week; confirming stays a separate choice.
+  await page.getByRole("link", { name: "Edit classes" }).click();
+  await panel.getByLabel(/Photo or screenshot/).setInputFiles(IMAGE);
+  await panel.getByRole("button", { name: "Read image" }).click();
+  await expect(page.getByTestId("import-status")).toContainText(
+    "Found 5 classes",
+    { timeout: 30_000 },
+  );
+  await panel.getByRole("button", { name: "Replace my week" }).click();
+  await expect(page.getByTestId("editor-summary")).toHaveText("5 classes");
+  await expect(page.getByLabel("Subject for class 4")).toHaveValue(
+    "Electronics Lab",
+  );
+  await page.getByRole("button", { name: "Save and confirm complete" }).click();
+  await expect(page.getByTestId("notice")).toHaveText(
+    "Timetable saved and confirmed as complete.",
+  );
+  await page.getByRole("link", { name: "Week grid" }).click();
+  await expect(page.getByTestId("week-grid")).toContainText(
+    "Probability & Statistics",
+  );
+});
