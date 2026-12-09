@@ -7,60 +7,14 @@ is covered by test_me_endpoint.py.
 
 import threading
 import uuid
-from collections.abc import Callable, Iterator
 
-import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
-from fastapi.testclient import TestClient
-from jwt import PyJWK
 
-from app.auth.jwt import TokenVerifier
 from app.main import app
-from tests.auth.conftest import AUDIENCE, ISSUER, KID, make_jwk, valid_claims
 
 pytestmark = pytest.mark.integration
 
 IIT_BOMBAY = "Indian Institute of Technology Bombay"
-
-
-@pytest.fixture(scope="module")
-def signing_key() -> ec.EllipticCurvePrivateKey:
-    return ec.generate_private_key(ec.SECP256R1())
-
-
-@pytest.fixture
-def client(signing_key) -> Iterator[TestClient]:
-    key = PyJWK(make_jwk(signing_key, KID))
-    with TestClient(app) as test_client:  # real engine and database
-        app.state.token_verifier = TokenVerifier(
-            issuer=ISSUER,
-            audience=AUDIENCE,
-            algorithms=["ES256"],
-            key_resolver=lambda kid: key,
-        )
-        yield test_client
-
-
-@pytest.fixture
-def new_user(signing_key, app_conn) -> Iterator[Callable[[], dict[str, str]]]:
-    """Returns auth headers for a fresh synthetic user; deletes their rows after."""
-    created: list[str] = []
-
-    def make() -> dict[str, str]:
-        user_id = str(uuid.uuid4())
-        created.append(user_id)
-        token = jwt.encode(
-            valid_claims(sub=user_id),
-            signing_key,
-            algorithm="ES256",
-            headers={"kid": KID},
-        )
-        return {"Authorization": f"Bearer {token}"}
-
-    yield make
-    for user_id in created:
-        app_conn.execute("DELETE FROM app.users WHERE id = %s", (user_id,))
 
 
 @pytest.fixture

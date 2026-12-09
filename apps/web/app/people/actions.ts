@@ -1,0 +1,78 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { publicEnv } from "@/lib/env";
+import {
+  acceptFriendRequest,
+  cancelFriendRequest,
+  declineFriendRequest,
+  normalizeUsername,
+  sendFriendRequest,
+  type Result,
+} from "@/lib/people";
+import { getViewer } from "@/lib/session";
+import { isNoticeCode, type NoticeCode } from "./notices";
+
+type Call = (
+  api: string,
+  token: string,
+  username: string,
+) => Promise<Result<unknown>>;
+
+/**
+ * Runs one friend-request action for the signed-in person, then returns to
+ * /people with a notice. The API decides everything; this only forwards the
+ * username and the person's own access token, which never reaches the browser.
+ */
+async function act(
+  formData: FormData,
+  call: Call,
+  success: NoticeCode,
+): Promise<never> {
+  const username = normalizeUsername(formData.get("username"));
+  const keepSearch = formData.get("from") === "search";
+  const viewer = await getViewer();
+  if (viewer.state === "signed-out") redirect("/sign-in?next=/people");
+
+  let notice: NoticeCode = "person_not_found";
+  if (viewer.state === "unavailable") {
+    notice = "unavailable";
+  } else if (username) {
+    const result = await call(
+      publicEnv().apiBaseUrl,
+      viewer.accessToken,
+      username,
+    );
+    if (result.ok) notice = success;
+    else if (result.reason === "unauthorized")
+      redirect("/sign-in?next=/people");
+    else if (result.reason === "rejected" && result.code === "profile_required")
+      redirect("/onboarding");
+    else if (result.reason === "rejected" && isNoticeCode(result.code))
+      notice = result.code;
+    else notice = "unavailable";
+  }
+
+  const params = new URLSearchParams({ notice });
+  if (username) {
+    params.set("who", username);
+    if (keepSearch) params.set("u", username);
+  }
+  redirect(`/people?${params}`);
+}
+
+export async function sendRequestAction(formData: FormData) {
+  return act(formData, sendFriendRequest, "sent");
+}
+
+export async function acceptRequestAction(formData: FormData) {
+  return act(formData, acceptFriendRequest, "accepted");
+}
+
+export async function declineRequestAction(formData: FormData) {
+  return act(formData, declineFriendRequest, "declined");
+}
+
+export async function cancelRequestAction(formData: FormData) {
+  return act(formData, cancelFriendRequest, "cancelled");
+}

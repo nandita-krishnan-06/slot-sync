@@ -1,40 +1,5 @@
-import { expect, test, type APIRequestContext } from "@playwright/test";
-
-const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
-const PASSWORD = "correct-horse-battery-1";
-
-async function confirmationLink(
-  request: APIRequestContext,
-  email: string,
-  subject = "",
-): Promise<string> {
-  // Mailpit is Supabase's local SMTP catcher; poll until the email arrives.
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const search = await request.get(`${MAILPIT}/api/v1/search`, {
-      params: {
-        query: subject ? `to:"${email}" subject:"${subject}"` : `to:"${email}"`,
-      },
-    });
-    const { messages } = (await search.json()) as {
-      messages: { ID: string }[];
-    };
-    if (messages?.length) {
-      const message = await request.get(
-        `${MAILPIT}/api/v1/message/${messages[0].ID}`,
-      );
-      const { Text, HTML } = (await message.json()) as {
-        Text: string;
-        HTML: string;
-      };
-      const match = `${Text}\n${HTML}`.match(
-        /https?:\/\/[^\s"'<>]+\/auth\/v1\/verify[^\s"'<>]+/,
-      );
-      if (match) return match[0].replaceAll("&amp;", "&");
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  throw new Error(`No confirmation email for ${email}`);
-}
+import { expect, test } from "@playwright/test";
+import { confirmationLink, PASSWORD } from "./helpers";
 
 test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profile", async ({
   page,

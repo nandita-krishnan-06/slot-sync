@@ -1,0 +1,152 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  acceptFriendRequest,
+  cancelFriendRequest,
+  listFriendRequests,
+  lookupPerson,
+  normalizeUsername,
+  parsePersonCard,
+  sendFriendRequest,
+} from "./people";
+import { isNoticeCode, NOTICES } from "@/app/people/notices";
+
+const API = "http://127.0.0.1:8000";
+
+function respond(status: number, body?: unknown) {
+  return vi.fn().mockResolvedValue(
+    new Response(body === undefined ? null : JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+}
+
+const RAVI = {
+  username: "ravi_k",
+  display_name: "Ravi Kumar",
+  relationship: "none",
+};
+
+describe("normalizeUsername", () => {
+  it("accepts a leading @, spaces and capitals", () => {
+    expect(normalizeUsername("  @Ravi_K ")).toBe("ravi_k");
+  });
+
+  it.each(["", "ab", "1abc", "has space", "../me", "a".repeat(25), 7, null])(
+    "rejects %s",
+    (value) => {
+      expect(normalizeUsername(value)).toBeNull();
+    },
+  );
+});
+
+describe("parsePersonCard", () => {
+  it("rejects unknown relationship values", () => {
+    expect(parsePersonCard({ ...RAVI, relationship: "admin" })).toBeNull();
+  });
+
+  it("drops fields the UI does not use", () => {
+    expect(parsePersonCard({ ...RAVI, university: "X" })).toEqual(RAVI);
+  });
+});
+
+describe("people API calls", () => {
+  it("looks a person up with the token and no caching", async () => {
+    const fetchImpl = respond(200, RAVI);
+    const result = await lookupPerson(API, "token-1", "ravi_k", fetchImpl);
+    expect(result).toEqual({ ok: true, value: RAVI });
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(String(url)).toBe(`${API}/api/v1/people/ravi_k`);
+    expect(init.headers.Authorization).toBe("Bearer token-1");
+    expect(init.cache).toBe("no-store");
+  });
+
+  it("returns the API's error code for refusals", async () => {
+    const fetchImpl = respond(409, {
+      detail: { code: "incoming_request_exists" },
+    });
+    expect(await sendFriendRequest(API, "t", "ravi_k", fetchImpl)).toEqual({
+      ok: false,
+      reason: "rejected",
+      status: 409,
+      code: "incoming_request_exists",
+    });
+    const [, init] = fetchImpl.mock.calls[0];
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ username: "ravi_k" });
+  });
+
+  it("treats 401 as signed out and 500 or bad bodies as unavailable", async () => {
+    expect(await listFriendRequests(API, "t", respond(401, {}))).toEqual({
+      ok: false,
+      reason: "unauthorized",
+    });
+    expect(await listFriendRequests(API, "t", respond(500, {}))).toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+    expect(
+      await listFriendRequests(API, "t", respond(200, { incoming: "x" })),
+    ).toEqual({ ok: false, reason: "unavailable" });
+  });
+
+  it("parses request lists", async () => {
+    const body = {
+      incoming: [
+        {
+          person: { username: "asha", display_name: "Asha" },
+          created_at: "2026-12-09T05:00:00Z",
+        },
+      ],
+      outgoing: [],
+    };
+    expect(await listFriendRequests(API, "t", respond(200, body))).toEqual({
+      ok: true,
+      value: body,
+    });
+  });
+
+  it("uses the right method and path for accept and cancel", async () => {
+    const accept = respond(200, { ...RAVI, relationship: "friends" });
+    await acceptFriendRequest(API, "t", "ravi_k", accept);
+    expect(String(accept.mock.calls[0][0])).toBe(
+      `${API}/api/v1/friend-requests/ravi_k/accept`,
+    );
+    const cancel = respond(204);
+    expect(await cancelFriendRequest(API, "t", "ravi_k", cancel)).toEqual({
+      ok: true,
+      value: true,
+    });
+    expect(cancel.mock.calls[0][1].method).toBe("DELETE");
+  });
+
+  it("reports network failures as unavailable", async () => {
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError("offline"));
+    expect(await lookupPerson(API, "t", "ravi_k", fetchImpl)).toEqual({
+      ok: false,
+      reason: "unavailable",
+    });
+  });
+});
+
+describe("notices", () => {
+  it("recognises only known codes", () => {
+    expect(isNoticeCode("sent")).toBe(true);
+    expect(isNoticeCode("toString")).toBe(false);
+    expect(isNoticeCode("<script>")).toBe(false);
+  });
+
+  it("covers every refusal code the API documents", () => {
+    for (const code of [
+      "already_friends",
+      "request_exists",
+      "incoming_request_exists",
+      "pending_limit_reached",
+      "request_not_found",
+      "person_not_found",
+      "self_request",
+    ]) {
+      expect(NOTICES).toHaveProperty(code);
+    }
+  });
+});
