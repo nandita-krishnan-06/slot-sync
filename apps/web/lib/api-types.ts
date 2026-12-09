@@ -177,6 +177,78 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/groups": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Groups
+     * @description The groups the caller belongs to, sorted by name.
+     */
+    get: operations["list_groups_api_v1_groups_get"];
+    put?: never;
+    /**
+     * Create Group
+     * @description Create a private group. The caller becomes its owner and first member.
+     */
+    post: operations["create_group_api_v1_groups_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/groups/{group_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Group
+     * @description A group and its roster. Members only; everyone else gets 404.
+     */
+    get: operations["read_group_api_v1_groups__group_id__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Group
+     * @description Delete the group for everyone. Owner only, including as the last member.
+     */
+    delete: operations["delete_group_api_v1_groups__group_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Rename Group
+     * @description Rename the group. Owner only.
+     */
+    patch: operations["rename_group_api_v1_groups__group_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/groups/{group_id}/leave": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Leave Group
+     * @description Leave the group. The owner must transfer ownership or delete it first.
+     */
+    post: operations["leave_group_api_v1_groups__group_id__leave_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health": {
     parameters: {
       query?: never;
@@ -402,6 +474,92 @@ export interface components {
       incoming: components["schemas"]["FriendRequestOut"][];
       /** Outgoing */
       outgoing: components["schemas"]["FriendRequestOut"][];
+    };
+    /**
+     * GroupCreate
+     * @description Body of POST /api/v1/groups.
+     */
+    GroupCreate: {
+      /** Name */
+      name: string;
+    };
+    /**
+     * GroupDetail
+     * @description A group and its roster. Returned only to members (REL-02).
+     */
+    GroupDetail: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Members */
+      members: components["schemas"]["GroupMemberOut"][];
+      /**
+       * My Role
+       * @enum {string}
+       */
+      my_role: "owner" | "member";
+      /** Name */
+      name: string;
+    };
+    /**
+     * GroupMemberOut
+     * @description A roster entry: only what anyone who knows a username already sees.
+     */
+    GroupMemberOut: {
+      /** Display Name */
+      display_name: string;
+      /**
+       * Joined At
+       * Format: date-time
+       */
+      joined_at: string;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "owner" | "member";
+      /** Username */
+      username: string;
+    };
+    /**
+     * GroupSummary
+     * @description One of the caller's groups, as listed on People > Groups and Home.
+     */
+    GroupSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Joined At
+       * Format: date-time
+       */
+      joined_at: string;
+      /** Member Count */
+      member_count: number;
+      /**
+       * My Role
+       * @enum {string}
+       */
+      my_role: "owner" | "member";
+      /** Name */
+      name: string;
+    };
+    /**
+     * GroupUpdate
+     * @description Body of PATCH /api/v1/groups/{group_id}. Only the owner may rename.
+     */
+    GroupUpdate: {
+      /** Name */
+      name: string;
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -1056,6 +1214,305 @@ export interface operations {
       };
       /** @description person_not_found or friendship_not_found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_groups_api_v1_groups_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroupSummary"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  create_group_api_v1_groups_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroupCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroupDetail"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_limit_reached */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  read_group_api_v1_groups__group_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroupDetail"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found (also when not a member) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_group_api_v1_groups__group_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required or owner_only */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found (also when not a member) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rename_group_api_v1_groups__group_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GroupUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GroupDetail"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required or owner_only */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found (also when not a member) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  leave_group_api_v1_groups__group_id__leave_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        group_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description group_not_found (also when not a member) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description owner_must_transfer */
+      409: {
         headers: {
           [name: string]: unknown;
         };

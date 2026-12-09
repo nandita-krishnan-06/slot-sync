@@ -1,6 +1,7 @@
 """Import every model module so Base.metadata is complete for Alembic."""
 
 from app.db.base import Base
+from app.groups.models import Group, GroupMember
 from app.privacy.models import PrivacySettings, VisibilityOverride
 from app.profiles.models import Profile
 from app.relationships.models import Block, Friendship
@@ -11,6 +12,8 @@ __all__ = [
     "Base",
     "Block",
     "Friendship",
+    "Group",
+    "GroupMember",
     "PrivacySettings",
     "Profile",
     "University",
