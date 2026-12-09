@@ -193,6 +193,19 @@ The web pages are `/timetable` (start a semester, edit and confirm the week, gri
 
 To follow one save in request order, read [`app/timetable/editor.tsx`](apps/web/app/timetable/editor.tsx) (the week held in the browser and checked before sending), [`app/timetable/actions.ts`](apps/web/app/timetable/actions.ts) (the server action that adds the access token), [`app/timetable/router.py`](services/api/app/timetable/router.py), [`app/timetable/service.py`](services/api/app/timetable/service.py) (`replace_classes`: lock, version check, overlap check, deferred constraint, revision bump) and [`app/timetable/rules.py`](services/api/app/timetable/rules.py) (the pure rules). The [migrations](services/api/migrations/versions/2026_12_09_1345-fcd8de95c5fc_create_timetable.py) hold the database's own guarantees.
 
+## Timetable import from an image or pasted text
+
+Milestone 10 reads a timetable photo, screenshot or pasted text into a proposal that the editor shows as unsaved rows. Nothing is stored, and saving still goes through `PUT .../classes`. The OCR runs locally on the API server (RapidOCR on onnxruntime, CPU only, no external service), so the first image after a start takes about 2 s while the models load and the API needs about 0.5 GB more memory.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/v1/me/semesters/{id}/extract` | The image file as the raw request body (PNG, JPEG or WebP, up to 8 MB and 40 megapixels). `413 too_large` or `too_many_pixels`, `415 unsupported_type`, `422 unreadable`. 10 per person per hour. |
+| `POST /api/v1/me/semesters/{id}/extract-text` | `{"text"}` of up to 20,000 characters: spreadsheet or web-table cells, a CSV export, or lines like `Mon 9:00-9:50 Physics (A-101)`. 30 per person per hour. |
+
+Both need your active semester (`404 semester_not_found`, `409 semester_ended`), answer `429 rate_limited` with `Retry-After`, and image reads can answer `503 extraction_busy` or `extraction_timeout`. A layout the reader does not recognise returns `layout: "not_recognised"` with no classes. Each proposed class carries `flags` saying what to check, and the editor will not save until flagged classes are marked "Looks right".
+
+To follow an image in request order, read [`import.tsx`](apps/web/app/timetable/import.tsx), the route handler [`semesters/[id]/extract/route.ts`](apps/web/app/timetable/semesters/[id]/extract/route.ts), [`app/extraction/router.py`](services/api/app/extraction/router.py) (limits and error mapping) and [`app/extraction/service.py`](services/api/app/extraction/service.py). Accuracy checks run with `uv run --locked pytest tests/extraction` against the synthetic fixtures in `tests/extraction/fixtures`; regenerate them with `scripts/make_extraction_fixtures.py`.
+
 ## Web sign-in and sessions
 
 The web app signs students in with Supabase Auth and keeps the session in HTTP cookies through `@supabase/ssr`. Copy `apps/web/.env.example` to `.env.local` and paste the publishable key that `supabase status` prints. With local Supabase, the API and the web app running, open [http://localhost:3000/sign-up](http://localhost:3000/sign-up). Confirmation emails arrive in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).
