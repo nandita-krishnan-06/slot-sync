@@ -243,10 +243,11 @@ function Review({ draft }: { draft: OnboardingDraft }) {
         </h2>
         <p>
           By default, friends and members of your groups can see your full
-          academic timetable, including subjects and classrooms. You will be
-          able to limit this to free or busy times only, for everyone or for
-          particular friends and groups, in privacy settings. Personal busy
-          blocks are always private: others only see that you are busy.
+          academic timetable, including subjects and classrooms. Strangers never
+          can. After you finish, you can limit this to free or busy times only,
+          for everyone or for particular friends, in Privacy settings, linked
+          from Home. Personal busy blocks are always private: others only see
+          that you are busy.
         </p>
       </section>
       <p className="text-slate-700">

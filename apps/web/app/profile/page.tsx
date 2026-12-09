@@ -45,6 +45,14 @@ export default async function ProfilePage() {
               </div>
             </header>
             <ProfileEditor profile={gate.profile} />
+            <p>
+              <Link
+                href="/settings/privacy"
+                className="text-blue-800 underline"
+              >
+                Privacy settings: choose what friends see of your timetable
+              </Link>
+            </p>
             <section
               aria-labelledby="password-heading"
               className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"

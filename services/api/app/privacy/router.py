@@ -1,0 +1,60 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Path
+
+from app.db.session import DbSession
+from app.privacy import service
+from app.privacy.schemas import OverrideUpdate, PrivacyOut, PrivacyUpdate
+from app.profiles.dependencies import RequireProfile
+from app.relationships.router import no_store
+
+router = APIRouter(
+    prefix="/api/v1/me/privacy", tags=["privacy"], dependencies=[Depends(no_store)]
+)
+
+Username = Annotated[str, Path(min_length=1, max_length=64)]
+COMMON = {
+    401: {"description": "Not authenticated"},
+    403: {"description": "profile_required"},
+}
+
+
+@router.get("", response_model=PrivacyOut, responses=COMMON)
+def read_privacy(me: RequireProfile, db: DbSession) -> PrivacyOut:
+    """The caller's default visibility and how each friend sees them, and why."""
+    return service.get_privacy(db, me.user_id)
+
+
+@router.patch("", response_model=PrivacyOut, responses=COMMON)
+def update_privacy(
+    body: PrivacyUpdate, me: RequireProfile, db: DbSession
+) -> PrivacyOut:
+    """Change the global default: full timetable or availability only."""
+    return service.set_default(db, me.user_id, body.default_visibility)
+
+
+@router.put(
+    "/overrides/{username}",
+    response_model=PrivacyOut,
+    responses=COMMON
+    | {
+        404: {"description": "person_not_found"},
+        409: {"description": "not_friends"},
+        422: {"description": "self_override or invalid body"},
+    },
+)
+def set_override(
+    username: Username, body: OverrideUpdate, me: RequireProfile, db: DbSession
+) -> PrivacyOut:
+    """Choose how much one friend sees. Grants nothing by itself (decision 016)."""
+    return service.set_override(db, me.user_id, username, body.visibility)
+
+
+@router.delete(
+    "/overrides/{username}",
+    response_model=PrivacyOut,
+    responses=COMMON | {404: {"description": "override_not_found"}},
+)
+def clear_override(username: Username, me: RequireProfile, db: DbSession) -> PrivacyOut:
+    """Remove a per-person setting, so the default applies again."""
+    return service.clear_override(db, me.user_id, username)

@@ -109,3 +109,29 @@ def test_blocks_are_unique_per_direction_and_not_self(app_conn, pair):
         (low, low),
     ).fetchone()[0]
     assert remaining == 0
+
+
+def test_privacy_rows_are_validated(app_conn, pair):
+    low, high = pair
+    with pytest.raises(errors.CheckViolation):
+        app_conn.execute(
+            "INSERT INTO app.privacy_settings (user_id, default_visibility) "
+            "VALUES (%s, 'everyone')",
+            (low,),
+        )
+    with pytest.raises(errors.CheckViolation):
+        app_conn.execute(
+            "INSERT INTO app.visibility_overrides (owner_id, viewer_id, visibility) "
+            "VALUES (%s, %s, 'full')",
+            (low, low),
+        )
+    app_conn.execute(
+        "INSERT INTO app.visibility_overrides (owner_id, viewer_id, visibility) "
+        "VALUES (%s, %s, 'availability')",
+        (low, high),
+    )
+    app_conn.execute("DELETE FROM app.users WHERE id = %s", (high,))
+    left = app_conn.execute(
+        "SELECT count(*) FROM app.visibility_overrides WHERE owner_id = %s", (low,)
+    ).fetchone()[0]
+    assert left == 0

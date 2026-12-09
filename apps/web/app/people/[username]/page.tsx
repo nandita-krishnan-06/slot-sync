@@ -145,6 +145,16 @@ export default async function PersonPage({ params, searchParams }: Props) {
           Friendship
         </h2>
         <RelationshipActions person={person} from="person" />
+        {person.relationship === "friends" && (
+          <p>
+            <Link
+              href={`/settings/privacy#u-${person.username}`}
+              className={LINK}
+            >
+              Choose what {person.display_name} sees of your timetable
+            </Link>
+          </p>
+        )}
         {person.relationship === "friends" &&
           (confirming ? (
             <div

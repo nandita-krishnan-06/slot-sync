@@ -63,6 +63,14 @@ export default async function HomePage() {
                   <span className="font-medium">Profile:</span> done
                 </li>
                 <li>
+                  <span className="font-medium">Privacy:</span> friends see your
+                  full timetable unless you choose otherwise in{" "}
+                  <Link href="/settings/privacy" className={LINK}>
+                    Privacy settings
+                  </Link>
+                  .
+                </li>
+                <li>
                   <span className="font-medium">Timetable:</span> not started.
                   Adding your timetable is coming in a later update.
                 </li>
