@@ -152,10 +152,27 @@ Milestone 7 adds friendships, blocking and privacy settings. Every route needs a
 | `POST /api/v1/friend-requests/{username}/accept` and `/decline`, `DELETE /api/v1/friend-requests/{username}` | Accept or decline their request, or cancel yours. |
 | `GET /api/v1/friends`, `DELETE /api/v1/friends/{username}` | Your friends, or end a friendship without the other person's approval. |
 | `GET /api/v1/blocks`, `PUT` and `DELETE /api/v1/blocks/{username}` | Your blocked list, block (ends any friendship or request), unblock (restores nothing). |
-| `GET`, `PATCH /api/v1/me/privacy` | Your default visibility (`full` or `availability`) and, for each friend, what they see and why. |
-| `PUT`, `DELETE /api/v1/me/privacy/overrides/{username}` | Choose what one friend sees, or go back to your default. Only for current friends. |
+| `GET`, `PATCH /api/v1/me/privacy` | Your default visibility (`full` or `availability`), each group's setting, and for each friend or group co-member what they see and why. |
+| `PUT`, `DELETE /api/v1/me/privacy/overrides/{username}` | Choose what one person sees, or remove that setting. Only for current friends and group co-members (`409 no_relationship`). |
+| `PUT`, `DELETE /api/v1/me/privacy/groups/{group_id}` | Choose what one of your groups sees, or let it follow your default. Members only. |
 
-Visibility is decided in one pure function, [`app/privacy/policy.py`](services/api/app/privacy/policy.py): yourself, then blocks, then a relationship, then a per-person override, then the most restrictive shared group (from milestone 8), then your default. Each pair of people is stored once in `app.friendships`, in a fixed order, so the primary key settles duplicate and crossed requests. A per-pair advisory lock keeps a request from surviving a simultaneous block.
+Visibility is decided in one pure function, [`app/privacy/policy.py`](services/api/app/privacy/policy.py): yourself, then blocks, then a relationship, then a per-person override, then the most restrictive shared group, then your default. Each pair of people is stored once in `app.friendships`, in a fixed order, so the primary key settles duplicate and crossed requests. A per-pair advisory lock keeps a request from surviving a simultaneous block.
+
+## Groups and invitations
+
+Milestone 8 adds private groups, invitation links and personal links with QR codes. The same rules apply: a finished profile, usernames instead of user ids, and `Cache-Control: no-store`.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET`, `POST /api/v1/groups` | Your groups, or create one (you become owner and first member, and it gets a 7-day link). `409 group_limit_reached` after 20 owned groups. |
+| `GET`, `PATCH`, `DELETE /api/v1/groups/{group_id}` | The group and its roster, rename, delete. Anyone who is not a member gets the same `404 group_not_found` as a missing group; members get `403 owner_only` for rename and delete. |
+| `POST /api/v1/groups/{group_id}/leave` | Leave. The owner gets `409 owner_must_transfer`. |
+| `POST /api/v1/groups/{group_id}/transfer`, `DELETE /api/v1/groups/{group_id}/members/{username}` | Owner only: hand the group to another member, or remove one. |
+| `GET`, `POST /api/v1/groups/{group_id}/invites`, `DELETE .../invites/{invite_id}` | Active links (any member), create one with an expiry and use limit, or withdraw one (owner only). |
+| `POST /api/v1/invites/preview`, `POST /api/v1/invites/accept` | With `{"token": ...}` in the body. A group link shows the group name, who shared it and the expiry, then joins; a personal link shows its owner's card, then sends them a friend request. Every unusable link gives `404 invite_not_valid`. Retrying never joins or asks twice. |
+| `GET`, `POST`, `DELETE /api/v1/me/invite` | Your personal link: read it, replace it (the old one stops working), or withdraw it. |
+
+Joining locks the group row and then the link row, so two people racing for a link's last place are served one after the other ([`app/invites/service.py`](services/api/app/invites/service.py)). The database guarantees that a group's owner is always a member with a deferred foreign key, and hands a group to its longest-standing member if the owner's account is deleted ([migration](services/api/migrations/versions/2026_12_09_0711-c65c1c3be44a_create_groups.py)).
 
 ## Web sign-in and sessions
 
@@ -169,9 +186,12 @@ The web app signs students in with Supabase Auth and keeps the session in HTTP c
 | `/sign-in` | Server action signs in. One generic error covers a wrong password, an unknown email and an unconfirmed email. `?next=` accepts only same-site paths. |
 | `/onboarding` | Protected. A four-step wizard: name and permanent username, university, optional details, then review. Finish creates the profile with one request. People who already have a profile are sent to `/home`. |
 | `/home` | Protected and needs a profile. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. Shows the profile and setup progress. |
-| `/people` | Protected and needs a profile. Find someone by exact username, answer requests, and see your friends and blocked list. |
+| `/people` | Protected and needs a profile. Find someone by exact username, answer requests, see your friends and blocked list, and share your personal invitation link and QR code. |
 | `/people/{username}` | A person's page: their details if you are friends, friend-request actions, Remove friend and Block, each behind a confirmation step. |
-| `/settings/privacy` | Your default visibility and a setting for each friend, each with a plain explanation of what they see. |
+| `/settings/privacy` | Your default visibility, a setting for each group, and a setting for each friend or group co-member, each with a plain explanation of what they see. |
+| `/groups` | Your groups and a form to create one. |
+| `/groups/{id}` | Members only: the roster, invitation links to copy, what this group sees of you, and for the owner rename, links, transfer, remove and delete, each risky step behind a confirmation. |
+| `/invite/{token}` | Opens an invitation. Signed out, it shows no details and offers sign-up or sign-in; `/invite/{token}/start` remembers the invitation in a short cookie so new people return here after confirming their email and finishing onboarding. Signed in, it shows the preview and a Join or Send friend request button. |
 | `/profile` | Protected and needs a profile. Edit everything except the username, and set or change a password (Google accounts can add one). Supabase's secure password change is on, so an older session must enter a code sent by email first. |
 | `/forgot-password` | Emails a password reset link. The notice is the same whether or not the address has an account. The link works in the browser that asked for it. |
 | `/auth/recovery` | The reset link returns here with a one-time code, which signs the user in and opens `/reset-password`. |
