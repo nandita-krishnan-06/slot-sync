@@ -203,6 +203,19 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "OverrideUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        },
+        "required": [
+          "visibility"
+        ],
+        "title": "OverrideUpdate",
+        "type": "object"
+      },
       "PersonCard": {
         "description": "A person as the caller sees them, with the caller's relationship to them.\n\n`details` is null unless the caller is this person or their friend.",
         "properties": {
@@ -245,6 +258,65 @@
         "title": "PersonCard",
         "type": "object"
       },
+      "PersonPrivacy": {
+        "description": "How one person sees the caller's schedule, and why.",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Visibility"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "friend": {
+            "title": "Friend",
+            "type": "boolean"
+          },
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Visibility"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "enum": [
+              "self",
+              "blocked",
+              "no_relationship",
+              "override",
+              "group",
+              "default"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "friend",
+          "override",
+          "effective",
+          "reason"
+        ],
+        "title": "PersonPrivacy",
+        "type": "object"
+      },
       "PersonSummary": {
         "description": "The least a person reveals to anyone who knows their username (D5).",
         "properties": {
@@ -262,6 +334,39 @@
           "display_name"
         ],
         "title": "PersonSummary",
+        "type": "object"
+      },
+      "PrivacyOut": {
+        "properties": {
+          "default_visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonPrivacy"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "default_visibility",
+          "people"
+        ],
+        "title": "PrivacyOut",
+        "type": "object"
+      },
+      "PrivacyUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "default_visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          }
+        },
+        "required": [
+          "default_visibility"
+        ],
+        "title": "PrivacyUpdate",
         "type": "object"
       },
       "ProfileCreate": {
@@ -594,6 +699,14 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "Visibility": {
+        "enum": [
+          "full",
+          "availability"
+        ],
+        "title": "Visibility",
+        "type": "string"
       }
     },
     "securitySchemes": {
@@ -1122,6 +1235,212 @@
         "summary": "Read Me",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/api/v1/me/privacy": {
+      "get": {
+        "description": "The caller's default visibility and how each friend sees them, and why.",
+        "operationId": "read_privacy_api_v1_me_privacy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Privacy",
+        "tags": [
+          "privacy"
+        ]
+      },
+      "patch": {
+        "description": "Change the global default: full timetable or availability only.",
+        "operationId": "update_privacy_api_v1_me_privacy_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Privacy",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/api/v1/me/privacy/overrides/{username}": {
+      "delete": {
+        "description": "Remove a per-person setting, so the default applies again.",
+        "operationId": "clear_override_api_v1_me_privacy_overrides__username__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "override_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Clear Override",
+        "tags": [
+          "privacy"
+        ]
+      },
+      "put": {
+        "description": "Choose how much one friend sees. Grants nothing by itself (decision 016).",
+        "operationId": "set_override_api_v1_me_privacy_overrides__username__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found"
+          },
+          "409": {
+            "description": "not_friends"
+          },
+          "422": {
+            "description": "self_override or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Override",
+        "tags": [
+          "privacy"
         ]
       }
     },

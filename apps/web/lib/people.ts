@@ -110,7 +110,7 @@ export function parseFriendRequests(value: unknown): FriendRequests | null {
   return incoming && outgoing ? { incoming, outgoing } : null;
 }
 
-async function call<T>(
+export async function call<T>(
   apiBaseUrl: string,
   accessToken: string,
   path: string,

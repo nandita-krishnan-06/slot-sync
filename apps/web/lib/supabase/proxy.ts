@@ -6,6 +6,7 @@ const PROTECTED_PREFIXES = [
   "/home",
   "/onboarding",
   "/people",
+  "/settings",
   "/profile",
   "/reset-password",
 ];

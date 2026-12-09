@@ -217,6 +217,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/privacy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Privacy
+     * @description The caller's default visibility and how each friend sees them, and why.
+     */
+    get: operations["read_privacy_api_v1_me_privacy_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Privacy
+     * @description Change the global default: full timetable or availability only.
+     */
+    patch: operations["update_privacy_api_v1_me_privacy_patch"];
+    trace?: never;
+  };
+  "/api/v1/me/privacy/overrides/{username}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Override
+     * @description Choose how much one friend sees. Grants nothing by itself (decision 016).
+     */
+    put: operations["set_override_api_v1_me_privacy_overrides__username__put"];
+    post?: never;
+    /**
+     * Clear Override
+     * @description Remove a per-person setting, so the default applies again.
+     */
+    delete: operations["clear_override_api_v1_me_privacy_overrides__username__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/profile": {
     parameters: {
       query?: never;
@@ -374,6 +422,10 @@ export interface components {
       id: string;
       profile: components["schemas"]["ProfileResponse"] | null;
     };
+    /** OverrideUpdate */
+    OverrideUpdate: {
+      visibility: components["schemas"]["Visibility"];
+    };
     /**
      * PersonCard
      * @description A person as the caller sees them, with the caller's relationship to them.
@@ -399,6 +451,31 @@ export interface components {
       username: string;
     };
     /**
+     * PersonPrivacy
+     * @description How one person sees the caller's schedule, and why.
+     */
+    PersonPrivacy: {
+      /** Display Name */
+      display_name: string;
+      effective: components["schemas"]["Visibility"] | null;
+      /** Friend */
+      friend: boolean;
+      override: components["schemas"]["Visibility"] | null;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason:
+        | "self"
+        | "blocked"
+        | "no_relationship"
+        | "override"
+        | "group"
+        | "default";
+      /** Username */
+      username: string;
+    };
+    /**
      * PersonSummary
      * @description The least a person reveals to anyone who knows their username (D5).
      */
@@ -407,6 +484,16 @@ export interface components {
       display_name: string;
       /** Username */
       username: string;
+    };
+    /** PrivacyOut */
+    PrivacyOut: {
+      default_visibility: components["schemas"]["Visibility"];
+      /** People */
+      people: components["schemas"]["PersonPrivacy"][];
+    };
+    /** PrivacyUpdate */
+    PrivacyUpdate: {
+      default_visibility: components["schemas"]["Visibility"];
     };
     /**
      * ProfileCreate
@@ -510,6 +597,11 @@ export interface components {
       /** Error Type */
       type: string;
     };
+    /**
+     * Visibility
+     * @enum {string}
+     */
+    Visibility: "full" | "availability";
   };
   responses: never;
   parameters: never;
@@ -1018,6 +1110,200 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+    };
+  };
+  read_privacy_api_v1_me_privacy_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  update_privacy_api_v1_me_privacy_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PrivacyUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_override_api_v1_me_privacy_overrides__username__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        username: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OverrideUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description person_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description not_friends */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description self_override or invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  clear_override_api_v1_me_privacy_overrides__username__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        username: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description override_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
