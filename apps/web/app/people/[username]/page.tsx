@@ -4,6 +4,13 @@ import { Avatar } from "@/components/avatar";
 import { publicEnv } from "@/lib/env";
 import { lookupPerson, normalizeUsername } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
+import {
+  displayClasses,
+  getPersonTimetable,
+  weekdayIn,
+  type PersonTimetable,
+} from "@/lib/timetable";
+import { readDay, readView, TimetableViews } from "@/app/timetable/ui";
 import { blockAction, removeFriendAction } from "../actions";
 import {
   ActionButton,
@@ -90,6 +97,16 @@ export default async function PersonPage({ params, searchParams }: Props) {
   }
 
   const person = result.value;
+  // Schedule access is decided by the API's privacy rule, not by the
+  // relationship shown here: a shared group can grant it without friendship.
+  const timetable =
+    person.relationship === "self"
+      ? null
+      : await getPersonTimetable(
+          publicEnv().apiBaseUrl,
+          gate.accessToken,
+          username,
+        );
   const confirming =
     first(query.confirm) === "remove" && person.relationship === "friends";
   const canBlock =
@@ -138,6 +155,29 @@ export default async function PersonPage({ params, searchParams }: Props) {
             )}
           </dl>
         </section>
+      )}
+
+      {person.relationship === "self" ? (
+        <section aria-labelledby="timetable-heading" className={CARD}>
+          <h2 id="timetable-heading" className="text-lg font-semibold">
+            Timetable
+          </h2>
+          <p>
+            <Link href="/timetable" className={LINK}>
+              View and edit your timetable
+            </Link>
+          </p>
+        </section>
+      ) : (
+        timetable && (
+          <PersonTimetableSection
+            name={person.display_name}
+            username={person.username}
+            result={timetable}
+            view={first(query.view)}
+            day={first(query.day)}
+          />
+        )
       )}
 
       <section aria-labelledby="relationship-heading" className={CARD}>
@@ -235,5 +275,96 @@ export default async function PersonPage({ params, searchParams }: Props) {
         </section>
       )}
     </Shell>
+  );
+}
+
+function PersonTimetableSection({
+  name,
+  username,
+  result,
+  view,
+  day,
+}: {
+  name: string;
+  username: string;
+  result: Awaited<ReturnType<typeof getPersonTimetable>>;
+  view: string | undefined;
+  day: string | undefined;
+}) {
+  const heading = (
+    <h2 id="timetable-heading" className="text-lg font-semibold">
+      Timetable
+    </h2>
+  );
+  if (!result.ok) {
+    if (result.reason === "rejected" && result.code === "no_relationship") {
+      return (
+        <section aria-labelledby="timetable-heading" className={CARD}>
+          {heading}
+          <p className="text-slate-700">
+            You can see {name}&apos;s timetable once you are friends or share a
+            group.
+          </p>
+        </section>
+      );
+    }
+    if (result.reason === "rejected") return null;
+    return (
+      <section aria-labelledby="timetable-heading" className={CARD}>
+        {heading}
+        <p role="alert">
+          We couldn&apos;t load {name}&apos;s timetable.{" "}
+          <Link href={`/people/${username}`} className={LINK}>
+            Try again
+          </Link>
+        </p>
+      </section>
+    );
+  }
+  const timetable: PersonTimetable = result.value;
+  const semester = timetable.semester;
+  return (
+    <section
+      aria-labelledby="timetable-heading"
+      className={CARD}
+      data-testid="person-timetable"
+    >
+      {heading}
+      {!semester ? (
+        <p className="text-slate-700">
+          {name} hasn&apos;t added a timetable yet.
+        </p>
+      ) : (
+        <>
+          <p className="text-slate-700">
+            {"number" in semester && `Semester ${semester.number}. `}
+            Times are in {semester.timezone}.{" "}
+            {timetable.visibility === "availability" &&
+              `${name} shares when they have class, not what the classes are.`}
+          </p>
+          <p data-testid="person-readiness">
+            {semester.ready ? (
+              <>
+                <strong>Confirmed complete</strong> by {name}.
+              </>
+            ) : (
+              <>
+                <strong>Not confirmed yet</strong> by {name}, so their free time
+                counts as unknown.
+              </>
+            )}
+          </p>
+          <p className="text-sm text-slate-700">
+            Regular weekly classes only. This is not a free-time check.
+          </p>
+          <TimetableViews
+            classes={displayClasses(timetable)}
+            view={readView(view)}
+            day={readDay(day, weekdayIn(semester.timezone, new Date()))}
+            basePath={`/people/${username}`}
+          />
+        </>
+      )}
+    </section>
   );
 }

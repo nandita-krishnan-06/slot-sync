@@ -908,6 +908,72 @@
         "title": "PersonSummary",
         "type": "object"
       },
+      "PersonTimetableAvailability": {
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/SharedClassAvailability"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedSemesterAvailability"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visibility": {
+            "const": "availability",
+            "default": "availability",
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "semester",
+          "classes"
+        ],
+        "title": "PersonTimetableAvailability",
+        "type": "object"
+      },
+      "PersonTimetableFull": {
+        "properties": {
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/SharedClassFull"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SharedSemesterFull"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visibility": {
+            "const": "full",
+            "default": "full",
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "semester",
+          "classes"
+        ],
+        "title": "PersonTimetableFull",
+        "type": "object"
+      },
       "PersonalInviteAccepted": {
         "description": "The caller's relationship with the link's owner after accepting.\n\nUsually `outgoing_request`. If they had already asked the caller, it is\n`incoming_request` and the caller can accept theirs (decision 061).",
         "properties": {
@@ -1424,6 +1490,110 @@
           "base_version"
         ],
         "title": "SemesterUpdate",
+        "type": "object"
+      },
+      "SharedClassAvailability": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "start",
+          "end"
+        ],
+        "title": "SharedClassAvailability",
+        "type": "object"
+      },
+      "SharedClassFull": {
+        "properties": {
+          "classroom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classroom"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "start",
+          "end",
+          "subject",
+          "classroom"
+        ],
+        "title": "SharedClassFull",
+        "type": "object"
+      },
+      "SharedSemesterAvailability": {
+        "properties": {
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timezone",
+          "ready"
+        ],
+        "title": "SharedSemesterAvailability",
+        "type": "object"
+      },
+      "SharedSemesterFull": {
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "timezone",
+          "ready"
+        ],
+        "title": "SharedSemesterFull",
         "type": "object"
       },
       "UniversityOut": {
@@ -3866,6 +4036,80 @@
         "summary": "Read Person",
         "tags": [
           "people"
+        ]
+      }
+    },
+    "/api/v1/people/{username}/timetable": {
+      "get": {
+        "description": "Another person's active timetable at the level their privacy allows.\n\n`visibility` says which shape came back. Availability-only responses\ncarry weekdays and times only: no subject, classroom or semester number.\nThese are regular weekly classes, not a free-time check.",
+        "operationId": "read_person_timetable_api_v1_people__username__timetable_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "availability": "#/components/schemas/PersonTimetableAvailability",
+                      "full": "#/components/schemas/PersonTimetableFull"
+                    },
+                    "propertyName": "visibility"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/PersonTimetableFull"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PersonTimetableAvailability"
+                    }
+                  ],
+                  "title": "Response Read Person Timetable Api V1 People  Username  Timetable Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required or no_relationship"
+          },
+          "404": {
+            "description": "person_not_found (also when blocked either way)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Person Timetable",
+        "tags": [
+          "timetable"
         ]
       }
     },

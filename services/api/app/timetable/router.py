@@ -1,16 +1,18 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Path, status
 
 from app.db.session import DbSession
 from app.profiles.dependencies import RequireProfile
 from app.relationships.router import no_store
-from app.timetable import service
+from app.timetable import service, sharing
 from app.timetable.rules import timezone_names
 from app.timetable.schemas import (
     ClassesUpdate,
     ConfirmBody,
     MyTimetable,
+    PersonTimetable,
     SemesterCreate,
     SemesterOut,
     SemesterTimetable,
@@ -164,3 +166,26 @@ def confirm_timetable(
 def list_timezones(_: RequireProfile) -> list[str]:
     """IANA time zone names a semester may use, sorted."""
     return list(timezone_names())
+
+
+@router.get(
+    "/people/{username}/timetable",
+    response_model=PersonTimetable,
+    responses=COMMON
+    | {
+        403: {"description": "profile_required or no_relationship"},
+        404: {"description": "person_not_found (also when blocked either way)"},
+    },
+)
+def read_person_timetable(
+    username: Annotated[str, Path(min_length=1, max_length=64)],
+    me: RequireProfile,
+    db: DbSession,
+) -> PersonTimetable:
+    """Another person's active timetable at the level their privacy allows.
+
+    `visibility` says which shape came back. Availability-only responses
+    carry weekdays and times only: no subject, classroom or semester number.
+    These are regular weekly classes, not a free-time check.
+    """
+    return sharing.person_timetable(db, me.user_id, username)
