@@ -714,6 +714,296 @@ def heldout(out):
     return fixtures
 
 
+def heldout_second(out):
+    """Written for Task 027b before any extraction code existed, after h1 and h4
+    moved to tuning (the plan's layout rules respond to them)."""
+    np.random.seed(23)
+    fixtures = {}
+
+    # H5: colour-filled cells with white text, two-line "09:00 / 09:50" headers, room in brackets
+    slots = [
+        ("09:00", "09:50"),
+        ("09:50", "10:40"),
+        ("11:00", "11:50"),
+        ("11:50", "12:40"),
+        ("14:00", "14:50"),
+        ("14:50", "15:40"),
+    ]
+    subs = {
+        "CS301": ((52, 101, 164), "LH-3"),
+        "CS303": ((178, 34, 52), "LH-5"),
+        "MA301": ((34, 120, 70), "LH-3"),
+        "HU301": ((240, 200, 90), "SH-1"),
+    }
+    plan = {
+        0: [(0, "CS301"), (2, "MA301"), (4, "CS303")],
+        1: [(1, "CS303"), (3, "HU301")],
+        2: [(0, "MA301"), (1, "CS301"), (5, "CS303")],
+        3: [(2, "HU301"), (4, "CS301")],
+        4: [(0, "CS303"), (3, "MA301")],
+    }
+    cw, ch, lw, hh = 180, 80, 150, 70
+    img = Image.new(
+        "RGB", (lw + cw * len(slots) + 60, 110 + hh + ch * 5 + 40), (246, 247, 250)
+    )
+    d = ImageDraw.Draw(img)
+    d.text((30, 30), "Sem 5 - CSE (B)", font=font(INTER_B, 30), fill=(30, 30, 30))
+    x0, y0 = 30, 100
+    fh, fc = font(INTER_B, 19), font(INTER_B, 20)
+    for i, (a, b) in enumerate(slots):
+        x = x0 + lw + i * cw
+        d.text((x + 60, y0 + 10), a, font=fh, fill=(60, 60, 60))
+        d.text((x + 60, y0 + 38), b, font=fh, fill=(60, 60, 60))
+    truth = []
+    for r, day in enumerate(DAYS[:5]):
+        y = y0 + hh + r * ch
+        d.text((x0 + 10, y + 28), day, font=fh, fill=(60, 60, 60))
+        for c, code in plan[r]:
+            colour, room = subs[code]
+            x = x0 + lw + c * cw
+            d.rounded_rectangle(
+                [x + 4, y + 4, x + cw - 4, y + ch - 4], radius=10, fill=colour
+            )
+            ink = (20, 20, 20) if code == "HU301" else (255, 255, 255)
+            label = f"{code} ({room})"
+            tw = d.textlength(label, font=fc)
+            d.text((x + cw / 2 - tw / 2, y + 28), label, font=fc, fill=ink)
+            truth.append(
+                {
+                    "weekday": r + 1,
+                    "start": slots[c][0],
+                    "end": slots[c][1],
+                    "subject": code,
+                    "subject_name": code,
+                    "classroom": room,
+                }
+            )
+    img.save(out / "h5_colour_blocks.png")
+    fixtures["h5_colour_blocks.png"] = {
+        "format": "colour-filled cells with white text, two-line headers without 'to', room in brackets, no rules",
+        "classes": truth,
+    }
+
+    # H6: calendar-app week view: hour ticks on the left, events as blocks that carry their own times
+    W, H = 1170, 1500
+    img = Image.new("RGB", (W, H), "white")
+    d = ImageDraw.Draw(img)
+    d.text((40, 40), "December 2026", font=font(INTER_B, 40), fill=(20, 20, 20))
+    days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+    left, top, colw, hour = 130, 200, 205, 120  # 8 AM at top
+    for i, dn in enumerate(days):
+        d.text(
+            (left + i * colw + 70, 140), dn, font=font(INTER_B, 28), fill=(90, 90, 90)
+        )
+    for k in range(10):
+        y = top + k * hour
+        label = f"{8 + k if 8 + k <= 12 else 8 + k - 12} {'AM' if 8 + k < 12 else 'PM'}"
+        d.text((30, y - 12), label, font=font(INTER, 22), fill=(130, 130, 130))
+        d.line([left, y, left + 5 * colw, y], fill=(225, 225, 225), width=1)
+    events = [
+        (0, "09:00", "10:00", "Physics", "Room 12"),
+        (0, "11:00", "12:30", "Chemistry Lab", "CL-2"),
+        (1, "10:00", "11:00", "Calculus", "Room 7"),
+        (2, "09:00", "10:00", "Physics", "Room 12"),
+        (3, "14:00", "16:00", "Workshop", "WS-4"),
+        (4, "10:00", "11:00", "Calculus", "Room 7"),
+    ]
+    truth = []
+    for di, a, b, title, room in events:
+        ya = top + (int(a[:2]) - 8 + int(a[3:]) / 60) * hour
+        yb = top + (int(b[:2]) - 8 + int(b[3:]) / 60) * hour
+        x = left + di * colw
+        d.rounded_rectangle(
+            [x + 4, ya + 2, x + colw - 4, yb - 2], radius=8, fill=(225, 236, 252)
+        )
+        d.rectangle([x + 4, ya + 2, x + 9, yb - 2], fill=(66, 133, 244))
+
+        def t12(t):
+            h, m = int(t[:2]), int(t[3:])
+            return f"{h if h <= 12 else h - 12}:{m:02d}"
+
+        d.text((x + 18, ya + 10), title, font=font(INTER_B, 22), fill=(25, 50, 100))
+        d.text(
+            (x + 18, ya + 40),
+            f"{t12(a)} – {t12(b)}",
+            font=font(INTER, 19),
+            fill=(60, 80, 120),
+        )
+        d.text((x + 18, ya + 66), room, font=font(INTER, 19), fill=(60, 80, 120))
+        truth.append(
+            {
+                "weekday": di + 1,
+                "start": a,
+                "end": b,
+                "subject": title,
+                "subject_name": title,
+                "classroom": room,
+            }
+        )
+    img.save(out / "h6_calendar_week.png")
+    fixtures["h6_calendar_week.png"] = {
+        "format": "calendar-app week view: hour ticks, events as blocks with their own 12-hour times",
+        "classes": truth,
+    }
+    return fixtures
+
+
+def heldout_third(out):
+    """Written for Task 027b after h2 and h6 moved to tuning (they changed
+    the rules for when a page counts as a list or a grid)."""
+    np.random.seed(31)
+    fixtures = {}
+
+    # H7: hour-only header ranges ("9-10"), faculty in the same line, Saturday half day
+    slots = [
+        ("9-10", "09:00", "10:00"),
+        ("10-11", "10:00", "11:00"),
+        ("11-12", "11:00", "12:00"),
+        ("12-1", "12:00", "13:00"),
+        ("2-3", "14:00", "15:00"),
+        ("3-4", "15:00", "16:00"),
+    ]
+    plan = {
+        0: [(0, "Maths", "R12"), (1, "Physics", "R14"), (4, "English", "R3")],
+        1: [(1, "Chemistry", "R14"), (2, "Maths", "R12")],
+        2: [(0, "Physics", "R14"), (3, "English", "R3"), (5, "Chemistry", "R14")],
+        3: [(2, "Maths", "R12")],
+        4: [(0, "Chemistry", "R14"), (4, "Physics", "R14")],
+        5: [(0, "Maths", "R12"), (1, "English", "R3")],
+    }
+    cw, ch, lw, hh = 210, 70, 160, 60
+    img = Image.new("RGB", (lw + cw * len(slots) + 60, 100 + hh + ch * 6 + 40), "white")
+    d = ImageDraw.Draw(img)
+    d.text(
+        (30, 25),
+        "Class XII-B (Junior College) Time Table",
+        font=font(SANS_B, 26),
+        fill="black",
+    )
+    x0, y0 = 30, 90
+    fh, fc = font(SANS_B, 20), font(SANS, 17)
+    d.rectangle(
+        [x0, y0, x0 + lw + cw * len(slots), y0 + hh + ch * 6], outline="black", width=2
+    )
+    for i, (label, _a, _b) in enumerate(slots):
+        x = x0 + lw + i * cw
+        d.line([x, y0, x, y0 + hh + ch * 6], fill="black", width=1)
+        d.text(
+            (x + cw / 2 - d.textlength(label, font=fh) / 2, y0 + 18),
+            label,
+            font=fh,
+            fill="black",
+        )
+    truth = []
+    for r, day in enumerate(DAYS):
+        y = y0 + hh + r * ch
+        d.line([x0, y, x0 + lw + cw * len(slots), y], fill="black", width=1)
+        d.text((x0 + 12, y + 24), day, font=fh, fill="black")
+        for c, sub, room in plan[r]:
+            x = x0 + lw + c * cw
+            label = f"{sub} - {room}"
+            d.text(
+                (x + cw / 2 - d.textlength(label, font=fc) / 2, y + 25),
+                label,
+                font=fc,
+                fill="black",
+            )
+            truth.append(
+                {
+                    "weekday": r + 1,
+                    "start": slots[c][1],
+                    "end": slots[c][2],
+                    "subject": sub,
+                    "subject_name": sub,
+                    "classroom": room,
+                }
+            )
+    img.save(out / "h7_hour_only_headers.png")
+    fixtures["h7_hour_only_headers.png"] = {
+        "format": "hour-only header ranges ('9-10', '12-1'), 'Subject - Room' cells, Saturday",
+        "classes": truth,
+    }
+
+    # H8: a chat screenshot with the timetable typed as a message
+    W, H = 1080, 1700
+    img = Image.new("RGB", (W, H), (11, 20, 26))
+    d = ImageDraw.Draw(img)
+    d.text((40, 50), "CSE 2nd yr group", font=font(INTER_B, 38), fill=(233, 237, 239))
+    msg = [
+        "Timetable from Monday:",
+        "",
+        "Monday",
+        "9.00-10.00 Maths (R12)",
+        "10.00-11.00 Physics (R14)",
+        "",
+        "Tuesday",
+        "11.30-12.30 Chemistry (Lab 2)",
+        "2.00-4.00 Physics Lab (PL-1)",
+        "",
+        "Thursday",
+        "9.00-10.00 Maths (R12)",
+    ]
+    d.rounded_rectangle(
+        [60, 160, W - 120, 160 + 60 * len(msg) + 60], radius=24, fill=(0, 92, 75)
+    )
+    for k, line in enumerate(msg):
+        d.text((100, 200 + k * 60), line, font=font(INTER, 36), fill=(233, 237, 239))
+    d.text(
+        (W - 260, 160 + 60 * len(msg) + 10),
+        "10:42 pm",
+        font=font(INTER, 26),
+        fill=(180, 200, 195),
+    )
+    truth = [
+        {
+            "weekday": 1,
+            "start": "09:00",
+            "end": "10:00",
+            "subject": "Maths",
+            "subject_name": "Maths",
+            "classroom": "R12",
+        },
+        {
+            "weekday": 1,
+            "start": "10:00",
+            "end": "11:00",
+            "subject": "Physics",
+            "subject_name": "Physics",
+            "classroom": "R14",
+        },
+        {
+            "weekday": 2,
+            "start": "11:30",
+            "end": "12:30",
+            "subject": "Chemistry",
+            "subject_name": "Chemistry",
+            "classroom": "Lab 2",
+        },
+        {
+            "weekday": 2,
+            "start": "14:00",
+            "end": "16:00",
+            "subject": "Physics Lab",
+            "subject_name": "Physics Lab",
+            "classroom": "PL-1",
+        },
+        {
+            "weekday": 4,
+            "start": "09:00",
+            "end": "10:00",
+            "subject": "Maths",
+            "subject_name": "Maths",
+            "classroom": "R12",
+        },
+    ]
+    img.save(out / "h8_chat_message.png")
+    fixtures["h8_chat_message.png"] = {
+        "format": "dark chat screenshot of a typed timetable, dotted 12-hour times, rooms in brackets",
+        "classes": truth,
+    }
+    return fixtures
+
+
 def _truth(fixtures):
     """Truth rows in the milestone 9 save shape. A code-only grid accepts
     either the course code or its full name as the subject."""
@@ -725,17 +1015,45 @@ def _truth(fixtures):
             if c["subject_name"] != c["subject"]:
                 row["subject_accept"] = [c["subject_name"]]
             rows.append(row)
-        cases.append({"file": name, "format": spec["format"], "classes": rows})
+        case = {"file": name, "format": spec["format"], "classes": rows}
+        if name in UNSUPPORTED:
+            case["supported"] = False
+        cases.append(case)
     return {"cases": cases}
+
+
+# Held-out fixtures move to tuning once code changes in response to them.
+# h1 and h4: the milestone 10 plan handles multi-line headers, merges over
+# three periods and batch splits. h2 and h6: Task 027b stopped reading a
+# failed grid as a list after they produced wrong rows. h8: Task 027b fixed
+# "P" of "Physics" being read as pm, and rooms like "(Lab 2)".
+PROMOTED = (
+    "h1_multiline_headers.png",
+    "h4_small_batch_split.png",
+    "h2_period_numbers.png",
+    "h6_calendar_week.png",
+    "h8_chat_message.png",
+)
+# Layouts outside milestone 10 (plan section "Out of scope"). Extraction must
+# return no wrong rows for them, ideally none at all.
+UNSUPPORTED = ("h2_period_numbers.png",)
 
 
 def main():
     random.seed(7)
-    for split, build in (("tuning", tuning), ("heldout", heldout)):
-        out = ROOT / split
-        out.mkdir(parents=True, exist_ok=True)
-        fixtures = build(out)
-        (out / "truth.json").write_text(json.dumps(_truth(fixtures), indent=2) + "\n")
+    tuning_dir, heldout_dir = ROOT / "tuning", ROOT / "heldout"
+    for d in (tuning_dir, heldout_dir):
+        d.mkdir(parents=True, exist_ok=True)
+    sets = {"tuning": tuning(tuning_dir), "heldout": heldout(heldout_dir)}
+    sets["heldout"].update(heldout_second(heldout_dir))
+    sets["heldout"].update(heldout_third(heldout_dir))
+    for name in PROMOTED:
+        (heldout_dir / name).replace(tuning_dir / name)
+        sets["tuning"][name] = sets["heldout"].pop(name)
+    for split, fixtures in sets.items():
+        (ROOT / split / "truth.json").write_text(
+            json.dumps(_truth(fixtures), indent=2) + "\n"
+        )
         print(split, {k: len(v["classes"]) for k, v in fixtures.items()})
 
 
