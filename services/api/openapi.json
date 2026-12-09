@@ -25,6 +25,61 @@
         "title": "BlockedOut",
         "type": "object"
       },
+      "ClassIn": {
+        "additionalProperties": false,
+        "description": "One weekly class in a save. Send `id` to keep an existing class (so\nlater cancellations still refer to it); leave it out for a new class.",
+        "properties": {
+          "classroom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classroom"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          },
+          "weekday": {
+            "maximum": 7.0,
+            "minimum": 1.0,
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "start",
+          "end",
+          "subject"
+        ],
+        "title": "ClassIn",
+        "type": "object"
+      },
       "ClassOut": {
         "properties": {
           "classroom": {
@@ -71,6 +126,52 @@
           "classroom"
         ],
         "title": "ClassOut",
+        "type": "object"
+      },
+      "ClassesUpdate": {
+        "additionalProperties": false,
+        "description": "Body of PUT /api/v1/me/semesters/{id}/classes: the whole week.\n\nSaved atomically. With `confirm`, the saved week is also confirmed as\ncomplete in the same transaction (decision 040).",
+        "properties": {
+          "base_version": {
+            "minimum": 0.0,
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassIn"
+            },
+            "maxItems": 100,
+            "title": "Classes",
+            "type": "array"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "base_version",
+          "classes"
+        ],
+        "title": "ClassesUpdate",
+        "type": "object"
+      },
+      "ConfirmBody": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/me/semesters/{id}/confirm: the revision the owner\nsaw and declares complete. Refused if the timetable changed since.",
+        "properties": {
+          "revision": {
+            "minimum": 0.0,
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "ConfirmBody",
         "type": "object"
       },
       "FriendDetails": {
@@ -3482,6 +3583,134 @@
           }
         ],
         "summary": "Update Semester",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/classes": {
+      "put": {
+        "description": "Replace the week's classes atomically, optionally confirming them.\n\nSubject and classroom edits keep readiness; any change to weekdays or\ntimes invalidates it unless `confirm` is set.",
+        "operationId": "save_classes_api_v1_me_semesters__semester_id__classes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemesterTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended or stale_version"
+          },
+          "422": {
+            "description": "classes_overlap (with overlapping position pairs), unknown_class, duplicate_class_id or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Classes",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/confirm": {
+      "post": {
+        "description": "Confirm the timetable as complete, including a genuinely empty one.",
+        "operationId": "confirm_timetable_api_v1_me_semesters__semester_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemesterTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended or stale_revision"
+          },
+          "422": {
+            "description": "invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Timetable",
         "tags": [
           "timetable"
         ]

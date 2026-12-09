@@ -596,6 +596,49 @@ export interface paths {
     patch: operations["update_semester_api_v1_me_semesters__semester_id__patch"];
     trace?: never;
   };
+  "/api/v1/me/semesters/{semester_id}/classes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Classes
+     * @description Replace the week's classes atomically, optionally confirming them.
+     *
+     *     Subject and classroom edits keep readiness; any change to weekdays or
+     *     times invalidates it unless `confirm` is set.
+     */
+    put: operations["save_classes_api_v1_me_semesters__semester_id__classes_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm Timetable
+     * @description Confirm the timetable as complete, including a genuinely empty one.
+     */
+    post: operations["confirm_timetable_api_v1_me_semesters__semester_id__confirm_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/semesters/{semester_id}/end": {
     parameters: {
       query?: never;
@@ -717,6 +760,25 @@ export interface components {
       /** Username */
       username: string;
     };
+    /**
+     * ClassIn
+     * @description One weekly class in a save. Send `id` to keep an existing class (so
+     *     later cancellations still refer to it); leave it out for a new class.
+     */
+    ClassIn: {
+      /** Classroom */
+      classroom?: string | null;
+      /** End */
+      end: string;
+      /** Id */
+      id?: string | null;
+      /** Start */
+      start: string;
+      /** Subject */
+      subject: string;
+      /** Weekday */
+      weekday: number;
+    };
     /** ClassOut */
     ClassOut: {
       /** Classroom */
@@ -734,6 +796,33 @@ export interface components {
       subject: string;
       /** Weekday */
       weekday: number;
+    };
+    /**
+     * ClassesUpdate
+     * @description Body of PUT /api/v1/me/semesters/{id}/classes: the whole week.
+     *
+     *     Saved atomically. With `confirm`, the saved week is also confirmed as
+     *     complete in the same transaction (decision 040).
+     */
+    ClassesUpdate: {
+      /** Base Version */
+      base_version: number;
+      /** Classes */
+      classes: components["schemas"]["ClassIn"][];
+      /**
+       * Confirm
+       * @default false
+       */
+      confirm: boolean;
+    };
+    /**
+     * ConfirmBody
+     * @description Body of POST /api/v1/me/semesters/{id}/confirm: the revision the owner
+     *     saw and declares complete. Refused if the timetable changed since.
+     */
+    ConfirmBody: {
+      /** Revision */
+      revision: number;
     };
     /**
      * FriendDetails
@@ -3250,6 +3339,128 @@ export interface operations {
         content?: never;
       };
       /** @description semester_ended or stale_version */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  save_classes_api_v1_me_semesters__semester_id__classes_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ClassesUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SemesterTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or stale_version */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description classes_overlap (with overlapping position pairs), unknown_class, duplicate_class_id or invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  confirm_timetable_api_v1_me_semesters__semester_id__confirm_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SemesterTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or stale_revision */
       409: {
         headers: {
           [name: string]: unknown;

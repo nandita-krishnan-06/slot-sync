@@ -14,14 +14,20 @@ import uuid
 from datetime import datetime
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.profiles.models import Profile
 from app.timetable.models import Semester, TimetableClass
-from app.timetable.rules import format_hhmm, semester_number
+from app.timetable.rules import (
+    availability_changed,
+    format_hhmm,
+    overlapping_pairs,
+    semester_number,
+)
 from app.timetable.schemas import (
+    ClassesUpdate,
     ClassOut,
     MyTimetable,
     SemesterCreate,
@@ -241,3 +247,112 @@ def delete_semester(db: Session, me: uuid.UUID, semester_id: uuid.UUID) -> None:
     semester = get_owned(db, me, semester_id, lock=True)
     db.delete(semester)  # its classes go with it (ON DELETE CASCADE)
     db.commit()
+
+
+def replace_classes(
+    db: Session, me: uuid.UUID, semester_id: uuid.UUID, body: ClassesUpdate
+) -> Semester:
+    """Save the whole week atomically, optionally confirming it.
+
+    The new list replaces the old: classes sent with an id are updated in
+    place (ids stay stable), classes without one are added, and the rest are
+    deleted. Overlaps are refused before anything is written, listing every
+    conflicting pair by position in the request, so the previous timetable
+    stays intact (AC-12). Only a change to the week's busy times increases
+    `revision` and so invalidates readiness; subject and classroom edits
+    increase only `version` (decision D9).
+    """
+    semester = get_active_owned(db, me, semester_id)
+    check_version(semester, body.base_version)
+
+    sent_ids = [c.id for c in body.classes if c.id is not None]
+    if len(sent_ids) != len(set(sent_ids)):
+        raise error(422, "duplicate_class_id")
+    existing = {
+        row.id: row
+        for row in db.scalars(
+            select(TimetableClass).where(TimetableClass.semester_id == semester.id)
+        )
+    }
+    if any(class_id not in existing for class_id in sent_ids):
+        raise error(422, "unknown_class")
+
+    new_slots = [c.slot for c in body.classes]
+    pairs = overlapping_pairs(new_slots)
+    if pairs:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "classes_overlap", "overlaps": [list(p) for p in pairs]},
+        )
+
+    old_slots = [(r.weekday, r.start_minute, r.end_minute) for r in existing.values()]
+    old_rows = {
+        r.id: (r.weekday, r.start_minute, r.end_minute, r.subject, r.classroom)
+        for r in existing.values()
+    }
+
+    # Two classes may trade times within one save; check overlap at commit.
+    db.execute(text("SET CONSTRAINTS app.ex_timetable_classes_no_overlap DEFERRED"))
+    kept = set(sent_ids)
+    changed = False
+    for class_id, row in existing.items():
+        if class_id not in kept:
+            db.delete(row)
+            changed = True
+    for item in body.classes:
+        weekday, start, end = item.slot
+        values = (weekday, start, end, item.subject, item.classroom)
+        if item.id is None:
+            db.add(
+                TimetableClass(
+                    semester_id=semester.id,
+                    weekday=weekday,
+                    start_minute=start,
+                    end_minute=end,
+                    subject=item.subject,
+                    classroom=item.classroom,
+                )
+            )
+            changed = True
+        elif old_rows[item.id] != values:
+            row = existing[item.id]
+            row.weekday, row.start_minute, row.end_minute = weekday, start, end
+            row.subject, row.classroom = item.subject, item.classroom
+            changed = True
+
+    if changed:
+        semester.version += 1
+        semester.updated_at = func.now()
+        if availability_changed(old_slots, new_slots):
+            semester.revision += 1
+    if body.confirm:
+        _confirm(db, semester)
+    db.commit()
+    db.refresh(semester)
+    return semester
+
+
+def _confirm(db: Session, semester: Semester) -> None:
+    # Confirming the already-confirmed revision keeps the original time.
+    if semester.confirmed_revision != semester.revision:
+        # Read the clock first: the query would autoflush a half-set row.
+        moment = _clock(db)
+        semester.confirmed_revision = semester.revision
+        semester.confirmed_at = moment
+
+
+def confirm(
+    db: Session, me: uuid.UUID, semester_id: uuid.UUID, revision: int
+) -> Semester:
+    """Declare the week complete as the owner saw it, including when empty.
+
+    Refused with 409 if the timetable's busy times changed since the owner
+    looked (another tab saved), so nobody confirms a week they did not see.
+    """
+    semester = get_active_owned(db, me, semester_id)
+    if semester.revision != revision:
+        raise error(409, "stale_revision")
+    _confirm(db, semester)
+    db.commit()
+    db.refresh(semester)
+    return semester
