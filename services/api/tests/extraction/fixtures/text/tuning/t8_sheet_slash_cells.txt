@@ -1,0 +1,7 @@
+	Mon	Tue	Wed	Thu	Fri
+9:00 AM - 10:00 AM	Maths/R12		Physics/R14		Maths/R12
+10:00 AM - 11:00 AM		Chemistry/R14		English/R3	
+					
+11:15 AM - 12:15 PM	English/R3	Maths/R12			Physics/R14
+12:15 PM - 1:00 PM	LUNCH	LUNCH	LUNCH	LUNCH	LUNCH
+1:00 PM - 2:00 PM			Chemistry/R14	Physics/R14	

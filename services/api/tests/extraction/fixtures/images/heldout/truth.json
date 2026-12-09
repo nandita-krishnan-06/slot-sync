@@ -1,172 +1,6 @@
 {
   "cases": [
     {
-      "file": "h1_multiline_headers.png",
-      "format": "two-line AM/PM headers ('9:00 AM / to / 9:55 AM'), 3-line cells with faculty initials",
-      "classes": [
-        {
-          "weekday": 1,
-          "start": "09:00",
-          "end": "09:55",
-          "subject": "Machine Learning",
-          "classroom": "R-401"
-        },
-        {
-          "weekday": 1,
-          "start": "09:55",
-          "end": "10:50",
-          "subject": "Compiler Design",
-          "classroom": "R-402"
-        },
-        {
-          "weekday": 1,
-          "start": "13:45",
-          "end": "14:40",
-          "subject": "Cloud Computing",
-          "classroom": "R-110"
-        },
-        {
-          "weekday": 2,
-          "start": "11:05",
-          "end": "12:00",
-          "subject": "Soft Skills",
-          "classroom": "SEM-HALL"
-        },
-        {
-          "weekday": 2,
-          "start": "12:00",
-          "end": "12:55",
-          "subject": "Machine Learning",
-          "classroom": "R-401"
-        },
-        {
-          "weekday": 3,
-          "start": "09:00",
-          "end": "09:55",
-          "subject": "Compiler Design",
-          "classroom": "R-402"
-        },
-        {
-          "weekday": 3,
-          "start": "14:40",
-          "end": "15:35",
-          "subject": "Cloud Computing",
-          "classroom": "R-110"
-        },
-        {
-          "weekday": 4,
-          "start": "09:55",
-          "end": "10:50",
-          "subject": "Machine Learning",
-          "classroom": "R-401"
-        },
-        {
-          "weekday": 4,
-          "start": "11:05",
-          "end": "12:00",
-          "subject": "Cloud Computing",
-          "classroom": "R-110"
-        },
-        {
-          "weekday": 4,
-          "start": "13:45",
-          "end": "14:40",
-          "subject": "Compiler Design",
-          "classroom": "R-402"
-        },
-        {
-          "weekday": 5,
-          "start": "09:00",
-          "end": "09:55",
-          "subject": "Soft Skills",
-          "classroom": "SEM-HALL"
-        },
-        {
-          "weekday": 5,
-          "start": "12:00",
-          "end": "12:55",
-          "subject": "Compiler Design",
-          "classroom": "R-402"
-        }
-      ]
-    },
-    {
-      "file": "h2_period_numbers.png",
-      "format": "period numbers (I-VI) in the header; timings in a separate table",
-      "classes": [
-        {
-          "weekday": 1,
-          "start": "08:45",
-          "end": "09:40",
-          "subject": "Thermodynamics",
-          "classroom": "M-12"
-        },
-        {
-          "weekday": 1,
-          "start": "10:50",
-          "end": "11:45",
-          "subject": "Fluid Mechanics",
-          "classroom": "M-14"
-        },
-        {
-          "weekday": 2,
-          "start": "09:40",
-          "end": "10:35",
-          "subject": "Machine Drawing",
-          "classroom": "D-HALL"
-        },
-        {
-          "weekday": 2,
-          "start": "13:30",
-          "end": "14:25",
-          "subject": "Thermodynamics",
-          "classroom": "M-12"
-        },
-        {
-          "weekday": 3,
-          "start": "08:45",
-          "end": "09:40",
-          "subject": "Fluid Mechanics",
-          "classroom": "M-14"
-        },
-        {
-          "weekday": 3,
-          "start": "11:45",
-          "end": "12:40",
-          "subject": "Thermodynamics",
-          "classroom": "M-12"
-        },
-        {
-          "weekday": 4,
-          "start": "10:50",
-          "end": "11:45",
-          "subject": "Machine Drawing",
-          "classroom": "D-HALL"
-        },
-        {
-          "weekday": 4,
-          "start": "14:25",
-          "end": "15:20",
-          "subject": "Fluid Mechanics",
-          "classroom": "M-14"
-        },
-        {
-          "weekday": 5,
-          "start": "09:40",
-          "end": "10:35",
-          "subject": "Thermodynamics",
-          "classroom": "M-12"
-        },
-        {
-          "weekday": 6,
-          "start": "08:45",
-          "end": "09:40",
-          "subject": "Fluid Mechanics",
-          "classroom": "M-14"
-        }
-      ]
-    },
-    {
       "file": "h3_transposed_photo.jpg",
       "format": "days as columns, serif font, photographed",
       "classes": [
@@ -236,85 +70,189 @@
       ]
     },
     {
-      "file": "h4_small_batch_split.png",
-      "format": "MON/TUE labels, 12px text, 3-period labs, batch-split cells (B1/B2)",
+      "file": "h5_colour_blocks.png",
+      "format": "colour-filled cells with white text, two-line headers without 'to', room in brackets, no rules",
       "classes": [
         {
           "weekday": 1,
           "start": "09:00",
           "end": "09:50",
-          "subject": "DS (L)",
-          "classroom": "F-21"
+          "subject": "CS301",
+          "classroom": "LH-3"
         },
         {
           "weekday": 1,
+          "start": "11:00",
+          "end": "11:50",
+          "subject": "MA301",
+          "classroom": "LH-3"
+        },
+        {
+          "weekday": 1,
+          "start": "14:00",
+          "end": "14:50",
+          "subject": "CS303",
+          "classroom": "LH-5"
+        },
+        {
+          "weekday": 2,
           "start": "09:50",
           "end": "10:40",
-          "subject": "OOP (L)",
-          "classroom": "F-21"
-        },
-        {
-          "weekday": 1,
-          "start": "13:10",
-          "end": "15:40",
-          "subject": "B1: DS LAB / B2: OOP LAB",
-          "classroom": "LAB-3"
+          "subject": "CS303",
+          "classroom": "LH-5"
         },
         {
           "weekday": 2,
-          "start": "10:40",
-          "end": "11:30",
-          "subject": "COA (L)",
-          "classroom": "F-22"
-        },
-        {
-          "weekday": 2,
-          "start": "11:30",
-          "end": "12:20",
-          "subject": "DS (T)",
-          "classroom": "F-22"
+          "start": "11:50",
+          "end": "12:40",
+          "subject": "HU301",
+          "classroom": "SH-1"
         },
         {
           "weekday": 3,
           "start": "09:00",
           "end": "09:50",
-          "subject": "OOP (L)",
-          "classroom": "F-21"
+          "subject": "MA301",
+          "classroom": "LH-3"
         },
         {
           "weekday": 3,
           "start": "09:50",
           "end": "10:40",
-          "subject": "COA (L)",
-          "classroom": "F-21"
+          "subject": "CS301",
+          "classroom": "LH-3"
         },
         {
           "weekday": 3,
-          "start": "14:00",
-          "end": "14:50",
-          "subject": "DS (L)",
-          "classroom": "F-23"
+          "start": "14:50",
+          "end": "15:40",
+          "subject": "CS303",
+          "classroom": "LH-5"
         },
         {
           "weekday": 4,
-          "start": "13:10",
-          "end": "15:40",
-          "subject": "B1: OOP LAB / B2: DS LAB",
-          "classroom": "LAB-3"
+          "start": "11:00",
+          "end": "11:50",
+          "subject": "HU301",
+          "classroom": "SH-1"
+        },
+        {
+          "weekday": 4,
+          "start": "14:00",
+          "end": "14:50",
+          "subject": "CS301",
+          "classroom": "LH-3"
         },
         {
           "weekday": 5,
           "start": "09:00",
           "end": "09:50",
-          "subject": "COA (T)",
-          "classroom": "F-22"
+          "subject": "CS303",
+          "classroom": "LH-5"
         },
         {
           "weekday": 5,
-          "start": "10:40",
-          "end": "11:30",
-          "subject": "DS (L)",
-          "classroom": "F-21"
+          "start": "11:50",
+          "end": "12:40",
+          "subject": "MA301",
+          "classroom": "LH-3"
+        }
+      ]
+    },
+    {
+      "file": "h7_hour_only_headers.png",
+      "format": "hour-only header ranges ('9-10', '12-1'), 'Subject - Room' cells, Saturday",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "10:00",
+          "subject": "Maths",
+          "classroom": "R12"
+        },
+        {
+          "weekday": 1,
+          "start": "10:00",
+          "end": "11:00",
+          "subject": "Physics",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 1,
+          "start": "14:00",
+          "end": "15:00",
+          "subject": "English",
+          "classroom": "R3"
+        },
+        {
+          "weekday": 2,
+          "start": "10:00",
+          "end": "11:00",
+          "subject": "Chemistry",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 2,
+          "start": "11:00",
+          "end": "12:00",
+          "subject": "Maths",
+          "classroom": "R12"
+        },
+        {
+          "weekday": 3,
+          "start": "09:00",
+          "end": "10:00",
+          "subject": "Physics",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 3,
+          "start": "12:00",
+          "end": "13:00",
+          "subject": "English",
+          "classroom": "R3"
+        },
+        {
+          "weekday": 3,
+          "start": "15:00",
+          "end": "16:00",
+          "subject": "Chemistry",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 4,
+          "start": "11:00",
+          "end": "12:00",
+          "subject": "Maths",
+          "classroom": "R12"
+        },
+        {
+          "weekday": 5,
+          "start": "09:00",
+          "end": "10:00",
+          "subject": "Chemistry",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 5,
+          "start": "14:00",
+          "end": "15:00",
+          "subject": "Physics",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 6,
+          "start": "09:00",
+          "end": "10:00",
+          "subject": "Maths",
+          "classroom": "R12"
+        },
+        {
+          "weekday": 6,
+          "start": "10:00",
+          "end": "11:00",
+          "subject": "English",
+          "classroom": "R3"
         }
       ]
     }

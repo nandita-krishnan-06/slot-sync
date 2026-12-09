@@ -57,6 +57,9 @@ class Case:
     path: Path
     format: str
     classes: tuple[Mapping, ...]
+    # False for layouts outside milestone 10's scope: extraction must not
+    # propose wrong rows for them, but is not expected to read them.
+    supported: bool = True
 
     @property
     def name(self) -> str:
@@ -72,6 +75,7 @@ def _read_cases(directory: Path, kind: str | None, split: str) -> list[Case]:
             directory / c["file"],
             c["format"],
             tuple(c["classes"]),
+            c.get("supported", True),
         )
         for c in truth["cases"]
     ]

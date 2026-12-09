@@ -317,6 +317,82 @@
           "classroom": "R-402"
         }
       ]
+    },
+    {
+      "file": "t8_sheet_slash_cells.txt",
+      "format": "sheet copy, days as columns, AM/PM time rows, 'Subject/Room' cells, a LUNCH row and a blank row",
+      "classes": [
+        {
+          "weekday": 1,
+          "start": "09:00",
+          "end": "10:00",
+          "subject": "Maths",
+          "classroom": "R12"
+        },
+        {
+          "weekday": 3,
+          "start": "09:00",
+          "end": "10:00",
+          "subject": "Physics",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 5,
+          "start": "09:00",
+          "end": "10:00",
+          "subject": "Maths",
+          "classroom": "R12"
+        },
+        {
+          "weekday": 2,
+          "start": "10:00",
+          "end": "11:00",
+          "subject": "Chemistry",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 4,
+          "start": "10:00",
+          "end": "11:00",
+          "subject": "English",
+          "classroom": "R3"
+        },
+        {
+          "weekday": 1,
+          "start": "11:15",
+          "end": "12:15",
+          "subject": "English",
+          "classroom": "R3"
+        },
+        {
+          "weekday": 2,
+          "start": "11:15",
+          "end": "12:15",
+          "subject": "Maths",
+          "classroom": "R12"
+        },
+        {
+          "weekday": 5,
+          "start": "11:15",
+          "end": "12:15",
+          "subject": "Physics",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 3,
+          "start": "13:00",
+          "end": "14:00",
+          "subject": "Chemistry",
+          "classroom": "R14"
+        },
+        {
+          "weekday": 4,
+          "start": "13:00",
+          "end": "14:00",
+          "subject": "Physics",
+          "classroom": "R14"
+        }
+      ]
     }
   ]
 }
