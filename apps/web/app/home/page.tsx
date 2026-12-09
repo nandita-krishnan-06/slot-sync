@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import { Avatar } from "@/components/avatar";
+import { publicEnv } from "@/lib/env";
+import { listFriendRequests } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
 
 export const metadata = { title: "Home · SlotSync" };
@@ -12,6 +14,13 @@ const LINK =
 
 export default async function HomePage() {
   const gate = await requireProfile("/home");
+  // The People link shows how many requests are waiting; if the count cannot
+  // be loaded the link still works, so the failure is not shown here.
+  const requests =
+    gate.state === "ready"
+      ? await listFriendRequests(publicEnv().apiBaseUrl, gate.accessToken)
+      : null;
+  const waiting = requests?.ok ? requests.value.incoming.length : 0;
 
   return (
     <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
@@ -60,11 +69,20 @@ export default async function HomePage() {
               </ol>
             </section>
 
-            <p>
-              <Link href="/profile" className={LINK}>
-                View or edit your profile
-              </Link>
-            </p>
+            <ul className="space-y-2">
+              <li>
+                <Link href="/people" className={LINK}>
+                  People
+                  {waiting > 0 &&
+                    ` (${waiting} friend ${waiting === 1 ? "request" : "requests"} waiting)`}
+                </Link>
+              </li>
+              <li>
+                <Link href="/profile" className={LINK}>
+                  View or edit your profile
+                </Link>
+              </li>
+            </ul>
           </>
         )}
         <form action={signOut}>

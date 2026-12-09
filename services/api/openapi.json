@@ -1,6 +1,66 @@
 {
   "components": {
     "schemas": {
+      "FriendRequestCreate": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/friend-requests.",
+        "properties": {
+          "username": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "FriendRequestCreate",
+        "type": "object"
+      },
+      "FriendRequestOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonSummary"
+          }
+        },
+        "required": [
+          "person",
+          "created_at"
+        ],
+        "title": "FriendRequestOut",
+        "type": "object"
+      },
+      "FriendRequestsOut": {
+        "description": "The caller's pending requests, newest first.",
+        "properties": {
+          "incoming": {
+            "items": {
+              "$ref": "#/components/schemas/FriendRequestOut"
+            },
+            "title": "Incoming",
+            "type": "array"
+          },
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/FriendRequestOut"
+            },
+            "title": "Outgoing",
+            "type": "array"
+          }
+        },
+        "required": [
+          "incoming",
+          "outgoing"
+        ],
+        "title": "FriendRequestsOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -43,6 +103,56 @@
           "profile"
         ],
         "title": "MeResponse",
+        "type": "object"
+      },
+      "PersonCard": {
+        "description": "A person as the caller sees them, with the caller's relationship to them.",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "relationship": {
+            "enum": [
+              "self",
+              "none",
+              "outgoing_request",
+              "incoming_request",
+              "friends"
+            ],
+            "title": "Relationship",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "relationship"
+        ],
+        "title": "PersonCard",
+        "type": "object"
+      },
+      "PersonSummary": {
+        "description": "The least a person reveals to anyone who knows their username (D5).",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name"
+        ],
+        "title": "PersonSummary",
         "type": "object"
       },
       "ProfileCreate": {
@@ -390,6 +500,252 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/friend-requests": {
+      "get": {
+        "description": "The caller's pending incoming and outgoing requests, newest first.",
+        "operationId": "list_friend_requests_api_v1_friend_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendRequestsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Friend Requests",
+        "tags": [
+          "people"
+        ]
+      },
+      "post": {
+        "description": "Ask someone to be friends. Friendship starts only when they accept.\n\nIf they have already asked the caller, this is refused with\nincoming_request_exists: accept theirs instead (decision D2).",
+        "operationId": "send_friend_request_api_v1_friend_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FriendRequestCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found"
+          },
+          "409": {
+            "description": "already_friends, request_exists, incoming_request_exists or pending_limit_reached"
+          },
+          "422": {
+            "description": "self_request or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Friend Request",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/friend-requests/{username}": {
+      "delete": {
+        "description": "Withdraw a request the caller sent to this person.",
+        "operationId": "cancel_friend_request_api_v1_friend_requests__username__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found or request_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Friend Request",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/friend-requests/{username}/accept": {
+      "post": {
+        "description": "Accept a request this person sent. Repeating it after success is harmless.",
+        "operationId": "accept_friend_request_api_v1_friend_requests__username__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found or request_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Friend Request",
+        "tags": [
+          "people"
+        ]
+      }
+    },
+    "/api/v1/friend-requests/{username}/decline": {
+      "post": {
+        "description": "Decline a request this person sent. They may ask again later (decision D3).",
+        "operationId": "decline_friend_request_api_v1_friend_requests__username__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found or request_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Decline Friend Request",
+        "tags": [
+          "people"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -529,6 +885,65 @@
         "summary": "Create My Profile",
         "tags": [
           "profiles"
+        ]
+      }
+    },
+    "/api/v1/people/{username}": {
+      "get": {
+        "description": "Look a person up by exact username (case-insensitive).",
+        "operationId": "read_person_api_v1_people__username__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Username",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "person_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Person",
+        "tags": [
+          "people"
         ]
       }
     },

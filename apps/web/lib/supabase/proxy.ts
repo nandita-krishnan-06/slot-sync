@@ -5,6 +5,7 @@ import { publicEnv } from "@/lib/env";
 const PROTECTED_PREFIXES = [
   "/home",
   "/onboarding",
+  "/people",
   "/profile",
   "/reset-password",
 ];

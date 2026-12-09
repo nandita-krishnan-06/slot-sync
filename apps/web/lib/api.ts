@@ -16,7 +16,7 @@ export type MeResult =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIMEOUT_MS = 8000;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
@@ -49,7 +49,7 @@ function parseMe(body: unknown): Me | null {
   return parsed ? { id, createdAt, profile: parsed } : null;
 }
 
-function request(
+export function request(
   apiBaseUrl: string,
   path: string,
   accessToken: string,

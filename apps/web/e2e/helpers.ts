@@ -1,0 +1,78 @@
+import {
+  expect,
+  type APIRequestContext,
+  type Browser,
+  type Page,
+} from "@playwright/test";
+
+const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
+export const PASSWORD = "correct-horse-battery-1";
+
+export async function confirmationLink(
+  request: APIRequestContext,
+  email: string,
+  subject = "",
+): Promise<string> {
+  // Mailpit is Supabase's local SMTP catcher; poll until the email arrives.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const search = await request.get(`${MAILPIT}/api/v1/search`, {
+      params: {
+        query: subject ? `to:"${email}" subject:"${subject}"` : `to:"${email}"`,
+      },
+    });
+    const { messages } = (await search.json()) as {
+      messages: { ID: string }[];
+    };
+    if (messages?.length) {
+      const message = await request.get(
+        `${MAILPIT}/api/v1/message/${messages[0].ID}`,
+      );
+      const { Text, HTML } = (await message.json()) as {
+        Text: string;
+        HTML: string;
+      };
+      const match = `${Text}\n${HTML}`.match(
+        /https?:\/\/[^\s"'<>]+\/auth\/v1\/verify[^\s"'<>]+/,
+      );
+      if (match) return match[0].replaceAll("&amp;", "&");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  throw new Error(`No confirmation email for ${email}`);
+}
+
+/**
+ * Signs up a new account in its own browser context, confirms it through
+ * Mailpit and finishes onboarding. Returns the signed-in page and username.
+ */
+export async function onboardedPerson(
+  browser: Browser,
+  request: APIRequestContext,
+  displayName: string,
+): Promise<{ page: Page; username: string }> {
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const email = `e2e-${suffix}@example.test`;
+  const username = `e2e_${suffix}`;
+  const page = await (await browser.newContext()).newPage();
+
+  await page.goto("/sign-up");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toContainText("Check your email");
+  await page.goto(await confirmationLink(request, email));
+  await expect(page).toHaveURL(/\/onboarding$/);
+
+  await page.getByLabel("Your name").fill(displayName);
+  await page.getByLabel("Username").fill(username);
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Search for your university").fill("bombay");
+  await page
+    .getByRole("radio", { name: /Indian Institute of Technology Bombay/ })
+    .check();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  return { page, username };
+}
