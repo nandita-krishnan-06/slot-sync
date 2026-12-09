@@ -174,6 +174,25 @@ Milestone 8 adds private groups, invitation links and personal links with QR cod
 
 Joining locks the group row and then the link row, so two people racing for a link's last place are served one after the other ([`app/invites/service.py`](services/api/app/invites/service.py)). The database guarantees that a group's owner is always a member with a deferred foreign key, and hands a group to its longest-standing member if the owner's account is deleted ([migration](services/api/migrations/versions/2026_12_09_0711-c65c1c3be44a_create_groups.py)).
 
+## Timetable and readiness
+
+Milestone 9 adds semesters, the regular weekly timetable and readiness. The same rules apply: a finished profile, usernames instead of user ids, and `Cache-Control: no-store`. Times travel as `HH:MM` in the semester's time zone.
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/v1/me/timetable` | Your active semester with its classes, or `null`, and your ended semesters. |
+| `GET`, `POST /api/v1/me/semesters` | Your semesters, or start one with `{year, term, timezone}`. `409 semester_active` while one is running unless you send `end_current: true` (Start next semester), and `409 semester_number_taken` for a number you already used. |
+| `GET`, `PATCH`, `DELETE /api/v1/me/semesters/{id}` | Read one, change its time zone (with `base_version`; this needs a new confirmation), or delete it with its classes. |
+| `POST /api/v1/me/semesters/{id}/end` | End the active semester. Ended semesters are read-only (`409 semester_ended`). |
+| `PUT /api/v1/me/semesters/{id}/classes` | Save the whole week with `base_version`, the classes, and optionally `confirm: true`. `422 classes_overlap` lists the overlapping pairs, and `409 stale_version` means someone saved first. |
+| `POST /api/v1/me/semesters/{id}/confirm` | Confirm the timetable is complete, sending the `revision` you saw (`409 stale_revision`). An empty week can be confirmed. |
+| `GET /api/v1/timezones` | The time zone names the API accepts. |
+| `GET /api/v1/people/{username}/timetable` | A friend's or group co-member's active timetable, decided by privacy: full, or availability-only with no subject, classroom or semester number. `404 person_not_found` when blocked, `403 no_relationship` otherwise. |
+
+The web pages are `/timetable` (start a semester, edit and confirm the week, grid or agenda), `/timetable/semesters/[id]` (an ended semester) and the timetable section of `/people/[username]`. Home shows the setup state and today's classes.
+
+To follow one save in request order, read [`app/timetable/editor.tsx`](apps/web/app/timetable/editor.tsx) (the week held in the browser and checked before sending), [`app/timetable/actions.ts`](apps/web/app/timetable/actions.ts) (the server action that adds the access token), [`app/timetable/router.py`](services/api/app/timetable/router.py), [`app/timetable/service.py`](services/api/app/timetable/service.py) (`replace_classes`: lock, version check, overlap check, deferred constraint, revision bump) and [`app/timetable/rules.py`](services/api/app/timetable/rules.py) (the pure rules). The [migrations](services/api/migrations/versions/2026_12_09_1345-fcd8de95c5fc_create_timetable.py) hold the database's own guarantees.
+
 ## Web sign-in and sessions
 
 The web app signs students in with Supabase Auth and keeps the session in HTTP cookies through `@supabase/ssr`. Copy `apps/web/.env.example` to `.env.local` and paste the publishable key that `supabase status` prints. With local Supabase, the API and the web app running, open [http://localhost:3000/sign-up](http://localhost:3000/sign-up). Confirmation emails arrive in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).
