@@ -2,11 +2,13 @@
 
 load_facts gathers what app.privacy.policy needs for one owner and viewer.
 Every read of another person's schedule-derived data must go through
-`decide`, so the rule lives in one place.
+`decide`, or `decide_many` when one request asks about many people (search),
+so the rule lives in one place.
 """
 
 import uuid
 from collections import defaultdict
+from collections.abc import Collection
 
 from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -104,6 +106,118 @@ def load_facts(db: Session, owner: uuid.UUID, viewer: uuid.UUID) -> Facts:
 def decide(db: Session, owner: uuid.UUID, viewer: uuid.UUID) -> Decision:
     """What `viewer` may see of `owner`'s schedule-derived information."""
     return effective_visibility(load_facts(db, owner, viewer))
+
+
+def load_facts_many(
+    db: Session, owners: Collection[uuid.UUID], viewer: uuid.UUID
+) -> dict[uuid.UUID, Facts]:
+    """`load_facts` for many owners and one viewer in five queries.
+
+    A group search asks about up to 50 people at once. Calling `load_facts`
+    for each would cost about five round trips per person (the N+1 query
+    problem), so this reads each kind of fact for everyone at once and
+    builds the same `Facts` per owner. The rule itself stays in
+    `effective_visibility`.
+    """
+    wanted = set(owners)
+    others = list(wanted - {viewer})
+    facts: dict[uuid.UUID, Facts] = {}
+    if viewer in wanted:
+        facts[viewer] = Facts(is_self=True, blocked=False, friends=False)
+    if not others:
+        return facts
+
+    blocked: set[uuid.UUID] = set()
+    for blocker, blocked_id in db.execute(
+        select(Block.blocker_id, Block.blocked_id).where(
+            or_(
+                and_(Block.blocker_id == viewer, Block.blocked_id.in_(others)),
+                and_(Block.blocked_id == viewer, Block.blocker_id.in_(others)),
+            )
+        )
+    ):
+        blocked.add(blocked_id if blocker == viewer else blocker)
+
+    friends: set[uuid.UUID] = set()
+    for low, high in db.execute(
+        select(Friendship.user_low_id, Friendship.user_high_id).where(
+            Friendship.status == ACCEPTED,
+            or_(
+                and_(
+                    Friendship.user_low_id == viewer,
+                    Friendship.user_high_id.in_(others),
+                ),
+                and_(
+                    Friendship.user_high_id == viewer,
+                    Friendship.user_low_id.in_(others),
+                ),
+            ),
+        )
+    ):
+        friends.add(high if low == viewer else low)
+
+    overrides = {
+        owner: Visibility(level)
+        for owner, level in db.execute(
+            select(VisibilityOverride.owner_id, VisibilityOverride.visibility).where(
+                VisibilityOverride.owner_id.in_(others),
+                VisibilityOverride.viewer_id == viewer,
+            )
+        )
+    }
+
+    defaults = {
+        owner: Visibility(level)
+        for owner, level in db.execute(
+            select(PrivacySettings.user_id, PrivacySettings.default_visibility).where(
+                PrivacySettings.user_id.in_(others)
+            )
+        )
+    }
+
+    # The owners' membership rows joined to the viewer's in the same groups,
+    # with each owner's setting for that group where one exists.
+    mine = aliased(GroupMember)
+    theirs = aliased(GroupMember)
+    shared: dict[uuid.UUID, list[Visibility | None]] = defaultdict(list)
+    for owner, level in db.execute(
+        select(mine.user_id, GroupVisibility.visibility)
+        .select_from(mine)
+        .join(
+            theirs,
+            and_(theirs.group_id == mine.group_id, theirs.user_id == viewer),
+        )
+        .outerjoin(
+            GroupVisibility,
+            and_(
+                GroupVisibility.user_id == mine.user_id,
+                GroupVisibility.group_id == mine.group_id,
+            ),
+        )
+        .where(mine.user_id.in_(others))
+    ):
+        shared[owner].append(Visibility(level) if level else None)
+
+    for owner in others:
+        facts[owner] = Facts(
+            is_self=False,
+            blocked=owner in blocked,
+            friends=owner in friends,
+            default=defaults.get(owner, DEFAULT_VISIBILITY),
+            override=overrides.get(owner),
+            shared_groups=tuple(shared.get(owner, ())),
+        )
+    return facts
+
+
+def decide_many(
+    db: Session, owners: Collection[uuid.UUID], viewer: uuid.UUID
+) -> dict[uuid.UUID, Decision]:
+    """`decide` for every owner at once: what `viewer` may see of each."""
+    return {
+        owner: effective_visibility(facts)
+        for owner, facts in load_facts_many(db, owners, viewer).items()
+    }
 
 
 def get_privacy(db: Session, me: uuid.UUID) -> PrivacyOut:
