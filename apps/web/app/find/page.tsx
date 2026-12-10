@@ -189,6 +189,9 @@ export default async function FindPage({
         {query.sort !== "earliest" && (
           <input type="hidden" name="sort" value={query.sort} />
         )}
+        {query.view !== "list" && (
+          <input type="hidden" name="view" value={query.view} />
+        )}
         <Picker
           // A new key resets the ticks whenever the address changes them.
           key={`${selected.join(",")}|${query.includeMe}`}

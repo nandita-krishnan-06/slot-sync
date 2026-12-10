@@ -18,6 +18,7 @@ export type SearchPeople = ApiSchemas["SearchPeopleOut"];
 export type Outcome = SearchResult["outcome"];
 export type Preset = NonNullable<SearchBody["preset"]>;
 export type Sort = "earliest" | "longest";
+export type View = "list" | "calendar";
 
 export const PRESETS: readonly { value: Preset; label: string }[] = [
   { value: "today", label: "Today" },
@@ -61,6 +62,9 @@ export type FindQuery = {
   filterEnd: string | null;
   timezone: string | null;
   sort: Sort;
+  view: View;
+  /** Which week of a longer range the calendar shows, from 0. */
+  week: number;
   /** The form was submitted: run the search. A fresh visit only shows it. */
   run: boolean;
 };
@@ -113,6 +117,11 @@ export function parseFindQuery(params: Params): FindQuery {
     filterEnd: match(one(params.fe), TIME),
     timezone: match(one(params.tz), ZONE),
     sort: one(params.sort) === "longest" ? "longest" : "earliest",
+    view: one(params.view) === "calendar" ? "calendar" : "list",
+    week: Math.min(
+      Math.max(Number.parseInt(one(params.week) ?? "", 10) || 0, 0),
+      5,
+    ),
     run,
   };
 }
@@ -156,6 +165,8 @@ export function toSearchParams(query: FindQuery): URLSearchParams {
   }
   if (query.timezone) params.set("tz", query.timezone);
   if (query.sort !== "earliest") params.set("sort", query.sort);
+  if (query.view !== "list") params.set("view", query.view);
+  if (query.week > 0) params.set("week", String(query.week));
   if (query.run) params.set("run", "1");
   return params;
 }
