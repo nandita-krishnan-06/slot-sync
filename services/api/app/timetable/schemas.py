@@ -20,10 +20,15 @@ from pydantic import (
 )
 
 from app.profiles.schemas import _blank_to_none, _clean_text, _length
-from app.timetable.models import DEFAULT_TIMEZONE, MAX_HOLIDAY_DAYS
-from app.timetable.rules import Slot, is_timezone, parse_hhmm
+from app.timetable.models import (
+    DEFAULT_TIMEZONE,
+    MAX_EXAM_PERIOD_DAYS,
+    MAX_HOLIDAY_DAYS,
+)
+from app.timetable.rules import Slot, is_timezone, parse_hhmm, wall_minute
 
 MAX_CLASSES = 100
+MAX_EXAMS = 60  # per exam period (Task 029 decision D6)
 
 SemesterStatus = Literal["active", "ended"]
 
@@ -200,6 +205,119 @@ class HolidayOut(BaseModel):
     first_day: date
     last_day: date
     label: str | None
+
+
+# --- Exam periods and exams (Task 029c) ------------------------------------
+# Wall-clock dates and times in the semester's zone, like the week (D12).
+
+Room = Classroom
+
+
+class ExamPeriodIn(BaseModel):
+    """Body of POST for an exam period. Times default to whole days: from
+    00:00 on the first day to 24:00 on the last (Task 029 decision D2)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start_date: date
+    start: ClockTime = "00:00"
+    end_date: date
+    end: ClockTime = "24:00"
+
+    @model_validator(mode="after")
+    def _valid_span(self) -> "ExamPeriodIn":
+        if self.start == "24:00":
+            raise ValueError("a period starts at 23:59 at the latest")
+        if self.end_at <= self.start_at:
+            raise ValueError("an exam period must end after it starts")
+        if (self.end_date - self.start_date).days > MAX_EXAM_PERIOD_DAYS:
+            raise ValueError(
+                f"an exam period may span at most {MAX_EXAM_PERIOD_DAYS} days"
+            )
+        return self
+
+    @property
+    def start_at(self) -> int:
+        return wall_minute(self.start_date, parse_hhmm(self.start))
+
+    @property
+    def end_at(self) -> int:
+        return wall_minute(self.end_date, parse_hhmm(self.end))
+
+
+class ExamPeriodUpdate(ExamPeriodIn):
+    """Body of PATCH: new boundaries and the version the owner started from.
+    Changing the boundaries invalidates exam readiness."""
+
+    base_version: int = Field(ge=0)
+
+
+class ExamIn(BaseModel):
+    """One exam in a save. Send `id` to keep an existing exam."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: uuid.UUID | None = None
+    date: date
+    start: ClockTime
+    end: ClockTime
+    subject: Subject
+    room: Room = None
+
+    @model_validator(mode="after")
+    def _starts_before_it_ends(self) -> "ExamIn":
+        if parse_hhmm(self.start) >= parse_hhmm(self.end):
+            raise ValueError("an exam must end after it starts, on the same day")
+        return self
+
+    @property
+    def span(self) -> tuple[int, int]:
+        """Wall minutes on the line counted from 2000-01-01."""
+        return (
+            wall_minute(self.date, parse_hhmm(self.start)),
+            wall_minute(self.date, parse_hhmm(self.end)),
+        )
+
+
+class ExamsUpdate(BaseModel):
+    """Body of PUT .../exams: the whole exam list, saved atomically, with
+    optional confirmation in the same transaction (decision 040)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    base_version: int = Field(ge=0)
+    confirm: bool = False
+    exams: list[ExamIn] = Field(max_length=MAX_EXAMS)
+
+
+class ExamPeriodOut(BaseModel):
+    id: uuid.UUID
+    start_date: date
+    start: str  # 'HH:MM'
+    end_date: date
+    end: str  # 'HH:MM', up to '24:00'
+    revision: int
+    version: int
+    confirmed_revision: int | None
+    confirmed_at: datetime | None
+    # True when the owner confirmed the current exam list as complete.
+    ready: bool
+
+
+class ExamOut(BaseModel):
+    id: uuid.UUID
+    date: date
+    start: str
+    end: str
+    subject: str
+    room: str | None
+
+
+class ExamTimetable(BaseModel):
+    """One exam period and its exams, sorted by date then start."""
+
+    period: ExamPeriodOut
+    exams: list[ExamOut]
 
 
 # --- Another person's timetable (Task 026e) -------------------------------

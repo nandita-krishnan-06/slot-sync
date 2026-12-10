@@ -705,6 +705,102 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/semesters/{semester_id}/exam-periods": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Exam Periods
+     * @description The semester's exam periods with their exams, in date order.
+     */
+    get: operations["list_exam_periods_api_v1_me_semesters__semester_id__exam_periods_get"];
+    put?: never;
+    /**
+     * Create Exam Period
+     * @description Add an exam period. Inside it, exams replace regular classes. Its exam
+     *     list starts empty and unconfirmed.
+     */
+    post: operations["create_exam_period_api_v1_me_semesters__semester_id__exam_periods_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/exam-periods/{period_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Exam Period
+     * @description One exam period and its exams.
+     */
+    get: operations["read_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete Exam Period
+     * @description Delete an exam period and its exams.
+     */
+    delete: operations["delete_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__delete"];
+    options?: never;
+    head?: never;
+    /**
+     * Update Exam Period
+     * @description Move the period's start or end. A real change invalidates exam
+     *     readiness. Refused if a saved exam would fall outside.
+     */
+    patch: operations["update_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/exam-periods/{period_id}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm Exams
+     * @description Confirm the exam list as complete, including an empty one.
+     */
+    post: operations["confirm_exams_api_v1_me_semesters__semester_id__exam_periods__period_id__confirm_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/exam-periods/{period_id}/exams": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Exams
+     * @description Replace the period's exams atomically, optionally confirming them.
+     *     Subject and room edits keep exam readiness; date or time changes do not.
+     *     The regular week's readiness is never affected.
+     */
+    put: operations["save_exams_api_v1_me_semesters__semester_id__exam_periods__period_id__exams_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/semesters/{semester_id}/extract": {
     parameters: {
       query?: never;
@@ -1002,6 +1098,161 @@ export interface components {
     ConfirmBody: {
       /** Revision */
       revision: number;
+    };
+    /**
+     * ExamIn
+     * @description One exam in a save. Send `id` to keep an existing exam.
+     */
+    ExamIn: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /** End */
+      end: string;
+      /** Id */
+      id?: string | null;
+      /** Room */
+      room?: string | null;
+      /** Start */
+      start: string;
+      /** Subject */
+      subject: string;
+    };
+    /** ExamOut */
+    ExamOut: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /** End */
+      end: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Room */
+      room: string | null;
+      /** Start */
+      start: string;
+      /** Subject */
+      subject: string;
+    };
+    /**
+     * ExamPeriodIn
+     * @description Body of POST for an exam period. Times default to whole days: from
+     *     00:00 on the first day to 24:00 on the last (Task 029 decision D2).
+     */
+    ExamPeriodIn: {
+      /**
+       * End
+       * @default 24:00
+       */
+      end: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /**
+       * Start
+       * @default 00:00
+       */
+      start: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+    };
+    /** ExamPeriodOut */
+    ExamPeriodOut: {
+      /** Confirmed At */
+      confirmed_at: string | null;
+      /** Confirmed Revision */
+      confirmed_revision: number | null;
+      /** End */
+      end: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Ready */
+      ready: boolean;
+      /** Revision */
+      revision: number;
+      /** Start */
+      start: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /** Version */
+      version: number;
+    };
+    /**
+     * ExamPeriodUpdate
+     * @description Body of PATCH: new boundaries and the version the owner started from.
+     *     Changing the boundaries invalidates exam readiness.
+     */
+    ExamPeriodUpdate: {
+      /** Base Version */
+      base_version: number;
+      /**
+       * End
+       * @default 24:00
+       */
+      end: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /**
+       * Start
+       * @default 00:00
+       */
+      start: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+    };
+    /**
+     * ExamTimetable
+     * @description One exam period and its exams, sorted by date then start.
+     */
+    ExamTimetable: {
+      /** Exams */
+      exams: components["schemas"]["ExamOut"][];
+      period: components["schemas"]["ExamPeriodOut"];
+    };
+    /**
+     * ExamsUpdate
+     * @description Body of PUT .../exams: the whole exam list, saved atomically, with
+     *     optional confirmation in the same transaction (decision 040).
+     */
+    ExamsUpdate: {
+      /** Base Version */
+      base_version: number;
+      /**
+       * Confirm
+       * @default false
+       */
+      confirm: boolean;
+      /** Exams */
+      exams: components["schemas"]["ExamIn"][];
     };
     /**
      * ExtractionOut
@@ -4031,6 +4282,416 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  list_exam_periods_api_v1_me_semesters__semester_id__exam_periods_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamTimetable"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_exam_period_api_v1_me_semesters__semester_id__exam_periods_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExamPeriodIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or too_many_exam_periods (4) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description exam_periods_overlap, date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  read_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        period_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or exam_period_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        period_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or exam_period_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        period_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExamPeriodUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or exam_period_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or stale_version */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description exam_periods_overlap, exams_outside_period (with positions), date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  confirm_exams_api_v1_me_semesters__semester_id__exam_periods__period_id__confirm_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        period_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConfirmBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or exam_period_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or stale_revision */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  save_exams_api_v1_me_semesters__semester_id__exam_periods__period_id__exams_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        period_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExamsUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExamTimetable"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or exam_period_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or stale_version */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description exams_overlap (with position pairs), exams_outside_period (with positions), unknown_exam, duplicate_exam_id or invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

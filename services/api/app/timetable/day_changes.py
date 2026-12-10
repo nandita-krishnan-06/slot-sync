@@ -26,7 +26,7 @@ MAX_HOLIDAYS = 50  # per semester (D8)
 MAX_DAYS_AHEAD = 366  # how far ahead of today a date may be
 
 
-def _check_dates(db: Session, semester, *days: date) -> None:
+def check_dates(db: Session, semester, *days: date) -> None:
     """Refuse dates before the semester began or more than a year ahead.
 
     Before its start the semester's classes never applied, so a change there
@@ -81,7 +81,7 @@ def cancel(
     lesson = _class_in(db, semester.id, class_id)
     if day.isoweekday() != lesson.weekday:
         raise error(422, "not_class_weekday")
-    _check_dates(db, semester, day)
+    check_dates(db, semester, day)
     if db.get(ClassCancellation, (class_id, day)) is None:
         count = db.scalar(
             select(func.count())
@@ -138,7 +138,7 @@ def add_holiday(
     db: Session, me: uuid.UUID, semester_id: uuid.UUID, body: HolidayIn
 ) -> HolidayOut:
     semester = get_active_owned(db, me, semester_id)
-    _check_dates(db, semester, body.first_day, body.last_day)
+    check_dates(db, semester, body.first_day, body.last_day)
     count = db.scalar(
         select(func.count())
         .select_from(AcademicHoliday)
@@ -180,7 +180,7 @@ def replace_holiday(
 ) -> HolidayOut:
     semester = get_active_owned(db, me, semester_id)
     row = _holiday_in(db, semester.id, holiday_id)
-    _check_dates(db, semester, body.first_day, body.last_day)
+    check_dates(db, semester, body.first_day, body.last_day)
     row.first_day, row.last_day, row.label = body.first_day, body.last_day, body.label
     db.commit()
     db.refresh(row)

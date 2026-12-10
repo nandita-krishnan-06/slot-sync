@@ -236,3 +236,137 @@ class AcademicHoliday(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+# Local dates become a number line of minutes counted from this day, so an
+# exclusion constraint can compare wall-clock spans across midnight with
+# plain integer ranges (as the week does with weekday * 1440 + minute).
+WALL_EPOCH = "DATE '2000-01-01'"
+MAX_EXAM_PERIOD_DAYS = 60
+
+
+def _wall(day: str, minute: str) -> str:
+    return f"(({day} - {WALL_EPOCH})::bigint * {MINUTES_PER_DAY} + {minute})"
+
+
+class ExamPeriod(Base):
+    """An exam period of a semester, with its own exam timetable and readiness.
+
+    It runs from `start_date` at `start_minute` to `end_date` at `end_minute`,
+    wall-clock time in the semester's zone, half-open; an end of 24:00 (1440)
+    closes the last day (Task 029 decisions D2, D3). Inside it, exams replace
+    regular classes whether or not they are confirmed (D4). A semester has at
+    most 4 periods (API) that never overlap (exclusion constraint).
+
+    Readiness works like a semester's (074, D5): `revision` rises on every
+    availability-affecting change (an exam added, removed or moved, the
+    period's boundaries, the semester's zone), `confirmed_revision` records
+    what the owner confirmed, and `version` counts every saved change for
+    optimistic concurrency.
+    """
+
+    __tablename__ = "exam_periods"
+    __table_args__ = (
+        CheckConstraint(
+            f"start_minute >= 0 AND start_minute < {MINUTES_PER_DAY}",
+            name="start_minute_range",
+        ),
+        CheckConstraint(
+            f"end_minute >= 0 AND end_minute <= {MINUTES_PER_DAY}",
+            name="end_minute_range",
+        ),
+        CheckConstraint(
+            f"{_wall('end_date', 'end_minute')} > {_wall('start_date', 'start_minute')}"
+            f" AND end_date - start_date <= {MAX_EXAM_PERIOD_DAYS}",
+            name="span_valid",
+        ),
+        CheckConstraint("revision >= 0", name="revision_non_negative"),
+        CheckConstraint("version >= revision", name="version_covers_revision"),
+        CheckConstraint(
+            "confirmed_revision BETWEEN 0 AND revision", name="confirmed_revision_range"
+        ),
+        CheckConstraint(
+            "(confirmed_revision IS NULL) = (confirmed_at IS NULL)",
+            name="confirmation_complete",
+        ),
+        ExcludeConstraint(
+            ("semester_id", "="),
+            (
+                text(
+                    f"int8range({_wall('start_date', 'start_minute')}, "
+                    f"{_wall('end_date', 'end_minute')})"
+                ),
+                "&&",
+            ),
+            name="ex_exam_periods_no_overlap",
+            using="gist",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    semester_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("app.semesters.id", ondelete="CASCADE")
+    )
+    start_date: Mapped[date] = mapped_column(Date)
+    start_minute: Mapped[int] = mapped_column(SmallInteger)
+    end_date: Mapped[date] = mapped_column(Date)
+    end_minute: Mapped[int] = mapped_column(SmallInteger)
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    confirmed_revision: Mapped[int | None] = mapped_column(Integer)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Exam(Base):
+    """One exam: a local date, half-open local minutes, subject and room.
+
+    Like a class it never crosses midnight and may end at 24:00. Exams of a
+    period never overlap; the constraint is deferrable so one save can swap
+    two exams while keeping their ids. The API keeps every exam inside its
+    period (Task 029 decision D6).
+    """
+
+    __tablename__ = "exams"
+    __table_args__ = (
+        CheckConstraint(
+            f"start_minute >= 0 AND start_minute < end_minute "
+            f"AND end_minute <= {MINUTES_PER_DAY}",
+            name="minutes_valid",
+        ),
+        CheckConstraint(_label("subject", 80), name="subject_valid"),
+        CheckConstraint(_label("room", 60), name="room_valid"),
+        ExcludeConstraint(
+            ("period_id", "="),
+            (
+                text(
+                    f"int8range({_wall('local_date', 'start_minute')}, "
+                    f"{_wall('local_date', 'end_minute')})"
+                ),
+                "&&",
+            ),
+            name="ex_exams_no_overlap",
+            using="gist",
+            deferrable=True,
+            initially="IMMEDIATE",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    period_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("app.exam_periods.id", ondelete="CASCADE")
+    )
+    local_date: Mapped[date] = mapped_column(Date)
+    start_minute: Mapped[int] = mapped_column(SmallInteger)
+    end_minute: Mapped[int] = mapped_column(SmallInteger)
+    subject: Mapped[str] = mapped_column(Text)
+    room: Mapped[str | None] = mapped_column(Text)

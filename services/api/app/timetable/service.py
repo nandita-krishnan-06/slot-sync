@@ -14,12 +14,17 @@ import uuid
 from datetime import datetime
 
 from fastapi import HTTPException
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.profiles.models import Profile
-from app.timetable.models import ClassCancellation, Semester, TimetableClass
+from app.timetable.models import (
+    ClassCancellation,
+    ExamPeriod,
+    Semester,
+    TimetableClass,
+)
 from app.timetable.rules import (
     availability_changed,
     format_hhmm,
@@ -228,6 +233,17 @@ def change_timezone(
         semester.revision += 1
         semester.version += 1
         semester.updated_at = func.now()
+        # Exams keep their wall-clock times too, so their real moments move
+        # and every exam timetable needs confirming again (Task 029 D5).
+        db.execute(
+            update(ExamPeriod)
+            .where(ExamPeriod.semester_id == semester.id)
+            .values(
+                revision=ExamPeriod.revision + 1,
+                version=ExamPeriod.version + 1,
+                updated_at=func.now(),
+            )
+        )
     db.commit()
     db.refresh(semester)
     return semester
