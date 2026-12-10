@@ -533,3 +533,18 @@ def test_picker_offers_only_people_you_may_search_with(client, make_person):
     ]
     assert outsider.username not in str(data)
     assert uuid.UUID(group_id)
+
+
+def test_searches_are_rate_limited_per_person(client, make_person, monkeypatch):
+    from app.discovery import router
+
+    limiter = router.RateLimiter(2, 60)
+    monkeypatch.setattr(router, "search_limiter", limiter)
+    a, b = make_person(), make_person()
+    assert ask(client, a).status_code == 200
+    assert ask(client, a).status_code == 200
+    refused = ask(client, a)
+    assert refused.status_code == 429
+    assert refused.json()["detail"]["code"] == "rate_limited"
+    assert 1 <= int(refused.headers["retry-after"]) <= 60
+    assert ask(client, b).status_code == 200  # per person

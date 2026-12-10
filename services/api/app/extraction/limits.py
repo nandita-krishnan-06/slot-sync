@@ -8,10 +8,10 @@ milestone 15 hardening work.
 """
 
 import threading
-import time
-import uuid
-from collections import defaultdict, deque
-from collections.abc import Callable
+
+from app.core.rate_limit import RateLimiter
+
+__all__ = ["RateLimiter", "image_limiter", "ocr_slots", "text_limiter"]
 
 IMAGE_PER_HOUR = 10
 TEXT_PER_HOUR = 30
@@ -21,38 +21,6 @@ OCR_TIMEOUT_SECONDS = 15
 QUEUE_WAIT_SECONDS = 5
 
 
-class RateLimiter:
-    """At most `limit` attempts per person in any rolling hour."""
-
-    def __init__(
-        self,
-        limit: int,
-        window: float = WINDOW_SECONDS,
-        clock: Callable[[], float] = time.monotonic,
-    ):
-        self.limit = limit
-        self.window = window
-        self.clock = clock
-        self._hits: dict[uuid.UUID, deque[float]] = defaultdict(deque)
-        self._lock = threading.Lock()
-
-    def try_acquire(self, person: uuid.UUID) -> float | None:
-        """Record an attempt and return None, or return the seconds to wait."""
-        now = self.clock()
-        with self._lock:
-            hits = self._hits[person]
-            while hits and hits[0] <= now - self.window:
-                hits.popleft()
-            if len(hits) >= self.limit:
-                return hits[0] + self.window - now
-            hits.append(now)
-            return None
-
-    def reset(self) -> None:
-        with self._lock:
-            self._hits.clear()
-
-
-image_limiter = RateLimiter(IMAGE_PER_HOUR)
-text_limiter = RateLimiter(TEXT_PER_HOUR)
+image_limiter = RateLimiter(IMAGE_PER_HOUR, WINDOW_SECONDS)
+text_limiter = RateLimiter(TEXT_PER_HOUR, WINDOW_SECONDS)
 ocr_slots = threading.BoundedSemaphore(MAX_CONCURRENT_OCR)
