@@ -57,15 +57,19 @@ test("a student adds an exam period, enters exams and confirms them", async ({
     await period.getByLabel("Subject").fill(subject);
     await period.getByRole("button", { name: "Add exam" }).click();
   }
+  // Wait for each saved exam to be listed: the notice text is the same
+  // after every save, so it alone can't show that the page has reloaded.
+  const listed = page.getByTestId("exams").getByRole("listitem");
   await addExam(kolkataDate(0), "00:00", "00:30", "Physics");
   await expect(page.getByTestId("notice")).toHaveText("Exams saved.");
+  await expect(listed).toHaveCount(1);
   await addExam(kolkataDate(2), "10:00", "13:00", "Maths");
-  await expect(page.getByTestId("notice")).toHaveText("Exams saved.");
+  await expect(listed).toHaveCount(2);
   await addExam(kolkataDate(2), "12:00", "14:00", "Chemistry");
   await expect(page.getByTestId("notice")).toContainText(
     "overlaps another exam",
   );
-  await expect(page.getByTestId("exams").getByRole("listitem")).toHaveCount(2);
+  await expect(listed).toHaveCount(2);
 
   // Home asks for the exams to be confirmed and shows today's exam.
   await page.goto("/home");
