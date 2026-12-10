@@ -9,6 +9,8 @@ from app.relationships.models import Block, Friendship
 from app.timetable.models import (
     AcademicHoliday,
     ClassCancellation,
+    Exam,
+    ExamPeriod,
     Semester,
     TimetableClass,
 )
@@ -20,6 +22,8 @@ __all__ = [
     "Base",
     "Block",
     "ClassCancellation",
+    "Exam",
+    "ExamPeriod",
     "Friendship",
     "Group",
     "GroupMember",

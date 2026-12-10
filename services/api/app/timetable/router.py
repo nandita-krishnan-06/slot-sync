@@ -7,12 +7,16 @@ from fastapi import APIRouter, Depends, Path, status
 from app.db.session import DbSession
 from app.profiles.dependencies import RequireProfile
 from app.relationships.router import no_store
-from app.timetable import day_changes, service, sharing
+from app.timetable import day_changes, exams, service, sharing
 from app.timetable.rules import timezone_names
 from app.timetable.schemas import (
     CancellationOut,
     ClassesUpdate,
     ConfirmBody,
+    ExamPeriodIn,
+    ExamPeriodUpdate,
+    ExamsUpdate,
+    ExamTimetable,
     HolidayIn,
     HolidayOut,
     MyTimetable,
@@ -289,6 +293,140 @@ def delete_holiday(
 ):
     """Delete a holiday."""
     day_changes.delete_holiday(db, me.user_id, semester_id, holiday_id)
+
+
+# --- Exam periods and exams (Task 029c) --------------------------------------
+
+PERIOD_NOT_FOUND = {404: {"description": "semester_not_found or exam_period_not_found"}}
+PERIODS = "/me/semesters/{semester_id}/exam-periods"
+
+
+@router.get(PERIODS, response_model=list[ExamTimetable], responses=COMMON | NOT_FOUND)
+def list_exam_periods(
+    semester_id: uuid.UUID, me: RequireProfile, db: DbSession
+) -> list[ExamTimetable]:
+    """The semester's exam periods with their exams, in date order."""
+    return exams.list_periods(db, me.user_id, semester_id)
+
+
+@router.post(
+    PERIODS,
+    response_model=ExamTimetable,
+    status_code=status.HTTP_201_CREATED,
+    responses=COMMON
+    | NOT_FOUND
+    | {
+        409: {"description": "semester_ended or too_many_exam_periods (4)"},
+        422: {"description": f"exam_periods_overlap, {DATE_RULES} or invalid body"},
+    },
+)
+def create_exam_period(
+    semester_id: uuid.UUID, body: ExamPeriodIn, me: RequireProfile, db: DbSession
+) -> ExamTimetable:
+    """Add an exam period. Inside it, exams replace regular classes. Its exam
+    list starts empty and unconfirmed."""
+    period = exams.create_period(db, me.user_id, semester_id, body)
+    return exams.timetable_of(db, period)
+
+
+@router.get(
+    PERIODS + "/{period_id}",
+    response_model=ExamTimetable,
+    responses=COMMON | PERIOD_NOT_FOUND,
+)
+def read_exam_period(
+    semester_id: uuid.UUID, period_id: uuid.UUID, me: RequireProfile, db: DbSession
+) -> ExamTimetable:
+    """One exam period and its exams."""
+    return exams.read_period(db, me.user_id, semester_id, period_id)
+
+
+@router.patch(
+    PERIODS + "/{period_id}",
+    response_model=ExamTimetable,
+    responses=COMMON
+    | PERIOD_NOT_FOUND
+    | {
+        409: {"description": "semester_ended or stale_version"},
+        422: {
+            "description": "exam_periods_overlap, exams_outside_period (with "
+            f"positions), {DATE_RULES} or invalid body"
+        },
+    },
+)
+def update_exam_period(
+    semester_id: uuid.UUID,
+    period_id: uuid.UUID,
+    body: ExamPeriodUpdate,
+    me: RequireProfile,
+    db: DbSession,
+) -> ExamTimetable:
+    """Move the period's start or end. A real change invalidates exam
+    readiness. Refused if a saved exam would fall outside."""
+    period = exams.update_period(db, me.user_id, semester_id, period_id, body)
+    return exams.timetable_of(db, period)
+
+
+@router.delete(
+    PERIODS + "/{period_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=COMMON | PERIOD_NOT_FOUND | ENDED,
+)
+def delete_exam_period(
+    semester_id: uuid.UUID, period_id: uuid.UUID, me: RequireProfile, db: DbSession
+):
+    """Delete an exam period and its exams."""
+    exams.delete_period(db, me.user_id, semester_id, period_id)
+
+
+@router.put(
+    PERIODS + "/{period_id}/exams",
+    response_model=ExamTimetable,
+    responses=COMMON
+    | PERIOD_NOT_FOUND
+    | {
+        409: {"description": "semester_ended or stale_version"},
+        422: {
+            "description": "exams_overlap (with position pairs), "
+            "exams_outside_period (with positions), unknown_exam, "
+            "duplicate_exam_id or invalid body"
+        },
+    },
+)
+def save_exams(
+    semester_id: uuid.UUID,
+    period_id: uuid.UUID,
+    body: ExamsUpdate,
+    me: RequireProfile,
+    db: DbSession,
+) -> ExamTimetable:
+    """Replace the period's exams atomically, optionally confirming them.
+    Subject and room edits keep exam readiness; date or time changes do not.
+    The regular week's readiness is never affected."""
+    period = exams.replace_exams(db, me.user_id, semester_id, period_id, body)
+    return exams.timetable_of(db, period)
+
+
+@router.post(
+    PERIODS + "/{period_id}/confirm",
+    response_model=ExamTimetable,
+    responses=COMMON
+    | PERIOD_NOT_FOUND
+    | {
+        409: {"description": "semester_ended or stale_revision"},
+        422: {"description": "invalid body"},
+    },
+)
+def confirm_exams(
+    semester_id: uuid.UUID,
+    period_id: uuid.UUID,
+    body: ConfirmBody,
+    me: RequireProfile,
+    db: DbSession,
+) -> ExamTimetable:
+    """Confirm the exam list as complete, including an empty one."""
+    period = exams.confirm(db, me.user_id, semester_id, period_id, body.revision)
+    return exams.timetable_of(db, period)
 
 
 @router.get("/timezones", response_model=list[str], responses=COMMON)

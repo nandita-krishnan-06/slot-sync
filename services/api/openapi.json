@@ -195,6 +195,304 @@
         "title": "ConfirmBody",
         "type": "object"
       },
+      "ExamIn": {
+        "additionalProperties": false,
+        "description": "One exam in a save. Send `id` to keep an existing exam.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "start",
+          "end",
+          "subject"
+        ],
+        "title": "ExamIn",
+        "type": "object"
+      },
+      "ExamOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "room": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "start",
+          "end",
+          "subject",
+          "room"
+        ],
+        "title": "ExamOut",
+        "type": "object"
+      },
+      "ExamPeriodIn": {
+        "additionalProperties": false,
+        "description": "Body of POST for an exam period. Times default to whole days: from\n00:00 on the first day to 24:00 on the last (Task 029 decision D2).",
+        "properties": {
+          "end": {
+            "default": "24:00",
+            "title": "End",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "start": {
+            "default": "00:00",
+            "title": "Start",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "ExamPeriodIn",
+        "type": "object"
+      },
+      "ExamPeriodOut": {
+        "properties": {
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "confirmed_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Revision"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "start_date",
+          "start",
+          "end_date",
+          "end",
+          "revision",
+          "version",
+          "confirmed_revision",
+          "confirmed_at",
+          "ready"
+        ],
+        "title": "ExamPeriodOut",
+        "type": "object"
+      },
+      "ExamPeriodUpdate": {
+        "additionalProperties": false,
+        "description": "Body of PATCH: new boundaries and the version the owner started from.\nChanging the boundaries invalidates exam readiness.",
+        "properties": {
+          "base_version": {
+            "minimum": 0.0,
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "end": {
+            "default": "24:00",
+            "title": "End",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "start": {
+            "default": "00:00",
+            "title": "Start",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_date",
+          "end_date",
+          "base_version"
+        ],
+        "title": "ExamPeriodUpdate",
+        "type": "object"
+      },
+      "ExamTimetable": {
+        "description": "One exam period and its exams, sorted by date then start.",
+        "properties": {
+          "exams": {
+            "items": {
+              "$ref": "#/components/schemas/ExamOut"
+            },
+            "title": "Exams",
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/ExamPeriodOut"
+          }
+        },
+        "required": [
+          "period",
+          "exams"
+        ],
+        "title": "ExamTimetable",
+        "type": "object"
+      },
+      "ExamsUpdate": {
+        "additionalProperties": false,
+        "description": "Body of PUT .../exams: the whole exam list, saved atomically, with\noptional confirmation in the same transaction (decision 040).",
+        "properties": {
+          "base_version": {
+            "minimum": 0.0,
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "exams": {
+            "items": {
+              "$ref": "#/components/schemas/ExamIn"
+            },
+            "maxItems": 60,
+            "title": "Exams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base_version",
+          "exams"
+        ],
+        "title": "ExamsUpdate",
+        "type": "object"
+      },
       "ExtractionOut": {
         "description": "A proposal to review. Nothing has been saved.",
         "properties": {
@@ -4352,6 +4650,480 @@
           }
         ],
         "summary": "End Semester",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/exam-periods": {
+      "get": {
+        "description": "The semester's exam periods with their exams, in date order.",
+        "operationId": "list_exam_periods_api_v1_me_semesters__semester_id__exam_periods_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExamTimetable"
+                  },
+                  "title": "Response List Exam Periods Api V1 Me Semesters  Semester Id  Exam Periods Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Exam Periods",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "post": {
+        "description": "Add an exam period. Inside it, exams replace regular classes. Its exam\nlist starts empty and unconfirmed.",
+        "operationId": "create_exam_period_api_v1_me_semesters__semester_id__exam_periods_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamPeriodIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended or too_many_exam_periods (4)"
+          },
+          "422": {
+            "description": "exam_periods_overlap, date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Exam Period",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/exam-periods/{period_id}": {
+      "delete": {
+        "description": "Delete an exam period and its exams.",
+        "operationId": "delete_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or exam_period_not_found"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Exam Period",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "get": {
+        "description": "One exam period and its exams.",
+        "operationId": "read_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or exam_period_not_found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Exam Period",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "patch": {
+        "description": "Move the period's start or end. A real change invalidates exam\nreadiness. Refused if a saved exam would fall outside.",
+        "operationId": "update_exam_period_api_v1_me_semesters__semester_id__exam_periods__period_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamPeriodUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or exam_period_not_found"
+          },
+          "409": {
+            "description": "semester_ended or stale_version"
+          },
+          "422": {
+            "description": "exam_periods_overlap, exams_outside_period (with positions), date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Exam Period",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/exam-periods/{period_id}/confirm": {
+      "post": {
+        "description": "Confirm the exam list as complete, including an empty one.",
+        "operationId": "confirm_exams_api_v1_me_semesters__semester_id__exam_periods__period_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or exam_period_not_found"
+          },
+          "409": {
+            "description": "semester_ended or stale_revision"
+          },
+          "422": {
+            "description": "invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Exams",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/exam-periods/{period_id}/exams": {
+      "put": {
+        "description": "Replace the period's exams atomically, optionally confirming them.\nSubject and room edits keep exam readiness; date or time changes do not.\nThe regular week's readiness is never affected.",
+        "operationId": "save_exams_api_v1_me_semesters__semester_id__exam_periods__period_id__exams_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "period_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Period Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamsUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamTimetable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or exam_period_not_found"
+          },
+          "409": {
+            "description": "semester_ended or stale_version"
+          },
+          "422": {
+            "description": "exams_overlap (with position pairs), exams_outside_period (with positions), unknown_exam, duplicate_exam_id or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Exams",
         "tags": [
           "timetable"
         ]

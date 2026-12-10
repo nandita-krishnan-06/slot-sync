@@ -6,7 +6,7 @@ availability engine share one definition of each rule.
 """
 
 import re
-from datetime import datetime
+from datetime import date, datetime
 from functools import cache
 from zoneinfo import ZoneInfo, available_timezones
 
@@ -33,6 +33,15 @@ def parse_hhmm(value: str) -> int:
     if value == "24:00":
         return MINUTES_PER_DAY
     return int(match.group(1)) * 60 + int(match.group(2))
+
+
+WALL_EPOCH = date(2000, 1, 1)  # matches the database's WALL_EPOCH (029c)
+
+
+def wall_minute(day: date, minute: int) -> int:
+    """A local date and minute as one number, for comparing wall-clock spans
+    that cross midnight: minutes since 2000-01-01 00:00 local time."""
+    return (day - WALL_EPOCH).days * MINUTES_PER_DAY + minute
 
 
 def format_hhmm(minutes: int) -> str:
