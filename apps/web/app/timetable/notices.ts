@@ -56,6 +56,63 @@ export const TIMETABLE_NOTICES = {
     tone: "error",
     text: "That semester doesn't exist.",
   },
+  cancelled: {
+    tone: "success",
+    text: "Class marked as not happening on that date. Your weekly timetable is unchanged.",
+  },
+  restored: { tone: "success", text: "Class restored for that date." },
+  holiday_added: {
+    tone: "success",
+    text: "Holiday added. Your classes don't count on those days.",
+  },
+  holiday_deleted: { tone: "success", text: "Holiday removed." },
+  not_class_weekday: {
+    tone: "error",
+    text: "That class doesn't meet on the date you chose. Pick a date on its weekday.",
+  },
+  date_before_semester: {
+    tone: "error",
+    text: "That date is before this semester started.",
+  },
+  date_too_far_ahead: {
+    tone: "error",
+    text: "That date is more than a year away. Choose a nearer date.",
+  },
+  date_too_far_back: {
+    tone: "error",
+    text: "That date is too far in the past.",
+  },
+  too_many_cancellations: {
+    tone: "error",
+    text: "This semester has the most cancelled classes allowed (200). Restore some first.",
+  },
+  too_many_holidays: {
+    tone: "error",
+    text: "This semester has the most holidays allowed (50). Remove some first.",
+  },
+  class_not_found: {
+    tone: "error",
+    text: "That class isn't in your timetable any more.",
+  },
+  holiday_not_found: {
+    tone: "error",
+    text: "That holiday doesn't exist any more.",
+  },
+  block_added: { tone: "success", text: "Commitment added." },
+  block_saved: { tone: "success", text: "Commitment saved." },
+  block_deleted: { tone: "success", text: "Commitment deleted." },
+  block_too_long: {
+    tone: "error",
+    text: "A commitment must end after it starts and last at most 31 days.",
+  },
+  too_many_busy_blocks: {
+    tone: "error",
+    text: "You have the most commitments allowed (500). Delete some old ones first.",
+  },
+  busy_block_not_found: {
+    tone: "error",
+    text: "That commitment doesn't exist any more.",
+  },
   invalid: {
     tone: "error",
     text: "Something in the form wasn't valid. Check it and try again.",
