@@ -320,6 +320,47 @@ class ExamTimetable(BaseModel):
     exams: list[ExamOut]
 
 
+# --- The owner's day (Task 029e) -------------------------------------------
+
+DayItemKind = Literal["class", "exam", "busy_block"]
+# on: happens; cancelled, holiday: a class that does not meet that day;
+# replaced_by_exams: a class inside an exam period (Task 029 decision D4).
+DayItemStatus = Literal["on", "cancelled", "holiday", "replaced_by_exams"]
+
+
+class DayItem(BaseModel):
+    kind: DayItemKind
+    id: uuid.UUID
+    start: str  # 'HH:MM' in the day's zone, clipped to the day
+    end: str  # up to '24:00'
+    title: str | None  # subject, or a block's label
+    place: str | None  # classroom or exam room
+    status: DayItemStatus
+
+
+class DayHoliday(BaseModel):
+    id: uuid.UUID
+    label: str | None
+
+
+class DayExamPeriod(BaseModel):
+    id: uuid.UUID
+    ready: bool
+
+
+class MyDay(BaseModel):
+    """The owner's own day as it will really happen: classes after
+    cancellations, holidays and exams, plus exams and private blocks.
+    Owner-only, so it may show labels."""
+
+    date: date
+    timezone: str
+    semester_ready: bool | None  # None without an active semester
+    holiday: DayHoliday | None
+    exam_period: DayExamPeriod | None
+    items: list[DayItem]
+
+
 # --- Another person's timetable (Task 026e) -------------------------------
 # Two separate models rather than one with optional fields: an
 # availability-only viewer's response has no subject, classroom or semester

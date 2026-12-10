@@ -316,6 +316,120 @@
         "title": "ConfirmBody",
         "type": "object"
       },
+      "DayExamPeriod": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "ready"
+        ],
+        "title": "DayExamPeriod",
+        "type": "object"
+      },
+      "DayHoliday": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "DayHoliday",
+        "type": "object"
+      },
+      "DayItem": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "class",
+              "exam",
+              "busy_block"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "on",
+              "cancelled",
+              "holiday",
+              "replaced_by_exams"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "start",
+          "end",
+          "title",
+          "place",
+          "status"
+        ],
+        "title": "DayItem",
+        "type": "object"
+      },
       "ExamIn": {
         "additionalProperties": false,
         "description": "One exam in a save. Send `id` to keep an existing exam.",
@@ -1268,6 +1382,68 @@
           "profile"
         ],
         "title": "MeResponse",
+        "type": "object"
+      },
+      "MyDay": {
+        "description": "The owner's own day as it will really happen: classes after\ncancellations, holidays and exams, plus exams and private blocks.\nOwner-only, so it may show labels.",
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "exam_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayExamPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holiday": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DayHoliday"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DayItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "semester_ready": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester Ready"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "timezone",
+          "semester_ready",
+          "holiday",
+          "exam_period",
+          "items"
+        ],
+        "title": "MyDay",
         "type": "object"
       },
       "MyTimetable": {
@@ -3799,6 +3975,68 @@
         "summary": "Replace Busy Block",
         "tags": [
           "busy blocks"
+        ]
+      }
+    },
+    "/api/v1/me/day": {
+      "get": {
+        "description": "The caller's own day as it will really happen, for Home's Today list:\nclasses after cancellations, holidays and exam periods, exams, and the\ncaller's private blocks with their labels. Defaults to today in the\nactive semester's zone. Owner-only.",
+        "operationId": "read_my_day_api_v1_me_day_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDay"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read My Day",
+        "tags": [
+          "timetable"
         ]
       }
     },

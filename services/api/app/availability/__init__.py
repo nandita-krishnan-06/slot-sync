@@ -1,9 +1,10 @@
-"""Availability engine (milestone 11, Task 028).
+"""Availability engine (milestones 11 and 12, Tasks 028 and 029).
 
-Pure code: no database, no requests, no clock. A resolver turns stored
-schedule facts into confirmed coverage and busy intervals for each person,
-and the calculator turns those into Free, Busy and Unknown time, common
-windows and free-until answers. Nothing here is exposed to users until the
-resolver also knows about exceptions, holidays, exams and private busy
-blocks (milestone 12) and milestone 13 adds an authorized API.
+Pure code apart from `load.py`: no requests and no clock. `load.py` copies
+schedule facts out of PostgreSQL; `resolver.person_facts` turns them into
+confirmed coverage and busy intervals for each person, applying exams,
+cancellations, holidays and private busy blocks; the calculator turns those
+into Free, Busy and Unknown time, common windows and free-until answers.
+Nothing here is exposed to other users until milestone 13 adds an
+authorized API.
 """

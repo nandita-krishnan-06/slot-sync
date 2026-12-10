@@ -2,12 +2,12 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, Path, Query, status
 
 from app.db.session import DbSession
 from app.profiles.dependencies import RequireProfile
 from app.relationships.router import no_store
-from app.timetable import day_changes, exams, service, sharing
+from app.timetable import day, day_changes, exams, service, sharing
 from app.timetable.rules import timezone_names
 from app.timetable.schemas import (
     CancellationOut,
@@ -19,6 +19,7 @@ from app.timetable.schemas import (
     ExamTimetable,
     HolidayIn,
     HolidayOut,
+    MyDay,
     MyTimetable,
     PersonTimetable,
     SemesterCreate,
@@ -427,6 +428,19 @@ def confirm_exams(
     """Confirm the exam list as complete, including an empty one."""
     period = exams.confirm(db, me.user_id, semester_id, period_id, body.revision)
     return exams.timetable_of(db, period)
+
+
+@router.get("/me/day", response_model=MyDay, responses=COMMON)
+def read_my_day(
+    me: RequireProfile,
+    db: DbSession,
+    on: Annotated[date | None, Query(alias="date")] = None,
+) -> MyDay:
+    """The caller's own day as it will really happen, for Home's Today list:
+    classes after cancellations, holidays and exam periods, exams, and the
+    caller's private blocks with their labels. Defaults to today in the
+    active semester's zone. Owner-only."""
+    return day.my_day(db, me.user_id, on)
 
 
 @router.get("/timezones", response_model=list[str], responses=COMMON)

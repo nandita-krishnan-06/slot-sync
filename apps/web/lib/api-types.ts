@@ -464,6 +464,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/day": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read My Day
+     * @description The caller's own day as it will really happen, for Home's Today list:
+     *     classes after cancellations, holidays and exam periods, exams, and the
+     *     caller's private blocks with their labels. Defaults to today in the
+     *     active semester's zone. Owner-only.
+     */
+    get: operations["read_my_day_api_v1_me_day_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/invite": {
     parameters: {
       query?: never;
@@ -1215,6 +1238,52 @@ export interface components {
       /** Revision */
       revision: number;
     };
+    /** DayExamPeriod */
+    DayExamPeriod: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Ready */
+      ready: boolean;
+    };
+    /** DayHoliday */
+    DayHoliday: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Label */
+      label: string | null;
+    };
+    /** DayItem */
+    DayItem: {
+      /** End */
+      end: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "class" | "exam" | "busy_block";
+      /** Place */
+      place: string | null;
+      /** Start */
+      start: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "on" | "cancelled" | "holiday" | "replaced_by_exams";
+      /** Title */
+      title: string | null;
+    };
     /**
      * ExamIn
      * @description One exam in a save. Send `id` to keep an existing exam.
@@ -1686,6 +1755,27 @@ export interface components {
        */
       id: string;
       profile: components["schemas"]["ProfileResponse"] | null;
+    };
+    /**
+     * MyDay
+     * @description The owner's own day as it will really happen: classes after
+     *     cancellations, holidays and exams, plus exams and private blocks.
+     *     Owner-only, so it may show labels.
+     */
+    MyDay: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      exam_period: components["schemas"]["DayExamPeriod"] | null;
+      holiday: components["schemas"]["DayHoliday"] | null;
+      /** Items */
+      items: components["schemas"]["DayItem"][];
+      /** Semester Ready */
+      semester_ready: boolean | null;
+      /** Timezone */
+      timezone: string;
     };
     /**
      * MyTimetable
@@ -3469,6 +3559,51 @@ export interface operations {
       };
       /** @description busy_block_not_found (also someone else's) */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_my_day_api_v1_me_day_get: {
+    parameters: {
+      query?: {
+        date?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyDay"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
         headers: {
           [name: string]: unknown;
         };
