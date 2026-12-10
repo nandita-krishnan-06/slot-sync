@@ -38,12 +38,12 @@ async function startSemester(page: Page, classes: [string, string][] = []) {
 }
 
 async function searchMonday(page: Page) {
-  await page.getByLabel("Dates", { exact: true }).selectOption("custom");
+  await page.getByLabel("Dates").selectOption("custom");
   await page.getByLabel("From", { exact: true }).fill(nextMonday());
   await page.getByLabel("To", { exact: true }).fill(nextMonday());
   await page.getByLabel("Start time (optional)", { exact: true }).fill("09:00");
   await page.getByLabel("End time (optional)", { exact: true }).fill("12:00");
-  await page.getByLabel("At least", { exact: true }).selectOption("30");
+  await page.getByLabel("At least").selectOption("30");
   await page.getByRole("button", { name: "Find times" }).click();
 }
 
