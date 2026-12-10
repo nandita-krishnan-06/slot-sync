@@ -1,5 +1,6 @@
 """Import every model module so Base.metadata is complete for Alembic."""
 
+from app.busy_blocks.models import BusyBlock
 from app.db.base import Base
 from app.groups.models import Group, GroupMember
 from app.invites.models import Invite
@@ -21,6 +22,7 @@ __all__ = [
     "AcademicHoliday",
     "Base",
     "Block",
+    "BusyBlock",
     "ClassCancellation",
     "Exam",
     "ExamPeriod",

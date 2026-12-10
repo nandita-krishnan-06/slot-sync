@@ -2,9 +2,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth.jwt import JwksKeyResolver, TokenVerifier
+from app.busy_blocks.router import private_validation_errors
+from app.busy_blocks.router import router as busy_blocks_router
 from app.core.config import CorsSettings, get_settings
 from app.db.session import make_engine, make_session_factory
 from app.extraction.router import router as extraction_router
@@ -55,6 +58,8 @@ app.include_router(groups_router)
 app.include_router(invites_router)
 app.include_router(timetable_router)
 app.include_router(extraction_router)
+app.include_router(busy_blocks_router)
+app.add_exception_handler(RequestValidationError, private_validation_errors)
 
 
 @app.get("/api/v1/health")

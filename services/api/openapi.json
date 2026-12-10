@@ -25,6 +25,127 @@
         "title": "BlockedOut",
         "type": "object"
       },
+      "BusyBlockIn": {
+        "additionalProperties": false,
+        "description": "Body of POST and PUT /api/v1/me/busy-blocks.\n\nWithout `timezone` the block uses the active semester's zone, or\nAsia/Kolkata when there is no semester. A block may run overnight or\nover several days, up to 31.",
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "required": [
+          "start_date",
+          "start",
+          "end_date",
+          "end"
+        ],
+        "title": "BusyBlockIn",
+        "type": "object"
+      },
+      "BusyBlockOut": {
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only ever shown to the owner.",
+            "title": "Label"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "start_date",
+          "start",
+          "end_date",
+          "end",
+          "timezone",
+          "starts_at",
+          "ends_at",
+          "label"
+        ],
+        "title": "BusyBlockOut",
+        "type": "object"
+      },
       "CancellationOut": {
         "description": "Class `class_id` does not meet on `date`; the weekly rule is unchanged.",
         "properties": {
@@ -3484,6 +3605,200 @@
         "summary": "Read Me",
         "tags": [
           "users"
+        ]
+      }
+    },
+    "/api/v1/me/busy-blocks": {
+      "get": {
+        "description": "The caller's private busy blocks, by start. Only the owner sees them.",
+        "operationId": "list_busy_blocks_api_v1_me_busy_blocks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BusyBlockOut"
+                  },
+                  "title": "Response List Busy Blocks Api V1 Me Busy Blocks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Busy Blocks",
+        "tags": [
+          "busy blocks"
+        ]
+      },
+      "post": {
+        "description": "Add a private commitment. It counts as Busy time in regular and exam\nperiods; nobody else ever sees its label or that it is a block.",
+        "operationId": "add_busy_block_api_v1_me_busy_blocks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusyBlockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusyBlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "409": {
+            "description": "too_many_busy_blocks (500)"
+          },
+          "422": {
+            "description": "block_too_long, date_too_far_back, date_too_far_ahead, or an invalid body (reported without echoing the submitted values)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Busy Block",
+        "tags": [
+          "busy blocks"
+        ]
+      }
+    },
+    "/api/v1/me/busy-blocks/{block_id}": {
+      "delete": {
+        "description": "Delete a block.",
+        "operationId": "delete_busy_block_api_v1_me_busy_blocks__block_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "block_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Block Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "busy_block_not_found (also someone else's)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Busy Block",
+        "tags": [
+          "busy blocks"
+        ]
+      },
+      "put": {
+        "description": "Change a block's times, zone or label.",
+        "operationId": "replace_busy_block_api_v1_me_busy_blocks__block_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "block_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Block Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusyBlockIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusyBlockOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "busy_block_not_found (also someone else's)"
+          },
+          "422": {
+            "description": "block_too_long, date_too_far_back, date_too_far_ahead, or an invalid body (reported without echoing the submitted values)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Busy Block",
+        "tags": [
+          "busy blocks"
         ]
       }
     },
