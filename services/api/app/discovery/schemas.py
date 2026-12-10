@@ -118,3 +118,33 @@ class SearchPeopleOut(BaseModel):
     timezone: str  # the default display zone
     people: list[PersonOption]  # by display name
     groups: list[GroupOption]  # by name
+
+
+# --- Free Right Now (Task 031b) ----------------------------------------------
+
+
+class FreeFriendOut(BaseModel):
+    """A friend known free at `observed_at`, and until when (NOW-02)."""
+
+    username: str
+    display_name: str
+    free_until: datetime
+    # busy: a commitment starts. coverage_end: their confirmed timetable stops
+    # here, which says nothing about a commitment. horizon: free for at least
+    # the 7-day look-ahead.
+    reason: Literal["busy", "coverage_end", "horizon"]
+
+
+class FreeNowOut(BaseModel):
+    """Body of GET /api/v1/availability/now.
+
+    Remaining time is not sent: the browser counts it from `observed_at`
+    (plan D9). Friends who are Busy or Unknown are only counted.
+    """
+
+    observed_at: datetime
+    friend_count: int  # friends whose schedule the caller may read
+    free: list[FreeFriendOut]
+    # The earliest moment any of those friends' status changes, at least a
+    # minute away, or null if none changes within the look-ahead.
+    next_check_at: datetime | None
