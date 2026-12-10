@@ -189,7 +189,7 @@ Milestone 9 adds semesters, the regular weekly timetable and readiness. The same
 | `GET /api/v1/timezones` | The time zone names the API accepts. |
 | `GET /api/v1/people/{username}/timetable` | A friend's or group co-member's active timetable, decided by privacy: full, or availability-only with no subject, classroom or semester number. `404 person_not_found` when blocked, `403 no_relationship` otherwise. |
 
-The web pages are `/timetable` (start a semester, edit and confirm the week, grid or agenda), `/timetable/semesters/[id]` (an ended semester) and the timetable section of `/people/[username]`. Home shows the setup state and today's classes.
+The web pages are `/timetable` (start a semester, edit and confirm the week, grid or agenda), `/timetable/semesters/[id]` (an ended semester) and the timetable section of `/people/[username]`. Home shows the setup state and today's schedule from `GET /api/v1/me/day`.
 
 To follow one save in request order, read [`app/timetable/editor.tsx`](apps/web/app/timetable/editor.tsx) (the week held in the browser and checked before sending), [`app/timetable/actions.ts`](apps/web/app/timetable/actions.ts) (the server action that adds the access token), [`app/timetable/router.py`](services/api/app/timetable/router.py), [`app/timetable/service.py`](services/api/app/timetable/service.py) (`replace_classes`: lock, version check, overlap check, deferred constraint, revision bump) and [`app/timetable/rules.py`](services/api/app/timetable/rules.py) (the pure rules). The [migrations](services/api/migrations/versions/2026_12_09_1345-fcd8de95c5fc_create_timetable.py) hold the database's own guarantees.
 
@@ -206,11 +206,30 @@ Both need your active semester (`404 semester_not_found`, `409 semester_ended`),
 
 To follow an image in request order, read [`import.tsx`](apps/web/app/timetable/import.tsx), the route handler [`semesters/[id]/extract/route.ts`](apps/web/app/timetable/semesters/[id]/extract/route.ts), [`app/extraction/router.py`](services/api/app/extraction/router.py) (limits and error mapping) and [`app/extraction/service.py`](services/api/app/extraction/service.py). Accuracy checks run with `uv run --locked pytest tests/extraction` against the synthetic fixtures in `tests/extraction/fixtures`; regenerate them with `scripts/make_extraction_fixtures.py`.
 
+## Schedule changes, private commitments and exams
+
+Milestone 12 adds the facts that change a normal week. They follow the timetable rules above: the owner only, a finished profile, `Cache-Control: no-store`, and `HH:MM` times in the semester's zone.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/me/semesters/{id}/cancellations` | Classes you marked as not happening on a date. |
+| `PUT`, `DELETE /api/v1/me/semesters/{id}/cancellations/{class_id}/{date}` | Cancel one class on one date, or restore it. The date must be on the class's weekday (`422 not_class_weekday`). Readiness is unchanged. |
+| `GET`, `POST /api/v1/me/semesters/{id}/holidays`, `PUT`, `DELETE .../holidays/{holiday_id}` | Personal holidays of 1 to 60 days with a label only you see. Classes don't count on those days. |
+| `GET`, `POST /api/v1/me/semesters/{id}/exam-periods` | Up to 4 non-overlapping exam periods, whole days unless you give times. Inside one, exams replace regular classes. |
+| `GET`, `PATCH`, `DELETE .../exam-periods/{period_id}` | Read, move (with `base_version`) or delete a period. Moving it needs the exams confirmed again. |
+| `PUT .../exam-periods/{period_id}/exams`, `POST .../confirm` | Save the period's whole exam list (optionally confirming it), or confirm it with the `revision` you saw. Exam readiness is separate from the regular week's. |
+| `GET`, `POST /api/v1/me/busy-blocks`, `PUT`, `DELETE .../busy-blocks/{id}` | Private one-off commitments, up to 31 days each. The label is returned only here and in `/me/day`, never to anyone else, in logs or in errors. |
+| `GET /api/v1/me/day?date=` | Your own day as it will happen, for Home's Today list: classes with their status (`on`, `cancelled`, `holiday`, `replaced_by_exams`), exams and your commitments. |
+
+The web pages are the "Changes to your week" and Exams sections of `/timetable`, `/timetable/exams` and `/timetable/busy` (Private commitments). Friends and group members still see only the regular timetable of decision 076.
+
+To follow these facts into the engine, read [`app/availability/load.py`](services/api/app/availability/load.py) (seven queries for any number of people, no labels), [`exceptions.py`](services/api/app/availability/exceptions.py) and [`resolver.py`](services/api/app/availability/resolver.py) (the order in decision 087).
+
 ## Availability engine
 
-Milestone 11 adds the engine that will answer "when is everyone free?" and "who is free right now?". It is internal: no endpoint or page uses it until milestone 13, because exams, cancellations, holidays and private busy blocks (milestone 12) are not yet part of the facts.
+Milestone 11 adds the engine that will answer "when is everyone free?" and "who is free right now?". It is internal: no endpoint or page shows availability until milestone 13. Since milestone 12 its facts include exams, cancellations, holidays and private busy blocks.
 
-Read it in this order: [`intervals.py`](services/api/app/availability/intervals.py) (half-open interval operations), [`localtime.py`](services/api/app/availability/localtime.py) (wall-clock rules to UTC, daylight saving), [`regular.py`](services/api/app/availability/regular.py) (semesters and classes to coverage and busy time), [`timeline.py`](services/api/app/availability/timeline.py) (one person's Free, Busy and Unknown), [`search.py`](services/api/app/availability/search.py) (common windows and explanations) and [`now.py`](services/api/app/availability/now.py) (free-until).
+Read it in this order: [`intervals.py`](services/api/app/availability/intervals.py) (half-open interval operations), [`localtime.py`](services/api/app/availability/localtime.py) (wall-clock rules to UTC, daylight saving), [`regular.py`](services/api/app/availability/regular.py) (semesters and classes to coverage and busy time), [`resolver.py`](services/api/app/availability/resolver.py) (every fact to one person's coverage and busy time), [`timeline.py`](services/api/app/availability/timeline.py) (one person's Free, Busy and Unknown), [`search.py`](services/api/app/availability/search.py) (common windows and explanations) and [`now.py`](services/api/app/availability/now.py) (free-until).
 
 ```powershell
 cd D:\Projects\SlotSync\services\api
@@ -231,7 +250,7 @@ The web app signs students in with Supabase Auth and keeps the session in HTTP c
 | `/auth/confirm` | Verifies `token_hash` links, which also work in a different browser. |
 | `/sign-in` | Server action signs in. One generic error covers a wrong password, an unknown email and an unconfirmed email. `?next=` accepts only same-site paths. |
 | `/onboarding` | Protected. A four-step wizard: name and permanent username, university, optional details, then review. Finish creates the profile with one request. People who already have a profile are sent to `/home`. |
-| `/home` | Protected and needs a profile. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. Shows the profile and setup progress. |
+| `/home` | Protected and needs a profile. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. Shows the profile, setup progress (including exams still to confirm) and today's schedule. |
 | `/people` | Protected and needs a profile. Find someone by exact username, answer requests, see your friends and blocked list, and share your personal invitation link and QR code. |
 | `/people/{username}` | A person's page: their details if you are friends, friend-request actions, Remove friend and Block, each behind a confirmation step. |
 | `/settings/privacy` | Your default visibility, a setting for each group, and a setting for each friend or group co-member, each with a plain explanation of what they see. |
