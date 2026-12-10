@@ -4,6 +4,50 @@
  */
 
 export interface paths {
+  "/api/v1/availability/people": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search People
+     * @description Who the caller may search with: friends and group co-members with
+     *     schedule access, and the caller's groups with those members. People
+     *     with a block in either direction are not offered.
+     */
+    get: operations["search_people_api_v1_availability_people_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/availability/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Search
+     * @description Exact windows when everyone picked is confirmed free, and why there
+     *     are no more. Every picked person counts: if anyone cannot be searched,
+     *     the whole search is refused.
+     */
+    post: operations["search_api_v1_availability_search_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/blocks": {
     parameters: {
       query?: never;
@@ -1238,6 +1282,13 @@ export interface components {
       /** Revision */
       revision: number;
     };
+    /** DailyRangeIn */
+    DailyRangeIn: {
+      /** End */
+      end: string;
+      /** Start */
+      start: string;
+    };
     /** DayExamPeriod */
     DayExamPeriod: {
       /**
@@ -1601,6 +1652,18 @@ export interface components {
       /** Username */
       username: string;
     };
+    /** GroupOption */
+    GroupOption: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Members */
+      members: string[];
+      /** Name */
+      name: string;
+    };
     /**
      * GroupPrivacy
      * @description The caller's setting for one of their groups. null inherits the default.
@@ -1798,6 +1861,18 @@ export interface components {
       /** Username */
       username: string;
     };
+    /** Participant */
+    Participant: {
+      /** Display Name */
+      display_name: string;
+      /**
+       * Me
+       * @default false
+       */
+      me: boolean;
+      /** Username */
+      username: string;
+    };
     /**
      * PersonCard
      * @description A person as the caller sees them, with the caller's relationship to them.
@@ -1819,6 +1894,20 @@ export interface components {
         | "incoming_request"
         | "friends"
         | "blocked";
+      /** Username */
+      username: string;
+    };
+    /**
+     * PersonOption
+     * @description Someone the requester may search with.
+     */
+    PersonOption: {
+      /** Display Name */
+      display_name: string;
+      /** Friend */
+      friend: boolean;
+      /** Group Ids */
+      group_ids: string[];
       /** Username */
       username: string;
     };
@@ -2027,6 +2116,95 @@ export interface components {
       weekday: number;
     };
     /**
+     * SearchIn
+     * @description Body of POST /api/v1/availability/search.
+     */
+    SearchIn: {
+      /** End Date */
+      end_date?: string | null;
+      /** End Time */
+      end_time?: string | null;
+      /**
+       * Include Me
+       * @default true
+       */
+      include_me: boolean;
+      /**
+       * Minimum Minutes
+       * @default 60
+       */
+      minimum_minutes: number;
+      /**
+       * People
+       * @default []
+       */
+      people: string[];
+      /**
+       * Preset
+       * @default next_7_days
+       * @enum {string}
+       */
+      preset: "today" | "tomorrow" | "next_7_days" | "custom";
+      /** Start Date */
+      start_date?: string | null;
+      /** Start Time */
+      start_time?: string | null;
+      /**
+       * Time Filter
+       * @default []
+       */
+      time_filter: components["schemas"]["DailyRangeIn"][];
+      /** Timezone */
+      timezone?: string | null;
+    };
+    /** SearchOut */
+    SearchOut: {
+      /**
+       * Generated At
+       * Format: date-time
+       */
+      generated_at: string;
+      /** Minimum Minutes */
+      minimum_minutes: number;
+      /**
+       * Outcome
+       * @enum {string}
+       */
+      outcome:
+        | "windows"
+        | "windows_with_incomplete_coverage"
+        | "insufficient_information"
+        | "no_match";
+      /** Participants */
+      participants: components["schemas"]["Participant"][];
+      searched: components["schemas"]["WindowOut"];
+      /** Time Filter */
+      time_filter: components["schemas"]["DailyRangeIn"][];
+      /** Timezone */
+      timezone: string;
+      /** Unknown Participants */
+      unknown_participants: string[];
+      /** Unknown Present */
+      unknown_present: boolean;
+      /** Unknown Spans */
+      unknown_spans: components["schemas"]["WindowOut"][];
+      /** Windows */
+      windows: components["schemas"]["WindowOut"][];
+    };
+    /**
+     * SearchPeopleOut
+     * @description Body of GET /api/v1/availability/people: what the picker offers.
+     */
+    SearchPeopleOut: {
+      /** Groups */
+      groups: components["schemas"]["GroupOption"][];
+      me: components["schemas"]["Participant"];
+      /** People */
+      people: components["schemas"]["PersonOption"][];
+      /** Timezone */
+      timezone: string;
+    };
+    /**
      * SemesterCreate
      * @description Body of POST /api/v1/me/semesters.
      */
@@ -2192,6 +2370,22 @@ export interface components {
      * @enum {string}
      */
     Visibility: "full" | "availability";
+    /**
+     * WindowOut
+     * @description A half-open span of UTC instants.
+     */
+    WindowOut: {
+      /**
+       * End
+       * Format: date-time
+       */
+      end: string;
+      /**
+       * Start
+       * Format: date-time
+       */
+      start: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -2201,6 +2395,85 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  search_people_api_v1_availability_people_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchPeopleOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  search_api_v1_availability_search_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SearchIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SearchOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required, or participants_unavailable with `usernames`: picked people the caller may not search with, for any reason. Nothing is computed for the others. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description empty_selection, range_in_past, range_too_long, invalid_range, invalid_timezone, invalid_time_filter, or an invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   list_blocks_api_v1_blocks_get: {
     parameters: {
       query?: never;

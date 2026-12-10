@@ -35,6 +35,17 @@ def test_acceptance_case(case: Case):
     assert result.unknown_participants == case.unknown_participants
 
 
+def test_ac17_unknown_span_is_the_hour_between():
+    case = next(c for c in CASES if c.id == "AC-17")
+    result = find_windows(case.people, case.request)
+    assert result.unknown_spans == (iv(k(11, 11), k(11, 12)),)
+
+
+def test_no_unknown_spans_without_uncertainty():
+    case = next(c for c in CASES if c.outcome is Outcome.WINDOWS)
+    assert find_windows(case.people, case.request).unknown_spans == ()
+
+
 def test_ac13_window_reads_as_0130_in_kolkata():
     """The underlying window is in UTC; display conversion does not move it."""
     case = next(c for c in CASES if c.id == "AC-13")
@@ -324,6 +335,16 @@ def test_engine_matches_a_minute_by_minute_oracle(
     assert result.windows == expected_windows
     assert result.outcome == expected_outcome
     assert result.unknown_participants == expected_people
+    # The unnamed Unknown spans cover exactly the uncertain minutes.
+    span_minutes = {
+        m
+        for span in result.unknown_spans
+        for m in range(
+            int((span.start - BASE).total_seconds()) // 60,
+            int((span.end - BASE).total_seconds()) // 60,
+        )
+    }
+    assert span_minutes == {minutes_[i] for i in uncertain_minutes}
     assert result.unknown_present == any(
         s is Status.UNKNOWN and a for s, a in zip(status, ok, strict=True)
     )

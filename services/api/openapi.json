@@ -316,6 +316,25 @@
         "title": "ConfirmBody",
         "type": "object"
       },
+      "DailyRangeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "DailyRangeIn",
+        "type": "object"
+      },
       "DayExamPeriod": {
         "properties": {
           "id": {
@@ -1062,6 +1081,33 @@
         "title": "GroupMemberOut",
         "type": "object"
       },
+      "GroupOption": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "members"
+        ],
+        "title": "GroupOption",
+        "type": "object"
+      },
       "GroupPrivacy": {
         "description": "The caller's setting for one of their groups. null inherits the default.",
         "properties": {
@@ -1504,6 +1550,29 @@
         "title": "OwnershipTransfer",
         "type": "object"
       },
+      "Participant": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "me": {
+            "default": false,
+            "title": "Me",
+            "type": "boolean"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name"
+        ],
+        "title": "Participant",
+        "type": "object"
+      },
       "PersonCard": {
         "description": "A person as the caller sees them, with the caller's relationship to them.\n\n`details` is null unless the caller is this person or their friend.",
         "properties": {
@@ -1544,6 +1613,39 @@
           "relationship"
         ],
         "title": "PersonCard",
+        "type": "object"
+      },
+      "PersonOption": {
+        "description": "Someone the requester may search with.",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "friend": {
+            "title": "Friend",
+            "type": "boolean"
+          },
+          "group_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Group Ids",
+            "type": "array"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "friend",
+          "group_ids"
+        ],
+        "title": "PersonOption",
         "type": "object"
       },
       "PersonPrivacy": {
@@ -2099,6 +2201,233 @@
         "title": "ProposedClassOut",
         "type": "object"
       },
+      "SearchIn": {
+        "additionalProperties": false,
+        "description": "Body of POST /api/v1/availability/search.",
+        "properties": {
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "include_me": {
+            "default": true,
+            "title": "Include Me",
+            "type": "boolean"
+          },
+          "minimum_minutes": {
+            "default": 60,
+            "maximum": 1440.0,
+            "minimum": 5.0,
+            "title": "Minimum Minutes",
+            "type": "integer"
+          },
+          "people": {
+            "default": [],
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "People",
+            "type": "array"
+          },
+          "preset": {
+            "default": "next_7_days",
+            "enum": [
+              "today",
+              "tomorrow",
+              "next_7_days",
+              "custom"
+            ],
+            "title": "Preset",
+            "type": "string"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "time_filter": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DailyRangeIn"
+            },
+            "maxItems": 4,
+            "title": "Time Filter",
+            "type": "array"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "SearchIn",
+        "type": "object"
+      },
+      "SearchOut": {
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "minimum_minutes": {
+            "title": "Minimum Minutes",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "windows",
+              "windows_with_incomplete_coverage",
+              "insufficient_information",
+              "no_match"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "participants": {
+            "items": {
+              "$ref": "#/components/schemas/Participant"
+            },
+            "title": "Participants",
+            "type": "array"
+          },
+          "searched": {
+            "$ref": "#/components/schemas/WindowOut"
+          },
+          "time_filter": {
+            "items": {
+              "$ref": "#/components/schemas/DailyRangeIn"
+            },
+            "title": "Time Filter",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "unknown_participants": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unknown Participants",
+            "type": "array"
+          },
+          "unknown_present": {
+            "title": "Unknown Present",
+            "type": "boolean"
+          },
+          "unknown_spans": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "title": "Unknown Spans",
+            "type": "array"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "title": "Windows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "outcome",
+          "unknown_present",
+          "windows",
+          "participants",
+          "unknown_participants",
+          "unknown_spans",
+          "searched",
+          "timezone",
+          "minimum_minutes",
+          "time_filter",
+          "generated_at"
+        ],
+        "title": "SearchOut",
+        "type": "object"
+      },
+      "SearchPeopleOut": {
+        "description": "Body of GET /api/v1/availability/people: what the picker offers.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupOption"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "me": {
+            "$ref": "#/components/schemas/Participant"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOption"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "me",
+          "timezone",
+          "people",
+          "groups"
+        ],
+        "title": "SearchPeopleOut",
+        "type": "object"
+      },
       "SemesterCreate": {
         "additionalProperties": false,
         "description": "Body of POST /api/v1/me/semesters.",
@@ -2517,6 +2846,27 @@
         ],
         "title": "Visibility",
         "type": "string"
+      },
+      "WindowOut": {
+        "description": "A half-open span of UTC instants.",
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "WindowOut",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -2532,6 +2882,85 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/availability/people": {
+      "get": {
+        "description": "Who the caller may search with: friends and group co-members with\nschedule access, and the caller's groups with those members. People\nwith a block in either direction are not offered.",
+        "operationId": "search_people_api_v1_availability_people_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchPeopleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search People",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
+    "/api/v1/availability/search": {
+      "post": {
+        "description": "Exact windows when everyone picked is confirmed free, and why there\nare no more. Every picked person counts: if anyone cannot be searched,\nthe whole search is refused.",
+        "operationId": "search_api_v1_availability_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required, or participants_unavailable with `usernames`: picked people the caller may not search with, for any reason. Nothing is computed for the others."
+          },
+          "422": {
+            "description": "empty_selection, range_in_past, range_too_long, invalid_range, invalid_timezone, invalid_time_filter, or an invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
     "/api/v1/blocks": {
       "get": {
         "description": "People the caller has blocked, most recent first.",
