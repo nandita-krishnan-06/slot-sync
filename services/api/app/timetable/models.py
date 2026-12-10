@@ -8,10 +8,11 @@ availability engine's job (milestone 11), so nothing here stores UTC times.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -173,3 +174,65 @@ class TimetableClass(Base):
     end_minute: Mapped[int] = mapped_column(SmallInteger)
     subject: Mapped[str] = mapped_column(Text)
     classroom: Mapped[str | None] = mapped_column(Text)
+
+
+MAX_HOLIDAY_DAYS = 60
+
+
+class ClassCancellation(Base):
+    """One weekly class that does not meet on one local date (TT-04, 015).
+
+    The weekly rule is untouched: the cancellation names the class by id and
+    the date in the semester's zone, so renaming or retiming the class on the
+    same weekday keeps it. Deleting the class deletes its cancellations, and
+    the week save deletes them when the class moves to another weekday
+    (Task 029 decision D7). The API checks that the date falls on the class's
+    weekday and inside the semester; the primary key makes a repeat harmless.
+    Cancellations never change readiness (046).
+    """
+
+    __tablename__ = "class_cancellations"
+
+    class_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid,
+        ForeignKey("app.timetable_classes.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    local_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AcademicHoliday(Base):
+    """A personal academic holiday: inclusive local dates with no regular
+    classes (TT-04, Task 029 decision D8).
+
+    It belongs to a semester, whose zone gives the dates meaning. It removes
+    regular classes only, never exams or private blocks, and keeps coverage,
+    so a holiday on a confirmed week is free time. The label is for the
+    owner alone; nothing shares it.
+    """
+
+    __tablename__ = "academic_holidays"
+    __table_args__ = (
+        CheckConstraint(
+            f"last_day >= first_day AND last_day - first_day < {MAX_HOLIDAY_DAYS}",
+            name="days_valid",
+        ),
+        CheckConstraint(_label("label", 80), name="label_valid"),
+        Index("ix_academic_holidays_semester", "semester_id", "first_day"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    semester_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("app.semesters.id", ondelete="CASCADE")
+    )
+    first_day: Mapped[date] = mapped_column(Date)
+    last_day: Mapped[date] = mapped_column(Date)
+    label: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
