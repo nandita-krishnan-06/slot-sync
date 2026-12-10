@@ -30,13 +30,24 @@ Milestone 10 adds `app/extraction/` to the API ([decisions 077 to 081](DECISIONS
 
 ### Implemented availability engine
 
-Milestone 11 adds `app/availability/`, pure code with no database, request or clock ([decisions 082 to 086](DECISIONS.md)). It is not yet called by any endpoint. Milestone 13 will load semesters and classes, authorize the selection and call it. The flow for one search:
+Milestone 11 adds `app/availability/`, pure code with no database, request or clock ([decisions 082 to 086](DECISIONS.md)). Milestone 13 calls it from the search API (see below). The flow inside the engine:
 
 1. `regular.py` (the resolver) turns each person's semesters and weekly classes into confirmed coverage and busy intervals for the search window. It uses `localtime.py` to turn wall-clock rules into UTC intervals, applying the daylight-saving rules in 072 and 083.
 2. `timeline.py` turns one person's facts into Free, Busy and Unknown segments: Busy is busy evidence, Free is coverage minus Busy, and the rest is Unknown.
 3. `search.py` sweeps everyone's status changes in time order to build the common timeline, cuts it to the window and any time-of-day filter, keeps maximal Free stretches at least the minimum long, and explains the result. `now.py` reads one person's timeline for free-until.
 
 `intervals.py` holds the half-open interval operations everything else uses. Milestone 12 adds exceptions, holidays, exams and private blocks to the resolver only. The PRD acceptance cases live as data in `tests/availability/cases.py`, and Hypothesis checks the engine against a minute-by-minute recomputation.
+
+### Implemented search
+
+Milestone 13 adds `app/discovery/` ([decisions 092 to 096](DECISIONS.md)). One `POST /api/v1/availability/search` flows:
+
+1. FastAPI verifies the token and profile, applies the per-person rate limit, and validates the body. `query.py` (pure, with the clock passed in) turns the preset or custom dates into exact instants in the display zone and cuts them at now.
+2. `service.py` starts a `REPEATABLE READ READ ONLY` transaction, resolves the usernames and calls `privacy.service.decide_many` for everyone at once. Anyone the caller may not search with refuses the whole search with `403 participants_unavailable`.
+3. `availability/load.py` reads everyone's facts in seven queries, `resolver.person_facts` resolves each person, and `search.find_windows` returns the windows, the outcome, who is Unknown where it matters and where.
+4. The response carries windows, names and outcomes only.
+
+The web page `/find` keeps the whole search in its address and is rendered on the server for that address. Only the picker (`app/find/picker.tsx`) runs in the browser. `lib/find.ts` parses the address and calls the API, `lib/calendar.ts` splits windows into local days, and `app/find/results.tsx` and `calendar.tsx` draw the list and the week grid.
 
 ## API and domain
 

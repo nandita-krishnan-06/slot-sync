@@ -227,7 +227,7 @@ To follow these facts into the engine, read [`app/availability/load.py`](service
 
 ## Availability engine
 
-Milestone 11 adds the engine that will answer "when is everyone free?" and "who is free right now?". It is internal: no endpoint or page shows availability until milestone 13. Since milestone 12 its facts include exams, cancellations, holidays and private busy blocks.
+Milestone 11 adds the engine that answers "when is everyone free?" and will answer "who is free right now?". Since milestone 12 its facts include exams, cancellations, holidays and private busy blocks, and since milestone 13 the search below calls it.
 
 Read it in this order: [`intervals.py`](services/api/app/availability/intervals.py) (half-open interval operations), [`localtime.py`](services/api/app/availability/localtime.py) (wall-clock rules to UTC, daylight saving), [`regular.py`](services/api/app/availability/regular.py) (semesters and classes to coverage and busy time), [`resolver.py`](services/api/app/availability/resolver.py) (every fact to one person's coverage and busy time), [`timeline.py`](services/api/app/availability/timeline.py) (one person's Free, Busy and Unknown), [`search.py`](services/api/app/availability/search.py) (common windows and explanations) and [`now.py`](services/api/app/availability/now.py) (free-until).
 
@@ -238,6 +238,28 @@ uv run --locked python scripts/benchmark_availability.py
 ```
 
 The first command runs the PRD acceptance cases and the Hypothesis property tests, which compare the engine with a minute-by-minute recomputation on random schedules. The second times the engine on synthetic workloads. Its numbers depend on the machine, and they exclude the database and HTTP.
+
+## Find a time
+
+Milestone 13 adds common availability search. It needs a finished profile and answers with `Cache-Control: no-store`.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/availability/people` | Who you may search with: friends and group members whose schedule you may read, and your groups with those members. People with a block either way are not offered. |
+| `POST /api/v1/availability/search` | The exact times when everyone picked is confirmed free, and why there are no more. Takes usernames, `include_me`, a preset (`today`, `tomorrow`, `next_7_days`) or custom dates with optional times, a display zone, a minimum of 5 to 1,440 minutes and up to four daily ranges. If anyone picked can't be searched, the whole search is refused (`403 participants_unavailable`). 60 searches a minute per person. |
+
+The web page is `/find`, linked from Home, every group page and the page of anyone whose timetable you can see. The search lives in the page address, so reloading repeats it. Results come as a list or a list and calendar, earliest or longest first.
+
+Read it in request order: [`app/discovery/router.py`](services/api/app/discovery/router.py), [`query.py`](services/api/app/discovery/query.py) (dates to instants), [`service.py`](services/api/app/discovery/service.py) (the snapshot, `decide_many`, loading and the engine), then [`apps/web/app/find/page.tsx`](apps/web/app/find/page.tsx), [`lib/find.ts`](apps/web/lib/find.ts) and [`lib/calendar.ts`](apps/web/lib/calendar.ts).
+
+```powershell
+cd D:\Projects\SlotSync\services\api
+uv run --locked pytest tests/discovery
+uv run --locked pytest -m integration tests/integration/test_search_api.py
+uv run --locked python scripts/benchmark_search.py
+```
+
+The first command checks the date rules without a database. The second runs the PRD acceptance cases through real HTTP requests against the local database. The third seeds 50 synthetic students, times real search requests and deletes the students again. Its numbers depend on the machine.
 
 ## Web sign-in and sessions
 
