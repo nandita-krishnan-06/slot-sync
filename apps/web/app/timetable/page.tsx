@@ -9,6 +9,11 @@ import {
   SECONDARY,
 } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
+import {
+  listCancellations,
+  listHolidays,
+  todayIn,
+} from "@/lib/schedule-changes";
 import { requireProfile } from "@/lib/session";
 import {
   DEFAULT_TIMEZONE,
@@ -27,6 +32,7 @@ import {
   deleteSemesterAction,
   endSemesterAction,
 } from "./actions";
+import { ScheduleChanges } from "./changes";
 import { TimetableEditor } from "./editor";
 import {
   Readiness,
@@ -230,6 +236,12 @@ export default async function TimetablePage({
   const editing = first(params.edit) === "1";
   const confirming = first(params.confirm);
   const today = weekdayIn(semester.timezone, new Date());
+  const [cancellations, holidays] = editing
+    ? [null, null]
+    : await Promise.all([
+        listCancellations(api, gate.accessToken, semester.id),
+        listHolidays(api, gate.accessToken, semester.id),
+      ]);
 
   return (
     <Shell>
@@ -291,6 +303,16 @@ export default async function TimetablePage({
             basePath="/timetable"
           />
         </section>
+      )}
+
+      {!editing && (
+        <ScheduleChanges
+          semesterId={semester.id}
+          classes={classes}
+          cancellations={cancellations?.ok ? cancellations.value : null}
+          holidays={holidays?.ok ? holidays.value : null}
+          today={todayIn(semester.timezone)}
+        />
       )}
 
       <section aria-labelledby="settings-heading" className={CARD}>
