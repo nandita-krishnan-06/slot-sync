@@ -45,6 +45,10 @@ def zone(name: str) -> ZoneInfo:
         raise ValueError(f"unknown time zone: {name!r}") from error
 
 
+# Pure and called for every class on every date, with few distinct
+# arguments (a month of dates times the 5-minute steps classes use), so a
+# bounded cache shared by everyone in a search pays off (Task 029e).
+@lru_cache(maxsize=16384)
 def wall_to_instant(
     day: date, minute: int, tz: ZoneInfo, *, earliest: bool = False
 ) -> datetime:

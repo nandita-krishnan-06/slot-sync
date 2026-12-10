@@ -26,13 +26,13 @@ engine because they never enter it (plan decision D10).
 """
 
 from collections.abc import Iterable
+from datetime import date, timedelta
 
 from app.availability.exceptions import BusyBlockFacts, ExamPeriodFacts
 from app.availability.intervals import Interval, clip, normalise, span, subtract
 from app.availability.localtime import wall_to_instant, zone
 from app.availability.model import PersonFacts
 from app.availability.regular import (
-    Occurrence,
     SemesterFacts,
     busy_period,
     ceil_minute,
@@ -67,8 +67,13 @@ def _exam_busy(period: ExamPeriodFacts, timezone: str) -> list[Interval]:
     return result
 
 
-def _on_holiday(semester: SemesterFacts, occurrence: Occurrence) -> bool:
-    return any(h.includes(occurrence.local_date) for h in semester.holidays)
+def _holiday_dates(semester: SemesterFacts) -> set[date]:
+    """Every holiday date, at most 50 holidays of 60 days each (029b)."""
+    return {
+        h.first_day + timedelta(days=n)
+        for h in semester.holidays
+        for n in range((h.last_day - h.first_day).days + 1)
+    }
 
 
 def _semester(
@@ -89,13 +94,19 @@ def _semester(
 
     occurrences = class_occurrences([semester], window)
     if semester.cancellations or semester.holidays:
+        # Dates first: most occurrences fall on a day with no change at all,
+        # so the (class, date) lookup runs only where it can matter.
         cancelled = {(c.class_id, c.local_date) for c in semester.cancellations}
-        off_days = {o.local_date for o in occurrences if _on_holiday(semester, o)}
+        changed_days = {date for _, date in cancelled}
+        off_days = _holiday_dates(semester)
         occurrences = [
             o
             for o in occurrences
-            if (o.class_id, o.local_date) not in cancelled
-            and o.local_date not in off_days
+            if o.local_date not in off_days
+            and (
+                o.local_date not in changed_days
+                or (o.class_id, o.local_date) not in cancelled
+            )
         ]
     busy = [o.interval for o in occurrences]
     # The common case has no exams: skip the set operations entirely, which
