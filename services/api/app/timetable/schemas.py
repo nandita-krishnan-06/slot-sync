@@ -7,7 +7,7 @@ may not see are absent from the schema rather than merely left empty.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -20,7 +20,7 @@ from pydantic import (
 )
 
 from app.profiles.schemas import _blank_to_none, _clean_text, _length
-from app.timetable.models import DEFAULT_TIMEZONE
+from app.timetable.models import DEFAULT_TIMEZONE, MAX_HOLIDAY_DAYS
 from app.timetable.rules import Slot, is_timezone, parse_hhmm
 
 MAX_CLASSES = 100
@@ -158,6 +158,48 @@ class MyTimetable(BaseModel):
 
     semester: SemesterOut | None
     classes: list[ClassOut]
+
+
+# --- Cancellations and holidays (Task 029b) -------------------------------
+# Dates are local dates in the semester's time zone (Task 029 decision D12).
+
+
+class CancellationOut(BaseModel):
+    """Class `class_id` does not meet on `date`; the weekly rule is unchanged."""
+
+    class_id: uuid.UUID
+    date: date
+
+
+HolidayLabel = Annotated[
+    str | None, BeforeValidator(_blank_to_none), AfterValidator(_length(1, 80))
+]
+
+
+class HolidayIn(BaseModel):
+    """Body of POST and PUT for a personal academic holiday: inclusive dates,
+    at most 60 days, and an optional label only the owner sees."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    first_day: date
+    last_day: date
+    label: HolidayLabel = None
+
+    @model_validator(mode="after")
+    def _valid_range(self) -> "HolidayIn":
+        if self.last_day < self.first_day:
+            raise ValueError("a holiday must end on or after its first day")
+        if (self.last_day - self.first_day).days >= MAX_HOLIDAY_DAYS:
+            raise ValueError(f"a holiday may last at most {MAX_HOLIDAY_DAYS} days")
+        return self
+
+
+class HolidayOut(BaseModel):
+    id: uuid.UUID
+    first_day: date
+    last_day: date
+    label: str | None
 
 
 # --- Another person's timetable (Task 026e) -------------------------------

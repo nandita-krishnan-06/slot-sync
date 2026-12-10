@@ -14,12 +14,12 @@ import uuid
 from datetime import datetime
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.profiles.models import Profile
-from app.timetable.models import Semester, TimetableClass
+from app.timetable.models import ClassCancellation, Semester, TimetableClass
 from app.timetable.rules import (
     availability_changed,
     format_hhmm,
@@ -256,7 +256,9 @@ def replace_classes(
 
     The new list replaces the old: classes sent with an id are updated in
     place (ids stay stable), classes without one are added, and the rest are
-    deleted. Overlaps are refused before anything is written, listing every
+    deleted, with their cancellations. A class moved to another weekday loses
+    its cancellations; a new time on the same weekday keeps them. Overlaps
+    are refused before anything is written, listing every
     conflicting pair by position in the request, so the previous timetable
     stays intact (AC-12). Only a change to the week's busy times increases
     `revision` and so invalidates readiness; subject and classroom edits
@@ -295,6 +297,7 @@ def replace_classes(
     db.execute(text("SET CONSTRAINTS app.ex_timetable_classes_no_overlap DEFERRED"))
     kept = set(sent_ids)
     changed = False
+    moved: list[uuid.UUID] = []
     for class_id, row in existing.items():
         if class_id not in kept:
             db.delete(row)
@@ -316,10 +319,18 @@ def replace_classes(
             changed = True
         elif old_rows[item.id] != values:
             row = existing[item.id]
+            if row.weekday != weekday:
+                # Its cancellations name dates on the old weekday, which no
+                # longer have this class (Task 029 decision D7).
+                moved.append(item.id)
             row.weekday, row.start_minute, row.end_minute = weekday, start, end
             row.subject, row.classroom = item.subject, item.classroom
             changed = True
 
+    if moved:
+        db.execute(
+            delete(ClassCancellation).where(ClassCancellation.class_id.in_(moved))
+        )
     if changed:
         semester.version += 1
         semester.updated_at = func.now()

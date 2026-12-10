@@ -596,6 +596,52 @@ export interface paths {
     patch: operations["update_semester_api_v1_me_semesters__semester_id__patch"];
     trace?: never;
   };
+  "/api/v1/me/semesters/{semester_id}/cancellations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Cancellations
+     * @description Every cancelled class date in the semester, by date.
+     */
+    get: operations["list_cancellations_api_v1_me_semesters__semester_id__cancellations_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/cancellations/{class_id}/{local_date}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Cancel Class
+     * @description Cancel one class on one local date. The weekly class is unchanged and
+     *     readiness is kept. Repeating the request changes nothing.
+     */
+    put: operations["cancel_class_api_v1_me_semesters__semester_id__cancellations__class_id___local_date__put"];
+    post?: never;
+    /**
+     * Restore Class
+     * @description Undo a cancellation. Restoring a class that was not cancelled changes
+     *     nothing.
+     */
+    delete: operations["restore_class_api_v1_me_semesters__semester_id__cancellations__class_id___local_date__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/semesters/{semester_id}/classes": {
     parameters: {
       query?: never;
@@ -698,6 +744,55 @@ export interface paths {
      */
     post: operations["extract_from_text_api_v1_me_semesters__semester_id__extract_text_post"];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/holidays": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Holidays
+     * @description The semester's personal academic holidays, by first day.
+     */
+    get: operations["list_holidays_api_v1_me_semesters__semester_id__holidays_get"];
+    put?: never;
+    /**
+     * Add Holiday
+     * @description Add a holiday: regular classes do not meet on its dates. Exams and
+     *     private blocks still apply, and readiness is kept.
+     */
+    post: operations["add_holiday_api_v1_me_semesters__semester_id__holidays_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/semesters/{semester_id}/holidays/{holiday_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace Holiday
+     * @description Change a holiday's dates or label.
+     */
+    put: operations["replace_holiday_api_v1_me_semesters__semester_id__holidays__holiday_id__put"];
+    post?: never;
+    /**
+     * Delete Holiday
+     * @description Delete a holiday.
+     */
+    delete: operations["delete_holiday_api_v1_me_semesters__semester_id__holidays__holiday_id__delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -827,6 +922,22 @@ export interface components {
       display_name: string;
       /** Username */
       username: string;
+    };
+    /**
+     * CancellationOut
+     * @description Class `class_id` does not meet on `date`; the weekly rule is unchanged.
+     */
+    CancellationOut: {
+      /**
+       * Class Id
+       * Format: uuid
+       */
+      class_id: string;
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
     };
     /**
      * ClassIn
@@ -1109,6 +1220,45 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /**
+     * HolidayIn
+     * @description Body of POST and PUT for a personal academic holiday: inclusive dates,
+     *     at most 60 days, and an optional label only the owner sees.
+     */
+    HolidayIn: {
+      /**
+       * First Day
+       * Format: date
+       */
+      first_day: string;
+      /** Label */
+      label?: string | null;
+      /**
+       * Last Day
+       * Format: date
+       */
+      last_day: string;
+    };
+    /** HolidayOut */
+    HolidayOut: {
+      /**
+       * First Day
+       * Format: date
+       */
+      first_day: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Label */
+      label: string | null;
+      /**
+       * Last Day
+       * Format: date
+       */
+      last_day: string;
     };
     /**
      * InviteCreate
@@ -3535,6 +3685,174 @@ export interface operations {
       };
     };
   };
+  list_cancellations_api_v1_me_semesters__semester_id__cancellations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CancellationOut"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_class_api_v1_me_semesters__semester_id__cancellations__class_id___local_date__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        class_id: string;
+        local_date: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or class_not_found (not in it) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or too_many_cancellations (200) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description not_class_weekday, date_before_semester, date_too_far_ahead (more than 366 days from today) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  restore_class_api_v1_me_semesters__semester_id__cancellations__class_id___local_date__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        class_id: string;
+        local_date: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or class_not_found (not in it) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   save_classes_api_v1_me_semesters__semester_id__classes_put: {
     parameters: {
       query?: never;
@@ -3873,6 +4191,239 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  list_holidays_api_v1_me_semesters__semester_id__holidays_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HolidayOut"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  add_holiday_api_v1_me_semesters__semester_id__holidays_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HolidayIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HolidayOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended or too_many_holidays (50) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  replace_holiday_api_v1_me_semesters__semester_id__holidays__holiday_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        holiday_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["HolidayIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HolidayOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or holiday_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  delete_holiday_api_v1_me_semesters__semester_id__holidays__holiday_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+        holiday_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found or holiday_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
       };
     };
   };

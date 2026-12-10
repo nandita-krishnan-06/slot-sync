@@ -6,13 +6,20 @@ from app.invites.models import Invite
 from app.privacy.models import GroupVisibility, PrivacySettings, VisibilityOverride
 from app.profiles.models import Profile
 from app.relationships.models import Block, Friendship
-from app.timetable.models import Semester, TimetableClass
+from app.timetable.models import (
+    AcademicHoliday,
+    ClassCancellation,
+    Semester,
+    TimetableClass,
+)
 from app.universities.models import University
 from app.users.models import User
 
 __all__ = [
+    "AcademicHoliday",
     "Base",
     "Block",
+    "ClassCancellation",
     "Friendship",
     "Group",
     "GroupMember",

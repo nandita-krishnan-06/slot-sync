@@ -25,6 +25,27 @@
         "title": "BlockedOut",
         "type": "object"
       },
+      "CancellationOut": {
+        "description": "Class `class_id` does not meet on `date`; the weekly rule is unchanged.",
+        "properties": {
+          "class_id": {
+            "format": "uuid",
+            "title": "Class Id",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "class_id",
+          "date"
+        ],
+        "title": "CancellationOut",
+        "type": "object"
+      },
       "ClassIn": {
         "additionalProperties": false,
         "description": "One weekly class in a save. Send `id` to keep an existing class (so\nlater cancellations still refer to it); leave it out for a new class.",
@@ -618,6 +639,77 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HolidayIn": {
+        "additionalProperties": false,
+        "description": "Body of POST and PUT for a personal academic holiday: inclusive dates,\nat most 60 days, and an optional label only the owner sees.",
+        "properties": {
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_day",
+          "last_day"
+        ],
+        "title": "HolidayIn",
+        "type": "object"
+      },
+      "HolidayOut": {
+        "properties": {
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "first_day",
+          "last_day",
+          "label"
+        ],
+        "title": "HolidayOut",
         "type": "object"
       },
       "InviteCreate": {
@@ -3875,6 +3967,207 @@
         ]
       }
     },
+    "/api/v1/me/semesters/{semester_id}/cancellations": {
+      "get": {
+        "description": "Every cancelled class date in the semester, by date.",
+        "operationId": "list_cancellations_api_v1_me_semesters__semester_id__cancellations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CancellationOut"
+                  },
+                  "title": "Response List Cancellations Api V1 Me Semesters  Semester Id  Cancellations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Cancellations",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/cancellations/{class_id}/{local_date}": {
+      "delete": {
+        "description": "Undo a cancellation. Restoring a class that was not cancelled changes\nnothing.",
+        "operationId": "restore_class_api_v1_me_semesters__semester_id__cancellations__class_id___local_date__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "local_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Local Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or class_not_found (not in it)"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Restore Class",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "put": {
+        "description": "Cancel one class on one local date. The weekly class is unchanged and\nreadiness is kept. Repeating the request changes nothing.",
+        "operationId": "cancel_class_api_v1_me_semesters__semester_id__cancellations__class_id___local_date__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "local_date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Local Date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or class_not_found (not in it)"
+          },
+          "409": {
+            "description": "semester_ended or too_many_cancellations (200)"
+          },
+          "422": {
+            "description": "not_class_weekday, date_before_semester, date_too_far_ahead (more than 366 days from today)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Class",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
     "/api/v1/me/semesters/{semester_id}/classes": {
       "put": {
         "description": "Replace the week's classes atomically, optionally confirming them.\n\nSubject and classroom edits keep readiness; any change to weekdays or\ntimes invalidates it unless `confirm` is set.",
@@ -4218,6 +4511,266 @@
         "summary": "Extract From Text",
         "tags": [
           "extraction"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/holidays": {
+      "get": {
+        "description": "The semester's personal academic holidays, by first day.",
+        "operationId": "list_holidays_api_v1_me_semesters__semester_id__holidays_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HolidayOut"
+                  },
+                  "title": "Response List Holidays Api V1 Me Semesters  Semester Id  Holidays Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Holidays",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "post": {
+        "description": "Add a holiday: regular classes do not meet on its dates. Exams and\nprivate blocks still apply, and readiness is kept.",
+        "operationId": "add_holiday_api_v1_me_semesters__semester_id__holidays_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended or too_many_holidays (50)"
+          },
+          "422": {
+            "description": "date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Holiday",
+        "tags": [
+          "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/semesters/{semester_id}/holidays/{holiday_id}": {
+      "delete": {
+        "description": "Delete a holiday.",
+        "operationId": "delete_holiday_api_v1_me_semesters__semester_id__holidays__holiday_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holiday_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Holiday Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or holiday_not_found"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Holiday",
+        "tags": [
+          "timetable"
+        ]
+      },
+      "put": {
+        "description": "Change a holiday's dates or label.",
+        "operationId": "replace_holiday_api_v1_me_semesters__semester_id__holidays__holiday_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "holiday_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Holiday Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HolidayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HolidayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found or holiday_not_found"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "422": {
+            "description": "date_before_semester, date_too_far_ahead (more than 366 days from today) or invalid body"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Holiday",
+        "tags": [
+          "timetable"
         ]
       }
     },
