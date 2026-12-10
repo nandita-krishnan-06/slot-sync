@@ -12,6 +12,11 @@ horizon" (`horizon`) rather than an invented end.
 
 It uses the same person timeline as the common search, so Home and Find a
 Slot can never disagree about one person (decision 033).
+
+`observe` (Task 031a) answers both questions Home needs from one timeline:
+the free-until claim, if any, and the next instant this person's status
+changes at all. Home refreshes at the earliest such instant across friends,
+so a friend whose class ends appears without waiting for a periodic check.
 """
 
 from dataclasses import dataclass
@@ -39,12 +44,25 @@ class FreeUntil:
     remaining: timedelta
 
 
-def free_until(
-    facts: PersonFacts, at: datetime, horizon: timedelta = DEFAULT_HORIZON
-) -> FreeUntil | None:
-    """When the person's current known-Free stretch ends, or None.
+@dataclass(frozen=True, slots=True)
+class Observation:
+    """One person at one instant.
 
-    None means they are Busy or Unknown at `at`: no Free claim is made.
+    `status` is what they are at `at`. `free_until` is set only when they
+    are Free. `next_change` is the first instant within the horizon at which
+    their status differs from `status`, or None if it holds throughout.
+    """
+
+    status: Status
+    free_until: FreeUntil | None
+    next_change: datetime | None
+
+
+def observe(
+    facts: PersonFacts, at: datetime, horizon: timedelta = DEFAULT_HORIZON
+) -> Observation:
+    """The person's status at `at`, its free-until claim and next change.
+
     `facts` must be resolved for at least `[at, at + horizon)`.
     """
     require_aware(at, "at")
@@ -53,13 +71,27 @@ def free_until(
     window = Interval(at, at + horizon)
     segments = person_timeline(facts, window)
     first = segments[0]
+    end = first.interval.end
+    next_change = None if end == window.end else end
     if first.status is not Status.FREE:
-        return None
-    until = first.interval.end
-    if until == window.end:
+        return Observation(first.status, None, next_change)
+    if next_change is None:
         reason = FreeUntilReason.HORIZON
     elif segments[1].status is Status.BUSY:
         reason = FreeUntilReason.BUSY
     else:
         reason = FreeUntilReason.COVERAGE_END
-    return FreeUntil(until, reason, until - window.start)
+    return Observation(
+        first.status, FreeUntil(end, reason, end - window.start), next_change
+    )
+
+
+def free_until(
+    facts: PersonFacts, at: datetime, horizon: timedelta = DEFAULT_HORIZON
+) -> FreeUntil | None:
+    """When the person's current known-Free stretch ends, or None.
+
+    None means they are Busy or Unknown at `at`: no Free claim is made.
+    `facts` must be resolved for at least `[at, at + horizon)`.
+    """
+    return observe(facts, at, horizon).free_until
