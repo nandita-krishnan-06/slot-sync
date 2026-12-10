@@ -2,9 +2,9 @@
 
 Each case is plain data: participants' facts, a search request and the
 exact expected result. Milestone 13's API tests can replay the same cases
-over HTTP (plan decision D11). Cases needing milestone 12 facts (exams,
-cancellations, holidays, private blocks: AC-09, AC-10, AC-11, AC-29) are
-added there.
+over HTTP (plan decision D11). Milestone 12 (Task 029a) added the cases
+that need exams, cancellations, holidays and private blocks: AC-09, AC-10,
+AC-11 and AC-29.
 
 Times are written in the fixture zone, Asia/Kolkata, unless a case says
 otherwise.
@@ -12,12 +12,20 @@ otherwise.
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
+from app.availability.exceptions import (
+    BusyBlockFacts,
+    Cancellation,
+    ExamFacts,
+    ExamPeriodFacts,
+    Holiday,
+)
 from app.availability.intervals import Interval
 from app.availability.localtime import zone
 from app.availability.model import PersonFacts
-from app.availability.regular import SemesterFacts, regular_facts
+from app.availability.regular import SemesterFacts, WeeklyClass
+from app.availability.resolver import person_facts
 from app.availability.search import Outcome, SearchRequest, TimeFilter
 
 KOLKATA = zone("Asia/Kolkata")
@@ -66,7 +74,11 @@ def _ac07() -> list[Case]:
         Case(
             "AC-07 confirmed",
             "A confirmed empty timetable is free throughout 09:00 to 10:00.",
-            {"a": regular_facts([empty_semester(term, None, confirmed=True)], window)},
+            {
+                "a": person_facts(
+                    [empty_semester(term, None, confirmed=True)], (), window
+                )
+            },
             request,
             (window,),
             Outcome.WINDOWS,
@@ -74,7 +86,11 @@ def _ac07() -> list[Case]:
         Case(
             "AC-07 unconfirmed",
             "The same timetable unconfirmed gives no window.",
-            {"a": regular_facts([empty_semester(term, None, confirmed=False)], window)},
+            {
+                "a": person_facts(
+                    [empty_semester(term, None, confirmed=False)], (), window
+                )
+            },
             request,
             (),
             Outcome.INSUFFICIENT_INFORMATION,
@@ -91,7 +107,7 @@ def _ac08() -> list[Case]:
         Case(
             "AC-08",
             "Coverage from 00:00 on 10 January to 00:00 on 12 January; nothing outside it is Free.",
-            {"a": regular_facts([semester], window)},
+            {"a": person_facts([semester], (), window)},
             SearchRequest(window, minutes(60)),
             (iv(k(10), k(12)),),
             Outcome.WINDOWS_WITH_INCOMPLETE_COVERAGE,
@@ -155,7 +171,7 @@ def _ac13() -> list[Case]:
         Case(
             "AC-13",
             "Zones meet at exactly 20:00 to 21:00 UTC, shown as 01:30 to 02:30 in Asia/Kolkata.",
-            {"a": regular_facts([a], window), "b": regular_facts([b], window)},
+            {"a": person_facts([a], (), window), "b": person_facts([b], (), window)},
             SearchRequest(window, minutes(60)),
             (iv(k(11, 1, 30), k(11, 2, 30)),),
             Outcome.WINDOWS_WITH_INCOMPLETE_COVERAGE,
@@ -289,9 +305,9 @@ def _ac31() -> list[Case]:
 def _ac36() -> list[Case]:
     window = iv(k(11, 23, 45), k(12, 0, 30))
     term = k(1)
-    covered = regular_facts([empty_semester(term, None, confirmed=True)], window)
-    until_midnight = regular_facts(
-        [empty_semester(term, k(12), confirmed=True)], window
+    covered = person_facts([empty_semester(term, None, confirmed=True)], (), window)
+    until_midnight = person_facts(
+        [empty_semester(term, k(12), confirmed=True)], (), window
     )
     return [
         Case(
@@ -325,14 +341,240 @@ def _ac36() -> list[Case]:
     ]
 
 
+# --- Milestone 12 facts ------------------------------------------------------
+
+MONDAY = date(2027, 1, 11)
+
+
+def hm(text: str) -> int:
+    """Minutes since local midnight for "HH:MM"."""
+    hours, mins = text.split(":")
+    return int(hours) * 60 + int(mins)
+
+
+def weekly(weekday: int, start: str, end: str, class_id=None) -> WeeklyClass:
+    return WeeklyClass(class_id or uuid.uuid4(), weekday, hm(start), hm(end))
+
+
+def exam(day: date, start: str, end: str) -> ExamFacts:
+    return ExamFacts(uuid.uuid4(), day, hm(start), hm(end))
+
+
+def exam_period(
+    start: tuple[date, str],
+    end: tuple[date, str],
+    *exams: ExamFacts,
+    confirmed: bool,
+) -> ExamPeriodFacts:
+    return ExamPeriodFacts(
+        uuid.uuid4(),
+        start[0],
+        hm(start[1]),
+        end[0],
+        hm(end[1]),
+        revision=2,
+        confirmed_revision=2 if confirmed else 1,
+        exams=exams,
+    )
+
+
+def block(start: datetime, end: datetime) -> BusyBlockFacts:
+    return BusyBlockFacts(start, end)
+
+
+def term(
+    *classes: WeeklyClass,
+    confirmed: bool = True,
+    ended_at: datetime | None = None,
+    **exceptions,
+) -> SemesterFacts:
+    """A semester from 1 January 2027 in Asia/Kolkata."""
+    return SemesterFacts(
+        uuid.uuid4(),
+        "Asia/Kolkata",
+        k(1),
+        ended_at,
+        3,
+        3 if confirmed else 2,
+        classes,
+        **exceptions,
+    )
+
+
+def _ac09() -> list[Case]:
+    window = iv(k(11, 10), k(11, 13))
+    request = SearchRequest(window, minutes(30))
+    lecture = weekly(1, "11:00", "12:00")
+    private = [block(k(11, 12), k(11, 12, 30))]
+
+    def person(period: ExamPeriodFacts) -> PersonFacts:
+        semester = term(lecture, ended_at=k(11, 13), exam_periods=(period,))
+        return person_facts([semester], private, window)
+
+    exams_open = (MONDAY, "11:00")
+    exams_close = (date(2027, 1, 15), "24:00")
+    return [
+        Case(
+            "AC-09 unconfirmed exams",
+            "Exams replace the 11:00 class; only 10:00 to 11:00 is confirmed and "
+            "the block stays Busy.",
+            {"a": person(exam_period(exams_open, exams_close, confirmed=False))},
+            request,
+            (iv(k(11, 10), k(11, 11)),),
+            Outcome.WINDOWS_WITH_INCOMPLETE_COVERAGE,
+            unknown_present=True,
+            unknown_participants=frozenset({"a"}),
+        ),
+        Case(
+            "AC-09 confirmed exams",
+            "Confirmed exam coverage 11:00 to 13:00 with one exam 11:30 to 12:00.",
+            {
+                "a": person(
+                    exam_period(
+                        exams_open,
+                        exams_close,
+                        exam(MONDAY, "11:30", "12:00"),
+                        confirmed=True,
+                    )
+                )
+            },
+            request,
+            (iv(k(11, 10), k(11, 11, 30)), iv(k(11, 12, 30), k(11, 13))),
+            Outcome.WINDOWS,
+        ),
+    ]
+
+
+def _ac10() -> list[Case]:
+    lecture_id = uuid.uuid4()
+    semester = term(
+        weekly(1, "10:00", "11:00", lecture_id),
+        cancellations=(Cancellation(lecture_id, MONDAY),),
+        holidays=(Holiday(date(2027, 1, 18), date(2027, 1, 18)),),
+    )
+    private = [block(k(18, 10, 30), k(18, 10, 45))]
+
+    def case(name, description, day, windows, outcome) -> Case:
+        window = iv(k(day, 10), k(day, 11))
+        return Case(
+            name,
+            description,
+            {"a": person_facts([semester], private, window)},
+            SearchRequest(window, minutes(15)),
+            windows,
+            outcome,
+        )
+
+    return [
+        case(
+            "AC-10 cancelled date",
+            "The class cancelled on 11 January leaves 10:00 to 11:00 free.",
+            11,
+            (iv(k(11, 10), k(11, 11)),),
+            Outcome.WINDOWS,
+        ),
+        case(
+            "AC-10 holiday",
+            "The holiday on 18 January removes the class; the private block still "
+            "restricts.",
+            18,
+            (iv(k(18, 10), k(18, 10, 30)), iv(k(18, 10, 45), k(18, 11))),
+            Outcome.WINDOWS,
+        ),
+        case(
+            "AC-10 unaffected recurrence",
+            "On 25 January the recurring class still applies.",
+            25,
+            (),
+            Outcome.NO_MATCH,
+        ),
+    ]
+
+
+def _ac11() -> list[Case]:
+    window = iv(k(11, 11), k(11, 15))
+    blocks = [block(k(11, 12), k(11, 13)), block(k(11, 12, 30), k(11, 14))]
+    return [
+        Case(
+            "AC-11",
+            "Overlapping private blocks make their combined span 12:00 to 14:00 Busy.",
+            {"a": person_facts([term()], blocks, window)},
+            SearchRequest(window, minutes(30)),
+            (iv(k(11, 11), k(11, 12)), iv(k(11, 14), k(11, 15))),
+            Outcome.WINDOWS,
+        )
+    ]
+
+
+def _ac29() -> list[Case]:
+    window = iv(k(11, 10), k(11, 11))
+    request = SearchRequest(window, minutes(15))
+    private = [block(k(11, 10, 15), k(11, 10, 30))]
+    whole_day = ((MONDAY, "00:00"), (MONDAY, "24:00"))
+
+    def regular(confirmed: bool, *classes: WeeklyClass) -> PersonFacts:
+        return person_facts([term(*classes, confirmed=confirmed)], private, window)
+
+    def exams(confirmed: bool, *items: ExamFacts) -> PersonFacts:
+        period = exam_period(*whole_day, *items, confirmed=confirmed)
+        # The regular week is confirmed and has a 10:00 class: exams replace it.
+        semester = term(weekly(1, "10:00", "11:00"), exam_periods=(period,))
+        return person_facts([semester], private, window)
+
+    unfinished = {
+        "windows": (),
+        "outcome": Outcome.INSUFFICIENT_INFORMATION,
+        "unknown_present": True,
+        "unknown_participants": frozenset({"a"}),
+    }
+    moved = {
+        "windows": (iv(k(11, 10), k(11, 10, 15)), iv(k(11, 10, 30), k(11, 11))),
+        "outcome": Outcome.WINDOWS,
+    }
+    return [
+        Case(
+            "AC-29 regular, class deleted",
+            "Deleting the 10:00 class invalidates readiness: no Free, block Busy.",
+            {"a": regular(False)},
+            request,
+            **unfinished,
+        ),
+        Case(
+            "AC-29 regular, moved and confirmed",
+            "The class moved to 11:00 to 12:00 and confirmed.",
+            {"a": regular(True, weekly(1, "11:00", "12:00"))},
+            request,
+            **moved,
+        ),
+        Case(
+            "AC-29 exams, exam deleted",
+            "Deleting the 10:00 exam invalidates exam readiness: no Free, block Busy.",
+            {"a": exams(False)},
+            request,
+            **unfinished,
+        ),
+        Case(
+            "AC-29 exams, moved and confirmed",
+            "The exam moved to 11:00 to 12:00 and the exam timetable confirmed.",
+            {"a": exams(True, exam(MONDAY, "11:00", "12:00"))},
+            request,
+            **moved,
+        ),
+    ]
+
+
 CASES: list[Case] = [
     *_ac07(),
     *_ac08(),
+    *_ac09(),
+    *_ac10(),
+    *_ac11(),
     *_ac12(),
     *_ac13(),
     *_ac17(),
     *_ac18(),
     *_ac19(),
+    *_ac29(),
     *_ac31(),
     *_ac36(),
 ]

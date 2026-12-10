@@ -31,7 +31,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.availability.intervals import Interval
-from app.availability.regular import SemesterFacts, WeeklyClass, regular_facts
+from app.availability.regular import SemesterFacts, WeeklyClass
+from app.availability.resolver import person_facts
 from app.availability.search import SearchRequest, TimeFilter, find_windows
 
 START = datetime(2027, 1, 11, 2, 30, tzinfo=UTC)  # 08:00 Monday in Asia/Kolkata
@@ -69,7 +70,7 @@ def make_people(seed: int, people: int, classes: int) -> list[SemesterFacts]:
 
 
 def run_once(semesters: list[SemesterFacts], request: SearchRequest) -> int:
-    facts = {s.id: regular_facts([s], request.window) for s in semesters}
+    facts = {s.id: person_facts([s], (), request.window) for s in semesters}
     return len(find_windows(facts, request).windows)
 
 
