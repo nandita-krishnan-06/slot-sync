@@ -4,6 +4,28 @@
  */
 
 export interface paths {
+  "/api/v1/availability/now": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Free Now
+     * @description Friends known free right now, each with when that ends and why, and
+     *     when to look again. Only accepted friends count, never group-only
+     *     co-members; Busy and Unknown friends are counted but not listed.
+     */
+    get: operations["free_now_api_v1_availability_now_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/availability/people": {
     parameters: {
       query?: never;
@@ -1511,6 +1533,46 @@ export interface components {
       words_read: number;
     };
     /**
+     * FreeFriendOut
+     * @description A friend known free at `observed_at`, and until when (NOW-02).
+     */
+    FreeFriendOut: {
+      /** Display Name */
+      display_name: string;
+      /**
+       * Free Until
+       * Format: date-time
+       */
+      free_until: string;
+      /**
+       * Reason
+       * @enum {string}
+       */
+      reason: "busy" | "coverage_end" | "horizon";
+      /** Username */
+      username: string;
+    };
+    /**
+     * FreeNowOut
+     * @description Body of GET /api/v1/availability/now.
+     *
+     *     Remaining time is not sent: the browser counts it from `observed_at`
+     *     (plan D9). Friends who are Busy or Unknown are only counted.
+     */
+    FreeNowOut: {
+      /** Free */
+      free: components["schemas"]["FreeFriendOut"][];
+      /** Friend Count */
+      friend_count: number;
+      /** Next Check At */
+      next_check_at: string | null;
+      /**
+       * Observed At
+       * Format: date-time
+       */
+      observed_at: string;
+    };
+    /**
      * FriendDetails
      * @description Profile details only friends (and the person themselves) see (D5).
      */
@@ -2395,6 +2457,47 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  free_now_api_v1_availability_now_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FreeNowOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited, with Retry-After */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   search_people_api_v1_availability_people_get: {
     parameters: {
       query?: never;

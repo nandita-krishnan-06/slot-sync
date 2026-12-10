@@ -781,6 +781,82 @@
         "title": "ExtractionOut",
         "type": "object"
       },
+      "FreeFriendOut": {
+        "description": "A friend known free at `observed_at`, and until when (NOW-02).",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "free_until": {
+            "format": "date-time",
+            "title": "Free Until",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "busy",
+              "coverage_end",
+              "horizon"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "free_until",
+          "reason"
+        ],
+        "title": "FreeFriendOut",
+        "type": "object"
+      },
+      "FreeNowOut": {
+        "description": "Body of GET /api/v1/availability/now.\n\nRemaining time is not sent: the browser counts it from `observed_at`\n(plan D9). Friends who are Busy or Unknown are only counted.",
+        "properties": {
+          "free": {
+            "items": {
+              "$ref": "#/components/schemas/FreeFriendOut"
+            },
+            "title": "Free",
+            "type": "array"
+          },
+          "friend_count": {
+            "title": "Friend Count",
+            "type": "integer"
+          },
+          "next_check_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Check At"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "observed_at",
+          "friend_count",
+          "free",
+          "next_check_at"
+        ],
+        "title": "FreeNowOut",
+        "type": "object"
+      },
       "FriendDetails": {
         "description": "Profile details only friends (and the person themselves) see (D5).",
         "properties": {
@@ -2882,6 +2958,42 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/availability/now": {
+      "get": {
+        "description": "Friends known free right now, each with when that ends and why, and\nwhen to look again. Only accepted friends count, never group-only\nco-members; Busy and Unknown friends are counted but not listed.",
+        "operationId": "free_now_api_v1_availability_now_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeNowOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "429": {
+            "description": "rate_limited, with Retry-After"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Free Now",
+        "tags": [
+          "availability"
+        ]
+      }
+    },
     "/api/v1/availability/people": {
       "get": {
         "description": "Who the caller may search with: friends and group co-members with\nschedule access, and the caller's groups with those members. People\nwith a block in either direction are not offered.",
