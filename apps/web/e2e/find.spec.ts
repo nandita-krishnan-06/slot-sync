@@ -78,6 +78,18 @@ test("friends find exact common times, and lost access shows nothing", async ({
   await expect(results).toContainText("For you and Ravi Kumar");
   await expect(asha.page.getByText("Organic chemistry")).toHaveCount(0);
 
+  // The calendar shows the same two windows, each linked to its list entry,
+  // and works from the keyboard (AC-18, AC-26).
+  await asha.page.getByRole("link", { name: "List and calendar" }).click();
+  const grid = asha.page.getByRole("region", { name: /^Calendar/ });
+  const pieces = grid.getByRole("link", { name: /^Everyone free/ });
+  await expect(pieces).toHaveCount(2);
+  await expect(pieces.first()).toHaveAccessibleName(/09:00 to 10:00, 1 hour/);
+  await expect(pieces.last()).toHaveAccessibleName(/11:00 to 12:00, 1 hour/);
+  await pieces.first().focus();
+  await asha.page.keyboard.press("Enter");
+  await expect(asha.page).toHaveURL(/#w-\d+$/);
+
   // Meera has no timetable: she stays in the search and nothing is confirmed.
   await asha.page.getByRole("checkbox", { name: /Meera Das/ }).check();
   await asha.page.getByRole("button", { name: "Find times" }).click();

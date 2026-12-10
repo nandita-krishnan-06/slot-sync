@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Calendar } from "./calendar";
 import {
   describeWindow,
   durationText,
@@ -10,6 +11,7 @@ import {
   type FindQuery,
   type SearchResult,
   type Sort,
+  type View,
 } from "@/lib/find";
 
 const FOCUS =
@@ -71,6 +73,37 @@ function Explanation({ result }: { result: SearchResult }) {
   }
 }
 
+function ViewLinks({ query }: { query: FindQuery }) {
+  const options: { value: View; label: string }[] = [
+    { value: "list", label: "List" },
+    { value: "calendar", label: "List and calendar" },
+  ];
+  return (
+    <nav aria-label="View" className="flex flex-wrap gap-3 text-sm">
+      <span className="font-medium">Show:</span>
+      {options.map((option) =>
+        option.value === query.view ? (
+          <span
+            key={option.value}
+            aria-current="true"
+            className="font-semibold"
+          >
+            {option.label}
+          </span>
+        ) : (
+          <Link
+            key={option.value}
+            href={findHref({ ...query, view: option.value, week: 0 })}
+            className={LINK}
+          >
+            {option.label}
+          </Link>
+        ),
+      )}
+    </nav>
+  );
+}
+
 function SortLinks({ query }: { query: FindQuery }) {
   const options: { value: Sort; label: string }[] = [
     { value: "earliest", label: "Earliest first" },
@@ -127,8 +160,13 @@ export function Results({
         {durationText(result.minimum_minutes)}, times in {result.timezone}.
       </p>
       <Explanation result={result} />
+      <ViewLinks query={query} />
+      {query.view === "calendar" && <Calendar result={result} query={query} />}
       {windows.length > 0 && (
         <>
+          {query.view === "calendar" && (
+            <h3 className="text-lg font-semibold">List</h3>
+          )}
           <SortLinks query={query} />
           <ol className="space-y-2">
             {windows.map((window) => (
