@@ -14,6 +14,8 @@ export const metadata = { title: "Home · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
 export const dynamic = "force-dynamic";
 
+const PRIMARY_LINK =
+  "inline-block rounded bg-blue-800 px-3 py-1.5 font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 const LINK =
   "text-blue-800 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 
@@ -139,6 +141,15 @@ export default async function HomePage() {
                 )}
               </ol>
             </section>
+
+            <p>
+              <Link href="/find" className={PRIMARY_LINK}>
+                Find a time
+              </Link>{" "}
+              <span className="text-slate-700">
+                when friends or a group are all free.
+              </span>
+            </p>
 
             {day?.ok ? (
               <Today day={day.value} />

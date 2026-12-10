@@ -167,6 +167,11 @@ export default async function GroupPage({ params, searchParams }: Props) {
           {group.members.length === 1 ? "member" : "members"} ·{" "}
           {isOwner ? "you own this group" : "you are a member"}
         </p>
+        <p>
+          <Link href={`/find?group=${group.id}`} className={LINK}>
+            Find a time with this group
+          </Link>
+        </p>
       </header>
 
       <section aria-labelledby="members-heading" className={CARD}>
