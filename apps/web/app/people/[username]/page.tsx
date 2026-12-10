@@ -170,13 +170,25 @@ export default async function PersonPage({ params, searchParams }: Props) {
         </section>
       ) : (
         timetable && (
-          <PersonTimetableSection
-            name={person.display_name}
-            username={person.username}
-            result={timetable}
-            view={first(query.view)}
-            day={first(query.day)}
-          />
+          <>
+            {timetable.ok && (
+              <p>
+                <Link
+                  href={`/find?with=${encodeURIComponent(person.username)}`}
+                  className={LINK}
+                >
+                  Find a time with {person.display_name}
+                </Link>
+              </p>
+            )}
+            <PersonTimetableSection
+              name={person.display_name}
+              username={person.username}
+              result={timetable}
+              view={first(query.view)}
+              day={first(query.day)}
+            />
+          </>
         )
       )}
 
