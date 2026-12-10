@@ -10,6 +10,12 @@ import {
 } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import {
+  describePeriod,
+  listExamPeriods,
+  periodTiming,
+  type ExamTimetable,
+} from "@/lib/exams";
+import {
   listCancellations,
   listHolidays,
   todayIn,
@@ -153,6 +159,50 @@ function PastSemesters({ semesters }: { semesters: Semester[] }) {
   );
 }
 
+function ExamsSummary({
+  periods,
+  today,
+}: {
+  periods: ExamTimetable[] | null;
+  today: string;
+}) {
+  return (
+    <section aria-labelledby="exams-heading" className={CARD}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="exams-heading" className="text-lg font-semibold">
+          Exams
+        </h2>
+        <Link href="/timetable/exams" className={SECONDARY}>
+          Manage exams
+        </Link>
+      </div>
+      {periods === null ? (
+        <p role="alert">We couldn&apos;t load your exam periods.</p>
+      ) : periods.length === 0 ? (
+        <p className="text-slate-700">
+          No exam periods. Add one before exams start: during it your regular
+          classes are set aside and only exams count.
+        </p>
+      ) : (
+        <ul className="space-y-1" data-testid="exam-periods">
+          {periods.map(({ period, exams }) => (
+            <li key={period.id}>
+              <span className="font-medium">{describePeriod(period)}</span>
+              {": "}
+              {exams.length} {exams.length === 1 ? "exam" : "exams"},{" "}
+              {period.ready
+                ? "confirmed complete"
+                : periodTiming(period, today) === "past"
+                  ? "never confirmed"
+                  : "not confirmed yet"}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default async function TimetablePage({
   searchParams,
 }: {
@@ -236,12 +286,18 @@ export default async function TimetablePage({
   const editing = first(params.edit) === "1";
   const confirming = first(params.confirm);
   const today = weekdayIn(semester.timezone, new Date());
-  const [cancellations, holidays] = editing
-    ? [null, null]
+  const [cancellations, holidays, examPeriods] = editing
+    ? [null, null, null]
     : await Promise.all([
         listCancellations(api, gate.accessToken, semester.id),
         listHolidays(api, gate.accessToken, semester.id),
+        listExamPeriods(api, gate.accessToken, semester.id),
       ]);
+  const localToday = todayIn(semester.timezone);
+  const periods = examPeriods?.ok ? examPeriods.value : null;
+  const examsAhead = (periods ?? []).filter(
+    (p) => periodTiming(p.period, localToday) !== "past",
+  );
 
   return (
     <Shell>
@@ -311,9 +367,11 @@ export default async function TimetablePage({
           classes={classes}
           cancellations={cancellations?.ok ? cancellations.value : null}
           holidays={holidays?.ok ? holidays.value : null}
-          today={todayIn(semester.timezone)}
+          today={localToday}
         />
       )}
+
+      {!editing && <ExamsSummary periods={periods} today={localToday} />}
 
       <section aria-labelledby="settings-heading" className={CARD}>
         <h2 id="settings-heading" className="text-lg font-semibold">
@@ -368,6 +426,16 @@ export default async function TimetablePage({
                 End semester {semester.number}? It becomes read-only and you can
                 start a new one.
               </p>
+              {examsAhead.length > 0 && (
+                <p role="alert" data-testid="end-exams-warning">
+                  You have{" "}
+                  {examsAhead.length === 1
+                    ? "an exam period"
+                    : `${examsAhead.length} exam periods`}{" "}
+                  still to come or happening now. Once the semester ends, they
+                  no longer count, and you can&apos;t edit them.
+                </p>
+              )}
               <div className="flex gap-3">
                 <button type="submit" className={DANGER}>
                   Yes, end semester

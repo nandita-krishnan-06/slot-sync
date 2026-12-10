@@ -113,6 +113,48 @@ export const TIMETABLE_NOTICES = {
     tone: "error",
     text: "That commitment doesn't exist any more.",
   },
+  exam_period_added: {
+    tone: "success",
+    text: "Exam period added. Add your exams, then confirm the list is complete.",
+  },
+  exam_period_saved: {
+    tone: "success",
+    text: "Exam period saved. If its dates changed, confirm your exams again.",
+  },
+  exam_period_deleted: {
+    tone: "success",
+    text: "Exam period deleted with its exams.",
+  },
+  exam_saved: { tone: "success", text: "Exams saved." },
+  exam_removed: { tone: "success", text: "Exam removed." },
+  exams_confirmed: {
+    tone: "success",
+    text: "Exams confirmed as complete for this period.",
+  },
+  too_many_exam_periods: {
+    tone: "error",
+    text: "A semester can have at most 4 exam periods.",
+  },
+  exam_periods_overlap: {
+    tone: "error",
+    text: "That overlaps another exam period. Change the dates or edit the other period.",
+  },
+  exams_outside_period: {
+    tone: "error",
+    text: "An exam would fall outside its exam period. Check the exam's date and times.",
+  },
+  exams_overlap: {
+    tone: "error",
+    text: "That exam overlaps another exam in this period.",
+  },
+  exam_period_not_found: {
+    tone: "error",
+    text: "That exam period doesn't exist any more.",
+  },
+  unknown_exam: {
+    tone: "error",
+    text: "That exam doesn't exist any more. Reload and try again.",
+  },
   invalid: {
     tone: "error",
     text: "Something in the form wasn't valid. Check it and try again.",

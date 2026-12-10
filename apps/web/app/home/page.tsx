@@ -5,13 +5,10 @@ import { publicEnv } from "@/lib/env";
 import { listGroups } from "@/lib/groups";
 import { listFriendRequests } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
-import {
-  classesOn,
-  getMyTimetable,
-  readinessOf,
-  weekdayIn,
-  weekdayName,
-} from "@/lib/timetable";
+import { getMyDay, listExamPeriods, periodsNeedingExams } from "@/lib/exams";
+import { todayIn } from "@/lib/schedule-changes";
+import { getMyTimetable, readinessOf } from "@/lib/timetable";
+import { Today } from "./today";
 
 export const metadata = { title: "Home · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -24,23 +21,28 @@ export default async function HomePage() {
   const gate = await requireProfile("/home");
   // The People link shows how many requests are waiting; if the count cannot
   // be loaded the link still works, so the failure is not shown here.
-  const [requests, groups, timetable] =
+  const api = publicEnv().apiBaseUrl;
+  const [requests, groups, timetable, day] =
     gate.state === "ready"
       ? await Promise.all([
-          listFriendRequests(publicEnv().apiBaseUrl, gate.accessToken),
-          listGroups(publicEnv().apiBaseUrl, gate.accessToken),
-          getMyTimetable(publicEnv().apiBaseUrl, gate.accessToken),
+          listFriendRequests(api, gate.accessToken),
+          listGroups(api, gate.accessToken),
+          getMyTimetable(api, gate.accessToken),
+          getMyDay(api, gate.accessToken),
         ])
-      : [null, null, null];
+      : [null, null, null, null];
   const waiting = requests?.ok ? requests.value.incoming.length : 0;
   const semester = timetable?.ok ? timetable.value.semester : null;
   const readiness = readinessOf(semester);
-  // Today in the semester's own time zone: a class on "Monday" means Monday
-  // where the classes happen, wherever the person is reading.
-  const todayWeekday = semester ? weekdayIn(semester.timezone, new Date()) : 1;
-  const todaysClasses =
-    timetable?.ok && semester
-      ? classesOn(timetable.value.classes, todayWeekday)
+  // Exam periods still to come whose exam list isn't confirmed. If they
+  // can't be loaded the prompt is simply left out; /timetable shows them.
+  const periods =
+    gate.state === "ready" && semester
+      ? await listExamPeriods(api, gate.accessToken, semester.id)
+      : null;
+  const examPrompts =
+    periods?.ok && semester
+      ? periodsNeedingExams(periods.value, todayIn(semester.timezone))
       : [];
 
   return (
@@ -123,38 +125,31 @@ export default async function HomePage() {
                     </>
                   )}
                 </li>
+                {examPrompts.length > 0 && (
+                  <li data-testid="setup-exams">
+                    <span className="font-medium">Exams:</span>{" "}
+                    {examPrompts.length === 1
+                      ? "an exam period"
+                      : `${examPrompts.length} exam periods`}{" "}
+                    not confirmed yet.{" "}
+                    <Link href="/timetable/exams" className={LINK}>
+                      Add and confirm your exams
+                    </Link>
+                  </li>
+                )}
               </ol>
             </section>
 
-            {semester && (
-              <section
-                aria-labelledby="today-heading"
-                className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
-              >
-                <h2 id="today-heading" className="text-lg font-semibold">
-                  Today, {weekdayName(todayWeekday)}
-                </h2>
-                {todaysClasses.length === 0 ? (
-                  <p className="text-slate-700">No regular classes today.</p>
-                ) : (
-                  <ol className="space-y-1" data-testid="today-classes">
-                    {todaysClasses.map((c) => (
-                      <li key={c.id}>
-                        <span className="font-medium">
-                          {c.start}–{c.end}
-                        </span>{" "}
-                        {c.subject}
-                        {c.classroom && ` · ${c.classroom}`}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-                <p className="text-sm text-slate-700">
-                  From your regular weekly timetable, in {semester.timezone}.
-                  Cancellations and exams come in a later update.
-                </p>
-              </section>
-            )}
+            {day?.ok ? (
+              <Today day={day.value} />
+            ) : day ? (
+              <p role="alert">
+                We couldn&apos;t load today&apos;s schedule.{" "}
+                <a href="/home" className={LINK}>
+                  Try again
+                </a>
+              </p>
+            ) : null}
 
             <section
               aria-labelledby="groups-heading"
