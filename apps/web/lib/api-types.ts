@@ -2472,6 +2472,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description rate_limited, with Retry-After in seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   list_blocks_api_v1_blocks_get: {

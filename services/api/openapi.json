@@ -2948,6 +2948,9 @@
           },
           "422": {
             "description": "empty_selection, range_in_past, range_too_long, invalid_range, invalid_timezone, invalid_time_filter, or an invalid body"
+          },
+          "429": {
+            "description": "rate_limited, with Retry-After in seconds"
           }
         },
         "security": [
