@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
 
-from app.availability.intervals import Interval, intersect
+from app.availability.intervals import Interval, intersect, normalise
 from app.availability.localtime import DailyRange, daily_spans, validate_range, zone
 from app.availability.model import PersonFacts, Status
 from app.availability.timeline import person_timeline
@@ -112,6 +112,9 @@ class SearchResult:
     # People whose Unknown time lies in a stretch that could hold a window.
     # Milestone 13 decides how much of this to show.
     unknown_participants: frozenset[Hashable]
+    # Where that Unknown time lies (within the allowed time), unnamed, so a
+    # calendar can shade it (Task 030 plan D8).
+    unknown_spans: tuple[Interval, ...] = ()
 
 
 def common_timeline(
@@ -203,16 +206,18 @@ def find_windows(
     # Who is Unknown inside a run long enough to matter. Both lists are
     # sorted and disjoint, so one merge walk finds every overlap.
     participants: set[Hashable] = set()
-    uncertain = False
+    spans: list[Interval] = []
     j = 0
     for run in runs:
         while j < len(unknown_pieces) and unknown_pieces[j].interval.end <= run.start:
             j += 1
         k = j
         while k < len(unknown_pieces) and unknown_pieces[k].interval.start < run.end:
-            uncertain = True
+            piece = unknown_pieces[k].interval
+            spans.append(Interval(max(piece.start, run.start), min(piece.end, run.end)))
             participants |= unknown_pieces[k].unknown
             k += 1
+    uncertain = bool(spans)
 
     if windows:
         outcome = (
@@ -223,5 +228,9 @@ def find_windows(
     else:
         outcome = Outcome.NO_MATCH
     return SearchResult(
-        outcome, tuple(windows), unknown_present, frozenset(participants)
+        outcome,
+        tuple(windows),
+        unknown_present,
+        frozenset(participants),
+        tuple(normalise(spans)),
     )
