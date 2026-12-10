@@ -415,6 +415,55 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/busy-blocks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Busy Blocks
+     * @description The caller's private busy blocks, by start. Only the owner sees them.
+     */
+    get: operations["list_busy_blocks_api_v1_me_busy_blocks_get"];
+    put?: never;
+    /**
+     * Add Busy Block
+     * @description Add a private commitment. It counts as Busy time in regular and exam
+     *     periods; nobody else ever sees its label or that it is a block.
+     */
+    post: operations["add_busy_block_api_v1_me_busy_blocks_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/busy-blocks/{block_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace Busy Block
+     * @description Change a block's times, zone or label.
+     */
+    put: operations["replace_busy_block_api_v1_me_busy_blocks__block_id__put"];
+    post?: never;
+    /**
+     * Delete Busy Block
+     * @description Delete a block.
+     */
+    delete: operations["delete_busy_block_api_v1_me_busy_blocks__block_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/invite": {
     parameters: {
       query?: never;
@@ -1018,6 +1067,73 @@ export interface components {
       display_name: string;
       /** Username */
       username: string;
+    };
+    /**
+     * BusyBlockIn
+     * @description Body of POST and PUT /api/v1/me/busy-blocks.
+     *
+     *     Without `timezone` the block uses the active semester's zone, or
+     *     Asia/Kolkata when there is no semester. A block may run overnight or
+     *     over several days, up to 31.
+     */
+    BusyBlockIn: {
+      /** End */
+      end: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Label */
+      label?: string | null;
+      /** Start */
+      start: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /** Timezone */
+      timezone?: string | null;
+    };
+    /** BusyBlockOut */
+    BusyBlockOut: {
+      /** End */
+      end: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Label
+       * @description Only ever shown to the owner.
+       */
+      label: string | null;
+      /** Start */
+      start: string;
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /** Timezone */
+      timezone: string;
     };
     /**
      * CancellationOut
@@ -3175,6 +3291,196 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+    };
+  };
+  list_busy_blocks_api_v1_me_busy_blocks_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusyBlockOut"][];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  add_busy_block_api_v1_me_busy_blocks_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BusyBlockIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusyBlockOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description too_many_busy_blocks (500) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description block_too_long, date_too_far_back, date_too_far_ahead, or an invalid body (reported without echoing the submitted values) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  replace_busy_block_api_v1_me_busy_blocks__block_id__put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        block_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BusyBlockIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BusyBlockOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description busy_block_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description block_too_long, date_too_far_back, date_too_far_ahead, or an invalid body (reported without echoing the submitted values) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  delete_busy_block_api_v1_me_busy_blocks__block_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        block_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description busy_block_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
