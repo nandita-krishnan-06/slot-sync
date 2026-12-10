@@ -10,7 +10,8 @@ from hypothesis import strategies as st
 from app.availability.intervals import Interval
 from app.availability.model import PersonFacts
 from app.availability.now import FreeUntil, FreeUntilReason, free_until
-from app.availability.regular import SemesterFacts, WeeklyClass, regular_facts
+from app.availability.regular import SemesterFacts, WeeklyClass
+from app.availability.resolver import person_facts
 from tests.availability.cases import facts, iv, k, minutes
 
 # AC-20: Busy until 10:00, Free until a class at 10:15.
@@ -61,11 +62,11 @@ def test_weekly_timetable_finds_next_weeks_class_or_reaches_the_horizon():
         1,
         (WeeklyClass(uuid.uuid4(), 1, 540, 600),),
     )
-    assert free_until(regular_facts([with_class], window), tuesday) == FreeUntil(
+    assert free_until(person_facts([with_class], (), window), tuesday) == FreeUntil(
         k(18, 9), FreeUntilReason.BUSY, timedelta(days=5, hours=21)
     )
     empty = SemesterFacts(uuid.uuid4(), "Asia/Kolkata", k(1), None, 1, 1)
-    assert free_until(regular_facts([empty], window), tuesday) == FreeUntil(
+    assert free_until(person_facts([empty], (), window), tuesday) == FreeUntil(
         window.end, FreeUntilReason.HORIZON, timedelta(days=7)
     )
 

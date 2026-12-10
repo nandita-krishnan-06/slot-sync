@@ -1,8 +1,10 @@
-"""Resolver for regular timetables (Task 028b; decisions 071, 072, 074).
+"""Regular timetables: semesters and weekly classes (Task 028b; 071, 072, 074).
 
 Input is plain values copied from `app.semesters` and
 `app.timetable_classes`, so this module stays free of the database; the
-caller (milestone 13) loads them. Output is `PersonFacts` for a window:
+caller (milestone 13) loads them. `resolver.person_facts` combines what this
+module computes with exams, cancellations, holidays and private blocks
+(milestone 12) into `PersonFacts` for a window:
 
 * Coverage: a semester whose timetable is confirmed (`confirmed_revision`
   equals `revision`) covers `[started_at, ended_at)`; the active semester
@@ -26,9 +28,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from app.availability.exceptions import Cancellation, ExamPeriodFacts, Holiday
 from app.availability.intervals import Interval, require_aware, span
 from app.availability.localtime import occurrences, zone
-from app.availability.model import PersonFacts
 
 _MINUTE = timedelta(minutes=1)
 
@@ -72,6 +74,9 @@ class SemesterFacts:
     revision: int
     confirmed_revision: int | None
     classes: tuple[WeeklyClass, ...] = ()
+    cancellations: tuple[Cancellation, ...] = ()
+    holidays: tuple[Holiday, ...] = ()
+    exam_periods: tuple[ExamPeriodFacts, ...] = ()
 
     def __post_init__(self) -> None:
         require_aware(self.started_at, "started_at")
@@ -101,15 +106,24 @@ class Occurrence:
     interval: Interval
 
 
-def _coverage(semester: SemesterFacts, window: Interval) -> Interval | None:
-    if not semester.confirmed:
-        return None
+def coverage_period(semester: SemesterFacts, window: Interval) -> Interval | None:
+    """The semester's own period rounded inward, ignoring readiness.
+
+    Regular coverage is this period when the week is confirmed; a confirmed
+    exam timetable covers its exam period only inside it (plan decision D3).
+    """
     start = ceil_minute(semester.started_at)
     end = window.end if semester.ended_at is None else floor_minute(semester.ended_at)
     return span(max(start, window.start), min(end, window.end))
 
 
-def _busy_period(semester: SemesterFacts, window: Interval) -> Interval | None:
+def regular_coverage(semester: SemesterFacts, window: Interval) -> Interval | None:
+    """Where the regular week is confirmed complete, before exams replace it."""
+    return coverage_period(semester, window) if semester.confirmed else None
+
+
+def busy_period(semester: SemesterFacts, window: Interval) -> Interval | None:
+    """The semester's own period rounded outward: where its commitments apply."""
     start = floor_minute(semester.started_at)
     end = window.end if semester.ended_at is None else ceil_minute(semester.ended_at)
     return span(max(start, window.start), min(end, window.end))
@@ -118,10 +132,15 @@ def _busy_period(semester: SemesterFacts, window: Interval) -> Interval | None:
 def class_occurrences(
     semesters: Iterable[SemesterFacts], window: Interval
 ) -> list[Occurrence]:
-    """Every class occurrence inside window, within its semester's period."""
+    """Every class occurrence inside window, within its semester's period.
+
+    Cancellations, holidays and exam replacement are not applied here, so an
+    owner's own agenda can still show a cancelled class as cancelled; the
+    resolver applies them.
+    """
     result: list[Occurrence] = []
     for semester in semesters:
-        period = _busy_period(semester, window)
+        period = busy_period(semester, window)
         if period is None:
             continue
         tz = zone(semester.timezone)
@@ -136,11 +155,3 @@ def class_occurrences(
             ):
                 result.append(Occurrence(semester.id, item.id, local_date, interval))
     return sorted(result, key=lambda o: (o.interval.start, o.class_id))
-
-
-def regular_facts(semesters: Iterable[SemesterFacts], window: Interval) -> PersonFacts:
-    """Confirmed coverage and busy time from regular timetables."""
-    semesters = list(semesters)
-    coverage = [c for s in semesters if (c := _coverage(s, window)) is not None]
-    busy = [o.interval for o in class_occurrences(semesters, window)]
-    return PersonFacts.of(coverage, busy)

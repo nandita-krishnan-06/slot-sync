@@ -12,8 +12,8 @@ from app.availability.regular import (
     SemesterFacts,
     WeeklyClass,
     class_occurrences,
-    regular_facts,
 )
+from app.availability.resolver import person_facts
 from app.availability.timeline import person_timeline
 
 KOLKATA = zone("Asia/Kolkata")
@@ -59,7 +59,7 @@ def semester(
 
 
 def statuses(semesters: list[SemesterFacts], window: Interval) -> list[Segment]:
-    return person_timeline(regular_facts(semesters, window), window)
+    return person_timeline(person_facts(semesters, (), window), window)
 
 
 # --- Readiness ------------------------------------------------------------
@@ -123,7 +123,7 @@ def test_classes_apply_only_during_their_semester():
     old = semester(lesson(1, "09:00", "10:00"), started_at=k(1), ended_at=k(13))
     new = semester(lesson(1, "11:00", "12:00"), started_at=k(13), confirmed=False)
     window = iv(k(11), k(19))
-    busy = regular_facts([old, new], window).busy
+    busy = person_facts([old, new], (), window).busy
     assert busy == (iv(k(11, 9), k(11, 10)), iv(k(18, 11), k(18, 12)))
 
 
@@ -147,14 +147,14 @@ def test_semester_edges_round_inward_for_coverage_and_outward_for_busy():
 
 def test_active_semester_covers_to_the_end_of_the_window():
     window = iv(k(11), k(25))
-    facts = regular_facts([semester(started_at=k(1))], window)
+    facts = person_facts([semester(started_at=k(1))], (), window)
     assert facts.coverage == (window,)
 
 
 def test_semester_outside_the_window_contributes_nothing():
     window = iv(k(20), k(21))
-    facts = regular_facts(
-        [semester(lesson(3, "09:00", "10:00"), ended_at=k(5))], window
+    facts = person_facts(
+        [semester(lesson(3, "09:00", "10:00"), ended_at=k(5))], (), window
     )
     assert facts.coverage == () and facts.busy == ()
 
@@ -165,8 +165,8 @@ def test_semester_outside_the_window_contributes_nothing():
 def test_each_semester_uses_its_own_zone():
     """09:00 to 10:00 in UTC is 14:30 to 15:30 in Asia/Kolkata."""
     window = iv(k(11), k(12))
-    facts = regular_facts(
-        [semester(lesson(1, "09:00", "10:00"), timezone="UTC")], window
+    facts = person_facts(
+        [semester(lesson(1, "09:00", "10:00"), timezone="UTC")], (), window
     )
     assert facts.busy == (
         iv(datetime(2027, 1, 11, 9, tzinfo=UTC), datetime(2027, 1, 11, 10, tzinfo=UTC)),
@@ -187,7 +187,7 @@ def test_occurrences_keep_class_identity_and_local_date():
 
 def test_class_ending_at_midnight():
     window = iv(k(11), k(12, 1))
-    facts = regular_facts([semester(lesson(1, "22:00", "24:00"))], window)
+    facts = person_facts([semester(lesson(1, "22:00", "24:00"))], (), window)
     assert facts.busy == (iv(k(11, 22), k(12)),)
 
 
