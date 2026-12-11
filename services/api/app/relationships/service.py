@@ -16,6 +16,11 @@ from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.notifications import service as notifications
+from app.notifications.models import (
+    FRIEND_REQUEST_ACCEPTED,
+    FRIEND_REQUEST_RECEIVED,
+)
 from app.profiles.models import Profile
 from app.profiles.schemas import USERNAME_RE
 from app.relationships.models import (
@@ -209,6 +214,9 @@ def send_request(db: Session, me: uuid.UUID, username: str) -> PersonCard:
         db.rollback()
         row = _get_pair(db, me, target.user_id)
         raise _conflict_for(row, me) if row else error(409, "request_conflict")
+    notifications.notify(
+        db, recipient=target.user_id, event_type=FRIEND_REQUEST_RECEIVED, actor=me
+    )
     db.commit()
     return card(db, me, target)
 
@@ -235,6 +243,16 @@ def accept_request(db: Session, me: uuid.UUID, username: str) -> PersonCard:
         .values(status=ACCEPTED, accepted_at=func.now())
         .returning(Friendship.user_low_id)
     )
+    if accepted is not None:
+        notifications.settle_request(
+            db, recipient=me, actor=other.user_id, withdrawn=False
+        )
+        notifications.notify(
+            db,
+            recipient=other.user_id,
+            event_type=FRIEND_REQUEST_ACCEPTED,
+            actor=me,
+        )
     db.commit()
     if accepted is None:
         current = card(db, me, other)
@@ -247,11 +265,17 @@ def accept_request(db: Session, me: uuid.UUID, username: str) -> PersonCard:
 def decline_request(db: Session, me: uuid.UUID, username: str) -> None:
     other = find_person(db, me, username)
     _delete_pending(db, me, other.user_id, requester=other.user_id)
+    # The request is answered: its notification no longer needs attention.
+    notifications.settle_request(db, recipient=me, actor=other.user_id, withdrawn=False)
+    db.commit()
 
 
 def cancel_request(db: Session, me: uuid.UUID, username: str) -> None:
     other = find_person(db, me, username)
     _delete_pending(db, me, other.user_id, requester=me)
+    # Withdrawn: the other person no longer has anything to answer.
+    notifications.settle_request(db, recipient=other.user_id, actor=me, withdrawn=True)
+    db.commit()
 
 
 def _delete_pending(
@@ -266,9 +290,11 @@ def _delete_pending(
         )
         .returning(Friendship.user_low_id)
     )
-    db.commit()
     if deleted is None:
+        db.rollback()
         raise error(404, "request_not_found")
+    # The caller tidies the request's notification and commits, so the
+    # request and its notification change together.
 
 
 def _other_end(me: uuid.UUID):
@@ -348,6 +374,7 @@ def block(db: Session, me: uuid.UUID, username: str) -> None:
         .on_conflict_do_nothing()
     )
     db.execute(delete(Friendship).where(_pair_filter(me, target.user_id)))
+    notifications.forget_pair(db, me, target.user_id)
     db.commit()
 
 

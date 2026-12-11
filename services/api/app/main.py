@@ -14,6 +14,7 @@ from app.discovery.router import router as discovery_router
 from app.extraction.router import router as extraction_router
 from app.groups.router import router as groups_router
 from app.invites.router import router as invites_router
+from app.notifications.router import router as notifications_router
 from app.privacy.router import router as privacy_router
 from app.profiles.router import router as profiles_router
 from app.relationships.router import router as relationships_router
@@ -61,6 +62,7 @@ app.include_router(timetable_router)
 app.include_router(extraction_router)
 app.include_router(discovery_router)
 app.include_router(busy_blocks_router)
+app.include_router(notifications_router)
 app.add_exception_handler(RequestValidationError, private_validation_errors)
 
 
