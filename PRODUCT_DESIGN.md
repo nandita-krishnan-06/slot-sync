@@ -130,7 +130,7 @@ For an individual, valid known-busy evidence establishes **Busy**, including wit
 | --- | --- |
 | NOTIF-01 | Provide an in-app notification centre, read/unread state, and notification preferences. Do not subsequently deliver an event through a disabled preference. Recheck protected information when opening a notification and restrict what can be shown after access changes. MVP product notifications are in-app only. Authentication email is a separate flow. Promotional notifications are excluded. |
 
-**Recommended initial events.** Incoming and accepted friend requests, group invitations, group removal, and optional timetable setup reminders. Friend-becomes-free alerts, common-availability alerts, class reminders, browser push, and additional product email channels are deferred.
+**Initial events (decision 102).** Incoming and accepted friend requests, removal from a group, becoming a group's owner, and deletion of a group. Group invitations are unaddressed links, so they notify nobody, and the timetable setup reminder stays on Home. Friend-becomes-free alerts, common-availability alerts, class reminders, browser push, and additional product email channels are deferred.
 
 ### Sharing and reviewed inputs
 

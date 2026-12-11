@@ -285,6 +285,34 @@ npx vitest run lib/free-now.test.ts app/home/free-now.test.tsx
 
 The first command checks free-until and the next change without a database. The second runs AC-20, AC-10 and AC-29 against the local database with a pinned clock. The third times real requests for 25 and 200 friends. The last checks the refresh, stale and access-loss rules with fake timers.
 
+## Sharing and notifications
+
+Milestone 15 adds sharing search results and in-app notifications.
+
+On `/find`, **Copy text** and **Share on WhatsApp** send only the confirmed free times, the days searched, the minimum length, the time zone and when the result was made, with a note that schedules may change. Names appear only if you tick **Include names**. Nothing is sent to SlotSync (decision 101).
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/notifications` | Your notifications, newest first, 30 a page with `cursor`. Each is worded on the server against current state. |
+| `GET /api/v1/notifications/unread-count` | `{count}` for the Notifications link. |
+| `POST /api/v1/notifications/{id}/read`, `POST /api/v1/notifications/read-all` | Mark one, or everything up to `up_to`, as read. |
+| `GET`, `PUT /api/v1/me/notification-preferences` | One on/off switch per event type, all on by default. |
+| `/notifications`, `/settings/notifications` (web) | The notification centre and its settings. |
+
+Events: friend request received or accepted, removed from a group, became a group's owner, group deleted (decisions 102 to 105).
+
+Read it in request order: [`app/notifications/service.py`](services/api/app/notifications/service.py) (`notify`, then `list_notifications`), [`app/notifications/rules.py`](services/api/app/notifications/rules.py), then [`apps/web/app/notifications/page.tsx`](apps/web/app/notifications/page.tsx) and [`lib/share.ts`](apps/web/lib/share.ts).
+
+```powershell
+cd D:\Projects\SlotSync\services\api
+uv run --locked pytest tests/notifications
+uv run --locked pytest -m integration tests/integration/test_notifications_api.py tests/integration/test_notification_schema.py
+cd ..\..\apps\web
+npx vitest run lib/share.test.ts lib/notifications.test.ts components/notifications-link.test.tsx
+```
+
+The first command checks who gets a notification and how each one reads after a block, a deleted account or a lost membership, without a database. The second runs AC-22 and the schema constraints against the local database. The last checks the share text, the link rules and the unread count's refresh timing.
+
 ## Web sign-in and sessions
 
 The web app signs students in with Supabase Auth and keeps the session in HTTP cookies through `@supabase/ssr`. Copy `apps/web/.env.example` to `.env.local` and paste the publishable key that `supabase status` prints. With local Supabase, the API and the web app running, open [http://localhost:3000/sign-up](http://localhost:3000/sign-up). Confirmation emails arrive in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).
