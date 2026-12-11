@@ -187,7 +187,7 @@ export function FreeNow({
           {snap.data.friend_count === 0 && (
             <p>
               <Link href="/people" className={LINK}>
-                Find friends in People
+                Look for friends to add
               </Link>
             </p>
           )}

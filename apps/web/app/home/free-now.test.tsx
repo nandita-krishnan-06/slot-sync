@@ -250,7 +250,7 @@ describe("FreeNow", () => {
       "Add friends to see who's free right now.",
     );
     expect(
-      screen.getByRole("link", { name: "Find friends in People" }),
+      screen.getByRole("link", { name: "Look for friends to add" }),
     ).toBeTruthy();
   });
 });

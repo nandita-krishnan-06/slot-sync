@@ -20,7 +20,7 @@ test("Home lists friends who are known free right now", async ({
     "Add friends to see who's free right now.",
   );
   await expect(
-    section.getByRole("link", { name: "Find friends in People" }),
+    section.getByRole("link", { name: "Look for friends to add" }),
   ).toBeVisible();
 
   // Ravi confirms an empty timetable: free for the whole look-ahead.
@@ -40,9 +40,15 @@ test("Home lists friends who are known free right now", async ({
   await befriend(asha, ravi);
   await befriend(asha, meera); // no timetable: Unknown
 
+  // Coverage starts at the first whole minute after the semester started
+  // (decision 082), so Ravi may not be free yet when Home first loads. Home
+  // then refreshes at next_check_at on its own, at most about a minute
+  // later: waiting for that also checks the refresh.
+  test.setTimeout(150_000);
   await asha.page.goto("/home");
   await expect(section.getByTestId("free-now-summary")).toHaveText(
     "1 friend is free right now.",
+    { timeout: 75_000 },
   );
   await expect(section.getByRole("link", { name: "Ravi Kumar" })).toBeVisible();
   await expect(section).toContainText("Free for at least the next 7 days");
