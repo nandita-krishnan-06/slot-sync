@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { signOut } from "@/app/auth/actions";
 import { Avatar } from "@/components/avatar";
+import { NotificationsLink } from "@/components/notifications-link";
 import { publicEnv } from "@/lib/env";
 import { listGroups } from "@/lib/groups";
 import { listFriendRequests } from "@/lib/people";
@@ -8,6 +9,7 @@ import { requireProfile } from "@/lib/session";
 import { getMyDay, listExamPeriods, periodsNeedingExams } from "@/lib/exams";
 import { todayIn } from "@/lib/schedule-changes";
 import { getFreeNow } from "@/lib/free-now";
+import { getUnreadCount } from "@/lib/notifications";
 import { DEFAULT_TIMEZONE, getMyTimetable, readinessOf } from "@/lib/timetable";
 import { FreeNow } from "./free-now";
 import { Today } from "./today";
@@ -26,7 +28,7 @@ export default async function HomePage() {
   // The People link shows how many requests are waiting; if the count cannot
   // be loaded the link still works, so the failure is not shown here.
   const api = publicEnv().apiBaseUrl;
-  const [requests, groups, timetable, day, freeNow] =
+  const [requests, groups, timetable, day, freeNow, unread] =
     gate.state === "ready"
       ? await Promise.all([
           listFriendRequests(api, gate.accessToken),
@@ -34,8 +36,9 @@ export default async function HomePage() {
           getMyTimetable(api, gate.accessToken),
           getMyDay(api, gate.accessToken),
           getFreeNow(api, gate.accessToken),
+          getUnreadCount(api, gate.accessToken),
         ])
-      : [null, null, null, null, null];
+      : [null, null, null, null, null, null];
   const waiting = requests?.ok ? requests.value.incoming.length : 0;
   const semester = timetable?.ok ? timetable.value.semester : null;
   const readiness = readinessOf(semester);
@@ -78,6 +81,9 @@ export default async function HomePage() {
                 </p>
               </div>
             </header>
+            <p>
+              <NotificationsLink initial={unread?.ok ? unread.value : null} />
+            </p>
 
             <section
               aria-labelledby="setup-heading"

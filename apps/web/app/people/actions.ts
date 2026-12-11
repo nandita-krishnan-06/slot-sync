@@ -65,8 +65,9 @@ async function act(
   if (!username) redirect(`/people?${params}`);
   params.set("who", username);
   // Return to where the action started: a person's page, the search result
-  // on /people, or the request lists.
+  // on /people, the request lists, or the notifications page.
   if (from === "person") redirect(`/people/${username}?${params}`);
+  if (from === "notifications") redirect(`/notifications?${params}`);
   if (from === "search") params.set("u", username);
   redirect(`/people?${params}`);
 }
