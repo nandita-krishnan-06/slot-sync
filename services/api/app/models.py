@@ -4,6 +4,7 @@ from app.busy_blocks.models import BusyBlock
 from app.db.base import Base
 from app.groups.models import Group, GroupMember
 from app.invites.models import Invite
+from app.notifications.models import Notification, NotificationPreference
 from app.privacy.models import GroupVisibility, PrivacySettings, VisibilityOverride
 from app.profiles.models import Profile
 from app.relationships.models import Block, Friendship
@@ -31,6 +32,8 @@ __all__ = [
     "GroupMember",
     "GroupVisibility",
     "Invite",
+    "Notification",
+    "NotificationPreference",
     "PrivacySettings",
     "Profile",
     "Semester",
