@@ -1,10 +1,35 @@
 /**
- * Profile picture. Every profile shows this default anonymous avatar until
- * photo uploads exist (decision D7); the final artwork is chosen during
- * visual finishing. It is decorative: the person's name is always shown next
- * to it, so screen readers skip the image.
+ * Profile picture. Shows the person's photo when the API gave this viewer a
+ * signed URL for it (Task 033 decisions D3 and D4), otherwise the default
+ * anonymous avatar, so "no photo" and "not allowed to see it" look the
+ * same. It is decorative: the person's name is always shown next to it, so
+ * screen readers skip the image.
  */
-export function Avatar({ size = 48 }: { size?: number }) {
+export function Avatar({
+  size = 48,
+  src = null,
+}: {
+  size?: number;
+  src?: string | null;
+}) {
+  if (src) {
+    return (
+      // A signed Storage URL that expires within the hour: next/image would
+      // cache and re-serve it from the web server, so a plain img is used.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        data-testid="photo-avatar"
+        width={size}
+        height={size}
+        referrerPolicy="no-referrer"
+        className="shrink-0 rounded-full bg-slate-200 object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"

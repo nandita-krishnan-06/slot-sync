@@ -3,6 +3,7 @@ import { signOut } from "@/app/auth/actions";
 import { Avatar } from "@/components/avatar";
 import { NotificationsLink } from "@/components/notifications-link";
 import { publicEnv } from "@/lib/env";
+import { photoUrl } from "@/lib/photos";
 import { listGroups } from "@/lib/groups";
 import { listFriendRequests } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
@@ -69,7 +70,10 @@ export default async function HomePage() {
         ) : (
           <>
             <header className="flex items-center gap-4">
-              <Avatar size={56} />
+              <Avatar
+                size={56}
+                src={photoUrl(gate.profile.photo_url, publicEnv().supabaseUrl)}
+              />
               <div>
                 <h1 className="text-3xl font-semibold">
                   Hi, {gate.profile.display_name}

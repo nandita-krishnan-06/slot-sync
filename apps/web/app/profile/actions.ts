@@ -7,6 +7,7 @@ import {
   type ProfileUpdate,
 } from "@/lib/api";
 import { publicEnv } from "@/lib/env";
+import { removePhoto } from "@/lib/photos";
 import { getViewer } from "@/lib/session";
 
 export type SaveResult =
@@ -53,4 +54,17 @@ export async function saveProfile(input: unknown): Promise<SaveResult> {
     ok: false,
     error: "Your changes couldn't be saved right now. Please try again.",
   };
+}
+
+/** Removes the caller's photo, then shows /profile with a notice. */
+export async function removePhotoAction(): Promise<never> {
+  const viewer = await getViewer();
+  if (viewer.state === "signed-out") redirect("/sign-in?next=/profile");
+  if (viewer.state === "unavailable")
+    redirect("/profile?photo=unavailable#photo");
+  const result = await removePhoto(publicEnv().apiBaseUrl, viewer.accessToken);
+  if (!result.ok && result.code === "unauthorized") {
+    redirect("/sign-in?next=/profile");
+  }
+  redirect(`/profile?photo=${result.ok ? "removed" : result.code}#photo`);
 }

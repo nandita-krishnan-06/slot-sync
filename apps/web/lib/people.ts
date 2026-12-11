@@ -64,7 +64,10 @@ export function parsePersonCard(value: unknown): PersonCard | null {
   if (!RELATIONSHIPS.includes(relationship)) return null;
   const details = parseDetails(value.details);
   if (details === undefined) return null;
-  return { ...summary, relationship, details };
+  // Only a photo the viewer may see arrives as a URL (Task 033 D3, D4).
+  const photo =
+    typeof value.photo_url === "string" ? { photo_url: value.photo_url } : {};
+  return { ...summary, relationship, details, ...photo };
 }
 
 export function parseBlocked(value: unknown): Blocked[] | null {

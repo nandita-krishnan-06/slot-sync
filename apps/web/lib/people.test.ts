@@ -65,6 +65,16 @@ describe("parsePersonCard", () => {
   it("drops fields the UI does not use", () => {
     expect(parsePersonCard({ ...RAVI, university: "X" })).toEqual(RAVI);
   });
+
+  it("keeps a photo URL only when one is given", () => {
+    const url = "http://127.0.0.1:54321/storage/v1/object/sign/p/a.webp?t=1";
+    expect(parsePersonCard({ ...RAVI, photo_url: url })).toEqual({
+      ...RAVI,
+      photo_url: url,
+    });
+    expect(parsePersonCard({ ...RAVI, photo_url: null })).toEqual(RAVI);
+    expect(parsePersonCard({ ...RAVI, photo_url: 5 })).toEqual(RAVI);
+  });
 });
 
 describe("people API calls", () => {

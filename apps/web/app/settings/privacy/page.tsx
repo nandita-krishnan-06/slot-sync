@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { CARD, FOCUS, LINK, PRIMARY, first } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
-import { explain, getPrivacy, LEVEL_LABEL } from "@/lib/privacy";
+import { AUDIENCE_HINT, AUDIENCE_LABEL } from "@/lib/photos";
+import {
+  explain,
+  getPrivacy,
+  LEVEL_LABEL,
+  PHOTO_AUDIENCES,
+} from "@/lib/privacy";
 import { requireProfile } from "@/lib/session";
 import {
   saveDefaultAction,
   saveGroupVisibilityAction,
   saveOverrideAction,
+  savePhotoVisibilityAction,
 } from "./actions";
 
 export const metadata = { title: "Privacy · SlotSync" };
@@ -16,6 +23,7 @@ const NOTICES: Record<string, { error: boolean; text: string }> = {
   default_saved: { error: false, text: "Your default has been saved." },
   person_saved: { error: false, text: "Saved." },
   group_saved: { error: false, text: "Group setting saved." },
+  photo_saved: { error: false, text: "Photo setting saved." },
   no_relationship: {
     error: true,
     text: "You can only choose a setting for friends and people in your groups.",
@@ -131,6 +139,53 @@ export default async function PrivacyPage({
                 </fieldset>
                 <button type="submit" className={PRIMARY}>
                   Save default
+                </button>
+              </form>
+            </section>
+
+            <section
+              id="photo"
+              aria-labelledby="photo-heading"
+              className={CARD}
+            >
+              <h2 id="photo-heading" className="text-lg font-semibold">
+                Profile photo
+              </h2>
+              <form action={savePhotoVisibilityAction} className="space-y-3">
+                <fieldset className="space-y-2">
+                  <legend className="mb-1">Who sees your profile photo</legend>
+                  {PHOTO_AUDIENCES.map((audience) => (
+                    <label key={audience} className="flex items-start gap-2">
+                      <input
+                        type="radio"
+                        name="photo_visibility"
+                        value={audience}
+                        defaultChecked={
+                          privacy.value.photo_visibility === audience
+                        }
+                        className={`mt-1 ${FOCUS}`}
+                      />
+                      <span>
+                        <span className="font-medium">
+                          {AUDIENCE_LABEL[audience]}
+                        </span>
+                        <span className="block text-slate-700">
+                          {AUDIENCE_HINT[audience]}
+                          {audience === "friends"
+                            ? " This is the starting setting."
+                            : ""}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+                <p className="text-slate-700">
+                  People you block, or who block you, never see it. Everyone who
+                  can&apos;t see it sees the default picture, so they can&apos;t
+                  tell you have one.
+                </p>
+                <button type="submit" className={PRIMARY}>
+                  Save photo setting
                 </button>
               </form>
             </section>
