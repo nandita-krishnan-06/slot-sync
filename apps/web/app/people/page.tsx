@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CopyField } from "@/components/copy-field";
+import { NotificationsLink } from "@/components/notifications-link";
 import { QrCode } from "@/components/qr-code";
 import { publicEnv } from "@/lib/env";
 import {
@@ -7,6 +8,7 @@ import {
   inviteUrl,
   PERSONAL_EXPIRY_OPTIONS,
 } from "@/lib/invites";
+import { getUnreadCount } from "@/lib/notifications";
 import {
   listFriendRequests,
   listBlocked,
@@ -83,13 +85,15 @@ export default async function PeoplePage({
   const env = publicEnv();
   const api = env.apiBaseUrl;
   const username = query ? normalizeUsername(query) : null;
-  const [lookup, requests, friends, blocked, personal] = await Promise.all([
-    username ? lookupPerson(api, gate.accessToken, username) : null,
-    listFriendRequests(api, gate.accessToken),
-    listFriends(api, gate.accessToken),
-    listBlocked(api, gate.accessToken),
-    getPersonalLink(api, gate.accessToken),
-  ]);
+  const [lookup, requests, friends, blocked, personal, unread] =
+    await Promise.all([
+      username ? lookupPerson(api, gate.accessToken, username) : null,
+      listFriendRequests(api, gate.accessToken),
+      listFriends(api, gate.accessToken),
+      listBlocked(api, gate.accessToken),
+      getPersonalLink(api, gate.accessToken),
+      getUnreadCount(api, gate.accessToken),
+    ]);
   const myLink =
     personal.ok && personal.value.link
       ? inviteUrl(env.siteUrl, personal.value.link.token)
@@ -105,6 +109,7 @@ export default async function PeoplePage({
           <Link href="/groups" className={LINK}>
             Groups
           </Link>
+          <NotificationsLink initial={unread.ok ? unread.value : null} />
         </p>
         <h1 className="text-3xl font-semibold">People</h1>
 

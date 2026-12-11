@@ -18,7 +18,7 @@ export const SECONDARY = `rounded border border-slate-500 px-3 py-1.5 font-mediu
 export const DANGER = `rounded bg-red-800 px-3 py-1.5 font-medium text-white ${FOCUS}`;
 export const CARD = "space-y-3 rounded-lg border border-slate-300 bg-white p-5";
 
-export type From = "search" | "person" | undefined;
+export type From = "search" | "person" | "notifications" | undefined;
 
 /** One button in its own form, carrying the person's username. */
 export function ActionButton({
