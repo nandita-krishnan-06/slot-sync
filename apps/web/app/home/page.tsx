@@ -7,7 +7,9 @@ import { listFriendRequests } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
 import { getMyDay, listExamPeriods, periodsNeedingExams } from "@/lib/exams";
 import { todayIn } from "@/lib/schedule-changes";
-import { getMyTimetable, readinessOf } from "@/lib/timetable";
+import { getFreeNow } from "@/lib/free-now";
+import { DEFAULT_TIMEZONE, getMyTimetable, readinessOf } from "@/lib/timetable";
+import { FreeNow } from "./free-now";
 import { Today } from "./today";
 
 export const metadata = { title: "Home · SlotSync" };
@@ -24,15 +26,16 @@ export default async function HomePage() {
   // The People link shows how many requests are waiting; if the count cannot
   // be loaded the link still works, so the failure is not shown here.
   const api = publicEnv().apiBaseUrl;
-  const [requests, groups, timetable, day] =
+  const [requests, groups, timetable, day, freeNow] =
     gate.state === "ready"
       ? await Promise.all([
           listFriendRequests(api, gate.accessToken),
           listGroups(api, gate.accessToken),
           getMyTimetable(api, gate.accessToken),
           getMyDay(api, gate.accessToken),
+          getFreeNow(api, gate.accessToken),
         ])
-      : [null, null, null, null];
+      : [null, null, null, null, null];
   const waiting = requests?.ok ? requests.value.incoming.length : 0;
   const semester = timetable?.ok ? timetable.value.semester : null;
   const readiness = readinessOf(semester);
@@ -150,6 +153,11 @@ export default async function HomePage() {
                 when friends or a group are all free.
               </span>
             </p>
+
+            <FreeNow
+              initial={freeNow?.ok ? freeNow.value : null}
+              timeZone={semester?.timezone ?? DEFAULT_TIMEZONE}
+            />
 
             {day?.ok ? (
               <Today day={day.value} />
