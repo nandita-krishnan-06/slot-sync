@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -30,6 +31,8 @@ class GroupPrivacy(BaseModel):
 
 class PrivacyOut(BaseModel):
     default_visibility: Visibility
+    # Who sees the caller's profile photo (Task 033 decision D3).
+    photo_visibility: Literal["everyone", "friends", "no_one"]
     # The caller's groups and what each sees of them.
     groups: list[GroupPrivacy]
     # Friends, people sharing a group, and anyone the caller has kept an

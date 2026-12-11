@@ -12,7 +12,9 @@ class Settings(BaseSettings):
 
     The API only ever receives the least-privileged runtime database URL.
     Migration credentials live in .env.migrations and are read by Alembic alone.
-    The API needs no Supabase secret key: it verifies tokens with public keys.
+    Tokens are verified with public keys. The Supabase secret key is used only
+    to read and write the private profile photo bucket (Task 033 decision D1);
+    without it the API runs, and photo uploads answer 503.
     """
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -21,6 +23,10 @@ class Settings(BaseSettings):
     database_url: SecretStr
     # Base URL of the Supabase project, e.g. http://127.0.0.1:54321 locally.
     supabase_url: str
+    # Server-side only. A new-style secret key (sb_secret_...) or the legacy
+    # service_role key. Never sent to the browser.
+    supabase_secret_key: SecretStr | None = None
+    photo_bucket: str = "profile-photos"
     jwt_audience: str = "authenticated"
     jwt_algorithms: list[str] = ["ES256"]
 

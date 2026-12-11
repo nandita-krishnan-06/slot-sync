@@ -15,6 +15,7 @@ from app.extraction.router import router as extraction_router
 from app.groups.router import router as groups_router
 from app.invites.router import router as invites_router
 from app.notifications.router import router as notifications_router
+from app.photos.router import router as photos_router
 from app.privacy.router import router as privacy_router
 from app.profiles.router import router as profiles_router
 from app.relationships.router import router as relationships_router
@@ -56,6 +57,7 @@ app.include_router(profiles_router)
 app.include_router(universities_router)
 app.include_router(relationships_router)
 app.include_router(privacy_router)
+app.include_router(photos_router)
 app.include_router(groups_router)
 app.include_router(invites_router)
 app.include_router(timetable_router)

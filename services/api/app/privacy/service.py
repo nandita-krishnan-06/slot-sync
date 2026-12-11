@@ -288,8 +288,11 @@ def get_privacy(db: Session, me: uuid.UUID) -> PrivacyOut:
         .where(GroupMember.user_id == me)
         .order_by(func.lower(Group.name), Group.created_at)
     ).all()
+    from app.photos.service import photo_audience  # avoids an import cycle
+
     return PrivacyOut(
         default_visibility=default,
+        photo_visibility=photo_audience(db, me),
         groups=[
             GroupPrivacy(
                 id=group_id, name=name, visibility=Visibility(level) if level else None

@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.photos.service import own_photo_url
 from app.profiles.models import Profile
 from app.profiles.schemas import (
     ProfileCreate,
@@ -51,6 +52,7 @@ def to_response(db: Session, profile: Profile) -> ProfileResponse:
         degree=profile.degree,
         department=profile.department,
         graduation_year=profile.graduation_year,
+        photo_url=own_photo_url(db, profile.user_id),
         created_at=profile.created_at,
         updated_at=profile.updated_at,
     )

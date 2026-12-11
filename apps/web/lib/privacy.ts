@@ -8,7 +8,18 @@ export type GroupPrivacy = ApiSchemas["GroupPrivacy"];
 export type Visibility = Privacy["default_visibility"];
 type Reason = PersonPrivacy["reason"];
 
+export type PhotoAudience = Privacy["photo_visibility"];
+
 const LEVELS: readonly Visibility[] = ["full", "availability"];
+export const PHOTO_AUDIENCES: readonly PhotoAudience[] = [
+  "everyone",
+  "friends",
+  "no_one",
+];
+
+export function isPhotoAudience(value: unknown): value is PhotoAudience {
+  return PHOTO_AUDIENCES.includes(value as PhotoAudience);
+}
 const REASONS: readonly Reason[] = [
   "self",
   "blocked",
@@ -61,6 +72,7 @@ function parseGroup(value: unknown): GroupPrivacy | null {
 
 export function parsePrivacy(value: unknown): Privacy | null {
   if (!isRecord(value) || !isVisibility(value.default_visibility)) return null;
+  if (!isPhotoAudience(value.photo_visibility)) return null;
   if (!Array.isArray(value.people) || !Array.isArray(value.groups)) return null;
   const people: PersonPrivacy[] = [];
   for (const item of value.people) {
@@ -74,7 +86,12 @@ export function parsePrivacy(value: unknown): Privacy | null {
     if (!group) return null;
     groups.push(group);
   }
-  return { default_visibility: value.default_visibility, groups, people };
+  return {
+    default_visibility: value.default_visibility,
+    photo_visibility: value.photo_visibility,
+    groups,
+    people,
+  };
 }
 
 export const LEVEL_LABEL: Record<Visibility, string> = {

@@ -15,15 +15,25 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base
 
 _LEVELS = "('full', 'availability')"
+PHOTO_AUDIENCES = ("everyone", "friends", "no_one")
+DEFAULT_PHOTO_VISIBILITY = "friends"
 
 
 class PrivacySettings(Base):
-    """A person's global schedule visibility. No row means the default, full."""
+    """A person's global schedule visibility and who sees their photo.
+
+    No row means the defaults: full schedule, photo for friends (Task 033
+    decision D3). Who sees the photo is separate from how much of the
+    schedule anyone sees.
+    """
 
     __tablename__ = "privacy_settings"
     __table_args__ = (
         CheckConstraint(
             f"default_visibility IN {_LEVELS}", name="default_visibility_valid"
+        ),
+        CheckConstraint(
+            f"photo_visibility IN {PHOTO_AUDIENCES}", name="photo_visibility_valid"
         ),
     )
 
@@ -31,6 +41,9 @@ class PrivacySettings(Base):
         Uuid, ForeignKey("app.profiles.user_id", ondelete="CASCADE"), primary_key=True
     )
     default_visibility: Mapped[str] = mapped_column(Text)
+    photo_visibility: Mapped[str] = mapped_column(
+        Text, server_default=DEFAULT_PHOTO_VISIBILITY
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

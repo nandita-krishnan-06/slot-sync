@@ -4,6 +4,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Path
 
 from app.db.session import DbSession
+from app.photos import service as photos
+from app.photos.schemas import PhotoVisibilityUpdate
 from app.privacy import service
 from app.privacy.schemas import (
     GroupVisibilityUpdate,
@@ -38,6 +40,16 @@ def update_privacy(
 ) -> PrivacyOut:
     """Change the global default: full timetable or availability only."""
     return service.set_default(db, me.user_id, body.default_visibility)
+
+
+@router.put("/photo", response_model=PrivacyOut, responses=COMMON)
+def update_photo_visibility(
+    body: PhotoVisibilityUpdate, me: RequireProfile, db: DbSession
+) -> PrivacyOut:
+    """Choose who sees the caller's profile photo: everyone, friends (the
+    default) or no one. A block always hides it, whatever this says."""
+    photos.set_photo_audience(db, me.user_id, body.photo_visibility)
+    return service.get_privacy(db, me.user_id)
 
 
 @router.put(

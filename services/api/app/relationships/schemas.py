@@ -40,6 +40,9 @@ class PersonCard(PersonSummary):
 
     relationship: Relationship
     details: FriendDetails | None = None
+    # A signed URL for the person's photo, or null when they have none or
+    # their photo setting does not include the caller (Task 033 D3, D4).
+    photo_url: str | None = None
 
 
 class FriendOut(PersonSummary):

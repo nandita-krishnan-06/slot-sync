@@ -5,6 +5,7 @@ from app.db.base import Base
 from app.groups.models import Group, GroupMember
 from app.invites.models import Invite
 from app.notifications.models import Notification, NotificationPreference
+from app.photos.models import ProfilePhoto
 from app.privacy.models import GroupVisibility, PrivacySettings, VisibilityOverride
 from app.profiles.models import Profile
 from app.relationships.models import Block, Friendship
@@ -36,6 +37,7 @@ __all__ = [
     "NotificationPreference",
     "PrivacySettings",
     "Profile",
+    "ProfilePhoto",
     "Semester",
     "TimetableClass",
     "University",
