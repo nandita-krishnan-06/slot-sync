@@ -20,6 +20,12 @@ from sqlalchemy.orm import Session
 
 from app.groups.models import Group, GroupMember
 from app.groups.schemas import GroupDetail, GroupMemberOut, GroupSummary, Role
+from app.notifications import service as notifications
+from app.notifications.models import (
+    GROUP_DELETED,
+    GROUP_MEMBER_REMOVED,
+    GROUP_OWNERSHIP_RECEIVED,
+)
 from app.profiles.models import Profile
 from app.profiles.schemas import USERNAME_RE
 
@@ -167,6 +173,17 @@ def rename_group(
 def delete_group(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> None:
     """Delete the group and every membership (REL-03). Owner only."""
     group = get_owned(db, me, group_id)
+    # Everyone else hears about it (plan D2). The name is copied because the
+    # group is about to disappear; they all knew it.
+    others = db.scalars(
+        select(GroupMember.user_id).where(
+            GroupMember.group_id == group.id, GroupMember.user_id != me
+        )
+    ).all()
+    for member in others:
+        notifications.notify(
+            db, recipient=member, event_type=GROUP_DELETED, group_name=group.name
+        )
     db.execute(delete(Group).where(Group.id == group.id))
     db.commit()
 
@@ -221,6 +238,9 @@ def transfer_ownership(
         .where(Group.id == group.id)
         .values(owner_id=heir, updated_at=func.now())
     )
+    notifications.notify(
+        db, recipient=heir, event_type=GROUP_OWNERSHIP_RECEIVED, group_id=group.id
+    )
     db.commit()
     return get_group(db, me, group_id)
 
@@ -231,7 +251,8 @@ def remove_member(
     """Remove someone from the group (REL-03). Owner only.
 
     Their group-derived access ends at once (REL-04); friendships and their
-    own data are untouched. They are not notified until milestone 15 (D13).
+    own data are untouched. They get a notification that names the group
+    but not who removed them (Task 032 plan D2, D6).
     """
     group = get_owned(db, me, group_id)
     member = _member_by_username(db, group.id, username)
@@ -241,5 +262,12 @@ def remove_member(
         delete(GroupMember).where(
             GroupMember.group_id == group.id, GroupMember.user_id == member
         )
+    )
+    notifications.notify(
+        db,
+        recipient=member,
+        event_type=GROUP_MEMBER_REMOVED,
+        group_id=group.id,
+        group_name=group.name,
     )
     db.commit()
