@@ -261,6 +261,30 @@ uv run --locked python scripts/benchmark_search.py
 
 The first command checks the date rules without a database. The second runs the PRD acceptance cases through real HTTP requests against the local database. The third seeds 50 synthetic students, times real search requests and deletes the students again. Its numbers depend on the machine.
 
+## Free right now
+
+Milestone 14 shows, on Home, which friends are known to be free at this moment and until when. Only accepted friends count, never group-only members, and a friend with a missing or unconfirmed timetable is counted but not listed.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/availability/now` | Friends known free now, each with `free_until` and why it ends (`busy`, `coverage_end` or `horizon`), how many friends were checked, and `next_check_at`, the next time anyone's status changes. 30 checks a minute per person. |
+| `GET /home/free-now` (web) | The same answer for Home's refreshes. The web server adds the access token, so the browser never holds it. |
+
+Home refreshes the list at `next_check_at`, at least every 5 minutes while the tab is visible, when you come back to the tab, and with backoff after a failure. Each friend disappears at their own free-until even if a refresh fails, and after 10 minutes without a successful refresh the list is hidden (decisions 097 to 100).
+
+Read it in request order: [`app/discovery/now.py`](services/api/app/discovery/now.py), [`app/availability/now.py`](services/api/app/availability/now.py) (`observe`), then [`apps/web/app/home/free-now.tsx`](apps/web/app/home/free-now.tsx) and [`lib/free-now.ts`](apps/web/lib/free-now.ts).
+
+```powershell
+cd D:\Projects\SlotSync\services\api
+uv run --locked pytest tests/availability/test_now.py
+uv run --locked pytest -m integration tests/integration/test_free_now_api.py
+uv run --locked python scripts/benchmark_now.py
+cd ..\..\apps\web
+npx vitest run lib/free-now.test.ts app/home/free-now.test.tsx
+```
+
+The first command checks free-until and the next change without a database. The second runs AC-20, AC-10 and AC-29 against the local database with a pinned clock. The third times real requests for 25 and 200 friends. The last checks the refresh, stale and access-loss rules with fake timers.
+
 ## Web sign-in and sessions
 
 The web app signs students in with Supabase Auth and keeps the session in HTTP cookies through `@supabase/ssr`. Copy `apps/web/.env.example` to `.env.local` and paste the publishable key that `supabase status` prints. With local Supabase, the API and the web app running, open [http://localhost:3000/sign-up](http://localhost:3000/sign-up). Confirmation emails arrive in Mailpit at [http://127.0.0.1:54324](http://127.0.0.1:54324).
