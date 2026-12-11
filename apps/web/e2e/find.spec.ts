@@ -78,6 +78,21 @@ test("friends find exact common times, and lost access shows nothing", async ({
   await expect(results).toContainText("For you and Ravi Kumar");
   await expect(asha.page.getByText("Organic chemistry")).toHaveCount(0);
 
+  // Sharing (AC-23): the text holds the confirmed times and no names or class
+  // details until names are chosen, and WhatsApp gets the same text.
+  const share = asha.page.getByRole("region", { name: "Share these times" });
+  const shared = share.getByRole("textbox", { name: "Text to share" });
+  await expect(shared).toHaveValue(/09:00 to 10:00/);
+  await expect(shared).toHaveValue(/11:00 to 12:00/);
+  await expect(shared).not.toHaveValue(/Ravi|Asha|Organic/);
+  await share.getByRole("checkbox", { name: "Include names" }).check();
+  await expect(shared).toHaveValue(/\(you and Ravi Kumar\)/);
+  await expect(shared).not.toHaveValue(new RegExp(ravi.username));
+  await expect(
+    share.getByRole("link", { name: "Share on WhatsApp" }),
+  ).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=Free%20times%20for%202/);
+  await share.getByRole("checkbox", { name: "Include names" }).uncheck();
+
   // The calendar shows the same two windows, each linked to its list entry,
   // and works from the keyboard (AC-18, AC-26).
   await asha.page.getByRole("link", { name: "List and calendar" }).click();

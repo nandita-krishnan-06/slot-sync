@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Calendar } from "./calendar";
+import { Share } from "./share";
 import {
   describeWindow,
   durationText,
@@ -184,6 +185,7 @@ export function Results({
               </li>
             ))}
           </ol>
+          <Share result={result} />
         </>
       )}
     </section>
