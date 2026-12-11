@@ -106,6 +106,7 @@ describe("OnboardingWizard", () => {
     });
   });
 
+  // AC-01: duplicate usernames are rejected.
   it("returns to step 1 when the username is taken", async () => {
     actions.finishOnboarding.mockResolvedValue({
       ok: false,
@@ -127,6 +128,7 @@ describe("OnboardingWizard", () => {
     );
   });
 
+  // AC-01: an unlisted university can be entered.
   it("offers a custom university when the list fails", async () => {
     actions.findUniversities.mockResolvedValue({ ok: false });
     render(<OnboardingWizard />);

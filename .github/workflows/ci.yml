@@ -50,6 +50,16 @@ jobs:
       - name: Check OpenAPI schema is current
         run: uv run --locked python scripts/export_openapi.py --check
 
+      # Production code must not hold stand-in data or test-only branches.
+      - name: Audit production code for fakes
+        working-directory: .
+        run: python3 scripts/ci/audit_no_fakes.py
+
+      # docs/reference/acceptance-traceability.md must match the AC tags in tests.
+      - name: Check acceptance traceability is current
+        working-directory: .
+        run: python3 scripts/ci/traceability.py --check
+
   web:
     name: Web (ESLint, types, Vitest, build, Prettier)
     runs-on: ubuntu-latest

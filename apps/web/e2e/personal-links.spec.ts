@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { onboardedPerson } from "./helpers";
 
 // Task 025d: a personal link and QR code lead to a friend request, which the
-// link's owner still has to accept (REL-01).
+// link's owner still has to accept (REL-01, AC-02).
 test("a personal link sends a friend request that still needs accepting", async ({
   browser,
   request,
