@@ -194,6 +194,8 @@ describe("TimetableEditor", () => {
       });
     }
 
+    // AC-25 (INPUT-01): flagged rows are highlighted and block saving until
+    // the student marks them "Looks right".
     it("adds proposed classes as unsaved rows that must be checked", async () => {
       actions.extractTextAction.mockResolvedValue(PROPOSAL);
       render(

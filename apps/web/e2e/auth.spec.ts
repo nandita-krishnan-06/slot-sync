@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { confirmationLink, PASSWORD } from "./helpers";
 
+// AC-01 for email and password sign-up (Google sign-in cannot be automated
+// and is verified by hand). Duplicate usernames and unlisted universities
+// are covered in app/onboarding/wizard.test.tsx and test_profile_api.py;
+// People without a timetable in people.spec.ts.
 test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profile", async ({
   page,
   request,

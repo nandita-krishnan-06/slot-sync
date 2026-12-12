@@ -4,6 +4,8 @@ import { onboardedPerson } from "./helpers";
 
 // Task 027d: import a timetable from pasted text and from a screenshot,
 // review the flagged classes, then save. Uses a synthetic fixture image.
+// AC-25 (INPUT-01, the MVP part): uncertain fields are highlighted and
+// nothing is saved until the student checks them and saves.
 
 const IMAGE = path.resolve(
   __dirname,

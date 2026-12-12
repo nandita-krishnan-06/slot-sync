@@ -10,6 +10,8 @@ async function primaryLinks(page: Page) {
     .allTextContents();
 }
 
+// AC-26, navigation part: desktop sidebar and phone bottom bar, current
+// page marked, every destination reachable by keyboard.
 test("primary navigation on desktop, by keyboard (NAV-01, Task 033c)", async ({
   browser,
   request,
