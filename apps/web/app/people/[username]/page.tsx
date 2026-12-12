@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { publicEnv } from "@/lib/env";
+import { photoUrl } from "@/lib/photos";
 import { lookupPerson, normalizeUsername } from "@/lib/people";
 import { requireProfile } from "@/lib/session";
 import {
@@ -118,7 +119,10 @@ export default async function PersonPage({ params, searchParams }: Props) {
     <Shell>
       <Notice code={first(query.notice)} who={username} />
       <header className="flex items-center gap-4">
-        <Avatar size={56} />
+        <Avatar
+          size={56}
+          src={photoUrl(person.photo_url, publicEnv().supabaseUrl)}
+        />
         <div className="min-w-0">
           <h1 className="truncate text-3xl font-semibold">
             {person.display_name}

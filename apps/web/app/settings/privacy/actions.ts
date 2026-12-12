@@ -12,6 +12,7 @@ import {
   setGroupVisibility,
   setOverride,
 } from "@/lib/privacy";
+import { isPhotoAudience, setPhotoVisibility } from "@/lib/photos";
 import { getViewer } from "@/lib/session";
 
 const PAGE = "/settings/privacy";
@@ -94,5 +95,16 @@ export async function saveGroupVisibilityAction(formData: FormData) {
     await setGroupVisibility(api, accessToken, groupId, choice),
     "group_saved",
     page,
+  );
+}
+
+/** Saves who sees the caller's profile photo (Task 033 decision D3). */
+export async function savePhotoVisibilityAction(formData: FormData) {
+  const audience = formData.get("photo_visibility");
+  const accessToken = await token();
+  if (!isPhotoAudience(audience) || !accessToken) finish(null, "");
+  finish(
+    await setPhotoVisibility(publicEnv().apiBaseUrl, accessToken, audience),
+    "photo_saved",
   );
 }
