@@ -36,7 +36,12 @@ const GROUP = {
   name: "Physics lab",
   visibility: null,
 };
-const BODY = { default_visibility: "full", groups: [GROUP], people: [RAVI] };
+const BODY = {
+  default_visibility: "full",
+  photo_visibility: "friends",
+  groups: [GROUP],
+  people: [RAVI],
+};
 
 describe("parsePrivacy", () => {
   it("accepts a valid body", () => {
@@ -45,6 +50,8 @@ describe("parsePrivacy", () => {
 
   it.each([
     { ...BODY, default_visibility: "everyone" },
+    { ...BODY, photo_visibility: "groups" },
+    { ...BODY, photo_visibility: undefined },
     { ...BODY, people: [{ ...RAVI, effective: "all" }] },
     { ...BODY, people: [{ ...RAVI, reason: "because" }] },
     { ...BODY, people: "x" },

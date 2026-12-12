@@ -186,5 +186,7 @@ class ProfileResponse(BaseModel):
     degree: str | None
     department: str | None
     graduation_year: int | None
+    # A signed URL for the caller's own photo, or null (Task 033 D4).
+    photo_url: str | None = None
     created_at: datetime
     updated_at: datetime

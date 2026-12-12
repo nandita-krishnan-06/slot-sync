@@ -60,6 +60,7 @@ def test_default_is_full_and_can_change(client, make_person):
     asha = make_person()
     assert privacy(client, asha) == {
         "default_visibility": "full",
+        "photo_visibility": "friends",
         "groups": [],
         "people": [],
     }

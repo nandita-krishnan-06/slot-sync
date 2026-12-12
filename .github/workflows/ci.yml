@@ -185,6 +185,9 @@ jobs:
           uv run --locked alembic upgrade head
           uv run --locked alembic check
 
+      - name: Create the private photo bucket
+        run: uv run --locked python scripts/ensure_photo_bucket.py
+
       - name: Integration tests
         run: uv run --locked pytest -m integration
 
@@ -254,6 +257,8 @@ jobs:
           uv run --locked python scripts/bootstrap_db.py
           export MIGRATION_DATABASE_URL="postgresql+psycopg://slotsync_migrator:${SLOTSYNC_MIGRATOR_PASSWORD}@127.0.0.1:54322/postgres"
           uv run --locked alembic upgrade head
+          DATABASE_URL="postgresql+psycopg://slotsync_app:${SLOTSYNC_APP_PASSWORD}@127.0.0.1:54322/postgres" \
+            uv run --locked python scripts/ensure_photo_bucket.py
 
       - name: Start the API
         working-directory: services/api

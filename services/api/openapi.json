@@ -1781,6 +1781,17 @@
             "title": "Display Name",
             "type": "string"
           },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
           "relationship": {
             "enum": [
               "self",
@@ -2064,6 +2075,53 @@
         "title": "PersonalInvitePreview",
         "type": "object"
       },
+      "PhotoAudience": {
+        "enum": [
+          "everyone",
+          "friends",
+          "no_one"
+        ],
+        "title": "PhotoAudience",
+        "type": "string"
+      },
+      "PhotoOut": {
+        "description": "The caller's own photo. `photo_url` is a signed URL valid for at\nleast 30 minutes, or null when there is no photo.",
+        "properties": {
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
+          },
+          "photo_visibility": {
+            "$ref": "#/components/schemas/PhotoAudience"
+          }
+        },
+        "required": [
+          "photo_url",
+          "photo_visibility"
+        ],
+        "title": "PhotoOut",
+        "type": "object"
+      },
+      "PhotoVisibilityUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "photo_visibility": {
+            "$ref": "#/components/schemas/PhotoAudience"
+          }
+        },
+        "required": [
+          "photo_visibility"
+        ],
+        "title": "PhotoVisibilityUpdate",
+        "type": "object"
+      },
       "Preferences": {
         "description": "Every event type and whether it is delivered. Default on (plan D4).",
         "properties": {
@@ -2179,10 +2237,20 @@
             },
             "title": "People",
             "type": "array"
+          },
+          "photo_visibility": {
+            "enum": [
+              "everyone",
+              "friends",
+              "no_one"
+            ],
+            "title": "Photo Visibility",
+            "type": "string"
           }
         },
         "required": [
           "default_visibility",
+          "photo_visibility",
           "groups",
           "people"
         ],
@@ -2321,6 +2389,17 @@
               }
             ],
             "title": "Graduation Year"
+          },
+          "photo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Url"
           },
           "university": {
             "$ref": "#/components/schemas/UniversityRef"
@@ -5017,6 +5096,143 @@
         ]
       }
     },
+    "/api/v1/me/photo": {
+      "delete": {
+        "description": "Remove the caller's photo; everyone sees the default avatar again.",
+        "operationId": "remove_photo_api_v1_me_photo_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "photo_not_found"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Photo",
+        "tags": [
+          "photos"
+        ]
+      },
+      "get": {
+        "description": "The caller's photo URL, if any, and who may see it.",
+        "operationId": "read_photo_api_v1_me_photo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Photo",
+        "tags": [
+          "photos"
+        ]
+      },
+      "put": {
+        "description": "Replace the caller's photo. It is cropped to a square, resized to\n256 x 256 and stored as WebP without any metadata.",
+        "operationId": "upload_photo_api_v1_me_photo_put",
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "The image file's bytes. The type is read from the bytes themselves; the Content-Type header is not trusted.",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "413": {
+            "description": "too_large (over 5 MB) or too_many_pixels"
+          },
+          "415": {
+            "description": "unsupported_type (PNG, JPEG or WebP only)"
+          },
+          "422": {
+            "description": "unreadable (a damaged or truncated image)"
+          },
+          "429": {
+            "description": "rate_limited, with Retry-After in seconds"
+          },
+          "503": {
+            "description": "photo_storage_unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Photo",
+        "tags": [
+          "photos"
+        ]
+      }
+    },
     "/api/v1/me/privacy": {
       "get": {
         "description": "The caller's default, each group's setting, and how each person who can\nsee them (friends and group co-members) sees them, and why.",
@@ -5335,6 +5551,59 @@
           }
         ],
         "summary": "Set Override",
+        "tags": [
+          "privacy"
+        ]
+      }
+    },
+    "/api/v1/me/privacy/photo": {
+      "put": {
+        "description": "Choose who sees the caller's profile photo: everyone, friends (the\ndefault) or no one. A block always hides it, whatever this says.",
+        "operationId": "update_photo_visibility_api_v1_me_privacy_photo_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoVisibilityUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Photo Visibility",
         "tags": [
           "privacy"
         ]

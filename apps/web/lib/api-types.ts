@@ -602,6 +602,35 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/photo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Photo
+     * @description The caller's photo URL, if any, and who may see it.
+     */
+    get: operations["read_photo_api_v1_me_photo_get"];
+    /**
+     * Upload Photo
+     * @description Replace the caller's photo. It is cropped to a square, resized to
+     *     256 x 256 and stored as WebP without any metadata.
+     */
+    put: operations["upload_photo_api_v1_me_photo_put"];
+    post?: never;
+    /**
+     * Remove Photo
+     * @description Remove the caller's photo; everyone sees the default avatar again.
+     */
+    delete: operations["remove_photo_api_v1_me_photo_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/privacy": {
     parameters: {
       query?: never;
@@ -672,6 +701,27 @@ export interface paths {
      * @description Remove a per-person setting, so the default applies again.
      */
     delete: operations["clear_override_api_v1_me_privacy_overrides__username__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/privacy/photo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Update Photo Visibility
+     * @description Choose who sees the caller's profile photo: everyone, friends (the
+     *     default) or no one. A block always hides it, whatever this says.
+     */
+    put: operations["update_photo_visibility_api_v1_me_privacy_photo_put"];
+    post?: never;
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -2089,6 +2139,8 @@ export interface components {
       details?: components["schemas"]["FriendDetails"] | null;
       /** Display Name */
       display_name: string;
+      /** Photo Url */
+      photo_url?: string | null;
       /**
        * Relationship
        * @enum {string}
@@ -2220,6 +2272,25 @@ export interface components {
       person: components["schemas"]["PersonCard"];
     };
     /**
+     * PhotoAudience
+     * @enum {string}
+     */
+    PhotoAudience: "everyone" | "friends" | "no_one";
+    /**
+     * PhotoOut
+     * @description The caller's own photo. `photo_url` is a signed URL valid for at
+     *     least 30 minutes, or null when there is no photo.
+     */
+    PhotoOut: {
+      /** Photo Url */
+      photo_url: string | null;
+      photo_visibility: components["schemas"]["PhotoAudience"];
+    };
+    /** PhotoVisibilityUpdate */
+    PhotoVisibilityUpdate: {
+      photo_visibility: components["schemas"]["PhotoAudience"];
+    };
+    /**
      * Preferences
      * @description Every event type and whether it is delivered. Default on (plan D4).
      */
@@ -2258,6 +2329,11 @@ export interface components {
       groups: components["schemas"]["GroupPrivacy"][];
       /** People */
       people: components["schemas"]["PersonPrivacy"][];
+      /**
+       * Photo Visibility
+       * @enum {string}
+       */
+      photo_visibility: "everyone" | "friends" | "no_one";
     };
     /** PrivacyUpdate */
     PrivacyUpdate: {
@@ -2298,6 +2374,8 @@ export interface components {
       display_name: string;
       /** Graduation Year */
       graduation_year: number | null;
+      /** Photo Url */
+      photo_url?: string | null;
       university: components["schemas"]["UniversityRef"];
       /**
        * Updated At
@@ -4389,6 +4467,157 @@ export interface operations {
       };
     };
   };
+  read_photo_api_v1_me_photo_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PhotoOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  upload_photo_api_v1_me_photo_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The image file's bytes. The type is read from the bytes themselves; the Content-Type header is not trusted. */
+    requestBody: {
+      content: {
+        "image/jpeg": string;
+        "image/png": string;
+        "image/webp": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PhotoOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description too_large (over 5 MB) or too_many_pixels */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description unsupported_type (PNG, JPEG or WebP only) */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description unreadable (a damaged or truncated image) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited, with Retry-After in seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description photo_storage_unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  remove_photo_api_v1_me_photo_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PhotoOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description photo_not_found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   read_privacy_api_v1_me_privacy_get: {
     parameters: {
       query?: never;
@@ -4673,6 +4902,53 @@ export interface operations {
       };
       /** @description override_not_found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_photo_visibility_api_v1_me_privacy_photo_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PhotoVisibilityUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PrivacyOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
         headers: {
           [name: string]: unknown;
         };

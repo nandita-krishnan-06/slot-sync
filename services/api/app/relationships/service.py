@@ -138,11 +138,14 @@ def card(db: Session, me: uuid.UUID, person: Profile) -> PersonCard:
     facts = load_facts(db, owner=person.user_id, viewer=me)
     allowed = facts.is_self or (facts.friends and not facts.blocked)
     details = _details(db, person) if allowed else None
+    from app.photos.service import photo_url
+
     return PersonCard(
         username=person.username,
         display_name=person.display_name,
         relationship=relationship,
         details=details,
+        photo_url=photo_url(db, person.user_id, facts),
     )
 
 

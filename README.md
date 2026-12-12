@@ -81,7 +81,7 @@ supabase stop
 | Studio dashboard | [http://127.0.0.1:54323](http://127.0.0.1:54323) |
 | Auth signing keys (JWKS) | [http://127.0.0.1:54321/auth/v1/.well-known/jwks.json](http://127.0.0.1:54321/auth/v1/.well-known/jwks.json) |
 
-The stack runs only Postgres, Auth, the Kong gateway, Studio, postgres-meta and the Mailpit local email server. Realtime, Storage, Edge Functions, Analytics and the PostgREST Data API are disabled, so the browser cannot reach application tables directly. Auth requires email confirmation, a 10-character minimum password, and exact redirect URLs on `http://localhost:3000`. Local access tokens are signed with ES256 and the public key is served at the JWKS URL, matching hosted Supabase. `supabase status` prints the local keys; they are throwaway development values, but keep the secret key out of commits and logs anyway.
+The stack runs only Postgres, Auth, the Kong gateway, Studio, postgres-meta and the Mailpit local email server. Realtime, Edge Functions, Analytics and the PostgREST Data API are disabled, so the browser cannot reach application tables directly. Storage runs for profile photos only: its one bucket, `profile-photos`, is private and has no policies, so only the API can use it, with the secret key (Task 033). Auth requires email confirmation, a 10-character minimum password, and exact redirect URLs on `http://localhost:3000`. Local access tokens are signed with ES256 and the public key is served at the JWKS URL, matching hosted Supabase. `supabase status` prints the local keys; they are throwaway development values, but keep the secret key out of commits and logs anyway.
 
 ## Database roles and migrations
 
@@ -116,7 +116,7 @@ Alembic only compares and changes the `app` schema. Supabase owns `auth`, `stora
 
 ## API authentication
 
-Supabase Auth signs each user's access token with an ES256 key and publishes the public key at `/auth/v1/.well-known/jwks.json`. The API verifies tokens itself with that public key, so it needs no Supabase secret key. A protected endpoint accepts a request only with `Authorization: Bearer <access token>` and only after all of these checks pass:
+Supabase Auth signs each user's access token with an ES256 key and publishes the public key at `/auth/v1/.well-known/jwks.json`. The API verifies tokens itself with that public key, so it needs no Supabase secret key for sign-in. It uses the secret key only for the private profile photo bucket. A protected endpoint accepts a request only with `Authorization: Bearer <access token>` and only after all of these checks pass:
 
 1. The token is at most 8 KB and well formed.
 2. Its `alg` is on the server's allow-list (`ES256`). The token never chooses the algorithm, so `none` and HS256 key-confusion tokens fail.
@@ -126,7 +126,7 @@ Supabase Auth signs each user's access token with an ES256 key and publishes the
 
 Every failure returns the same `401 {"detail":"Not authenticated"}`, so callers cannot tell which check failed. Reasons are logged at debug level, never with the token. The API ignores cookies, which rules out cross-site request forgery. Public keys are cached for 10 minutes, and an unknown `kid` triggers at most one refetch a minute. A signed-out token stays valid until it expires, at most 1 hour (decision D7).
 
-`GET /api/v1/me` is the first protected endpoint. It creates the caller's `app.users` row on first use and returns its `id`, `created_at` and profile. Add `SUPABASE_URL=http://127.0.0.1:54321` to `services/api/.env` next to `DATABASE_URL`. The code lives in [`app/auth/jwt.py`](services/api/app/auth/jwt.py) (verification), [`app/auth/dependencies.py`](services/api/app/auth/dependencies.py) (the `CurrentUser` dependency) and [`app/users/router.py`](services/api/app/users/router.py).
+`GET /api/v1/me` is the first protected endpoint. It creates the caller's `app.users` row on first use and returns its `id`, `created_at` and profile. Add `SUPABASE_URL=http://127.0.0.1:54321` to `services/api/.env` next to `DATABASE_URL`. For profile photos also add `SUPABASE_SECRET_KEY=` with the secret key `supabase status` prints, then run `uv run --locked python scripts/ensure_photo_bucket.py` once; without the key the API still runs and photo uploads answer `503 photo_storage_unavailable`. The code lives in [`app/auth/jwt.py`](services/api/app/auth/jwt.py) (verification), [`app/auth/dependencies.py`](services/api/app/auth/dependencies.py) (the `CurrentUser` dependency) and [`app/users/router.py`](services/api/app/users/router.py).
 
 ## Profiles and onboarding
 
