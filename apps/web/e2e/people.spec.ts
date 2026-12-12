@@ -41,7 +41,7 @@ test("two students become friends only after both agree, then one removes the ot
   // in favour of accepting Asha's (decision D2).
   await ravi.page.reload();
   await expect(
-    ravi.page.getByRole("link", { name: "People (1 friend request waiting)" }),
+    ravi.page.getByRole("link", { name: "1 friend request waiting" }),
   ).toBeVisible();
   await ravi.page.goto(`/people?u=${asha.username}`);
   await expect(ravi.page.getByTestId("search-result")).toContainText(

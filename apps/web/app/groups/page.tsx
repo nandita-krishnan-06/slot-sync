@@ -19,9 +19,6 @@ function Shell({ children }: { children: React.ReactNode }) {
           <Link href="/home" className={LINK}>
             Back to Home
           </Link>
-          <Link href="/people" className={LINK}>
-            People
-          </Link>
         </p>
         <h1 className="text-3xl font-semibold">Groups</h1>
         {children}

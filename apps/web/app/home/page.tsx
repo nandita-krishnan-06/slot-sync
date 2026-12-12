@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { signOut } from "@/app/auth/actions";
 import { Avatar } from "@/components/avatar";
-import { NotificationsLink } from "@/components/notifications-link";
 import { publicEnv } from "@/lib/env";
 import { photoUrl } from "@/lib/photos";
 import { listGroups } from "@/lib/groups";
@@ -10,7 +8,6 @@ import { requireProfile } from "@/lib/session";
 import { getMyDay, listExamPeriods, periodsNeedingExams } from "@/lib/exams";
 import { todayIn } from "@/lib/schedule-changes";
 import { getFreeNow } from "@/lib/free-now";
-import { getUnreadCount } from "@/lib/notifications";
 import { DEFAULT_TIMEZONE, getMyTimetable, readinessOf } from "@/lib/timetable";
 import { FreeNow } from "./free-now";
 import { Today } from "./today";
@@ -26,10 +23,10 @@ const LINK =
 
 export default async function HomePage() {
   const gate = await requireProfile("/home");
-  // The People link shows how many requests are waiting; if the count cannot
-  // be loaded the link still works, so the failure is not shown here.
+  // Waiting friend requests get a link of their own; if the count cannot
+  // be loaded the People destination in the navigation still works.
   const api = publicEnv().apiBaseUrl;
-  const [requests, groups, timetable, day, freeNow, unread] =
+  const [requests, groups, timetable, day, freeNow] =
     gate.state === "ready"
       ? await Promise.all([
           listFriendRequests(api, gate.accessToken),
@@ -37,9 +34,8 @@ export default async function HomePage() {
           getMyTimetable(api, gate.accessToken),
           getMyDay(api, gate.accessToken),
           getFreeNow(api, gate.accessToken),
-          getUnreadCount(api, gate.accessToken),
         ])
-      : [null, null, null, null, null, null];
+      : [null, null, null, null, null];
   const waiting = requests?.ok ? requests.value.incoming.length : 0;
   const semester = timetable?.ok ? timetable.value.semester : null;
   const readiness = readinessOf(semester);
@@ -85,9 +81,6 @@ export default async function HomePage() {
                 </p>
               </div>
             </header>
-            <p>
-              <NotificationsLink initial={unread?.ok ? unread.value : null} />
-            </p>
 
             <section
               aria-labelledby="setup-heading"
@@ -217,13 +210,13 @@ export default async function HomePage() {
             </section>
 
             <ul className="space-y-2">
-              <li>
-                <Link href="/people" className={LINK}>
-                  People
-                  {waiting > 0 &&
-                    ` (${waiting} friend ${waiting === 1 ? "request" : "requests"} waiting)`}
-                </Link>
-              </li>
+              {waiting > 0 && (
+                <li>
+                  <Link href="/people#requests-heading" className={LINK}>
+                    {`${waiting} friend ${waiting === 1 ? "request" : "requests"} waiting`}
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link href="/profile" className={LINK}>
                   View or edit your profile
@@ -232,14 +225,6 @@ export default async function HomePage() {
             </ul>
           </>
         )}
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="rounded border border-slate-500 px-4 py-2 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-          >
-            Sign out
-          </button>
-        </form>
       </div>
     </main>
   );

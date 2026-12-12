@@ -20,9 +20,11 @@ export const REFRESH_MS = 120_000;
 export function NotificationsLink({
   initial,
   fetchImpl = (input, init) => fetch(input, init),
+  className = "text-blue-800 underline",
 }: {
   initial: number | null;
   fetchImpl?: typeof fetch;
+  className?: string;
 }) {
   const [count, setCount] = useState(initial ?? 0);
   const fetchRef = useRef(fetchImpl);
@@ -68,7 +70,7 @@ export function NotificationsLink({
     <Link
       href="/notifications"
       aria-label={linkLabel(count)}
-      className={`inline-flex items-center gap-2 text-blue-800 underline ${FOCUS}`}
+      className={`inline-flex items-center gap-2 ${className} ${FOCUS}`}
     >
       Notifications
       {count > 0 && (
