@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from "@/lib/photos";
+import { HINT, LABEL } from "@/components/ui";
 
 /**
  * The file input of the photo form, with a preview of the chosen file
@@ -34,10 +35,10 @@ export function PhotoPicker() {
   return (
     <div className="space-y-3">
       <div>
-        <label htmlFor="photo-file" className="block font-medium">
+        <label htmlFor="photo-file" className={LABEL}>
           Choose a photo
         </label>
-        <p id="photo-help" className="text-sm text-slate-700">
+        <p id="photo-help" className={HINT}>
           JPEG, PNG or WebP, up to 5 MB. It is cropped to a square, and location
           and camera details are removed.
         </p>
@@ -49,11 +50,11 @@ export function PhotoPicker() {
           accept={PHOTO_TYPES.join(",")}
           aria-describedby="photo-help"
           onChange={choose}
-          className="mt-2 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-slate-400 file:bg-white file:px-3 file:py-2 focus-visible:outline-2 focus-visible:outline-blue-700"
+          className="mt-2 block w-full text-sm file:mr-3 file:rounded-control file:border file:border-control file:bg-raised file:px-3 file:py-2 focus-visible:outline-2 focus-visible:outline-focus"
         />
       </div>
       {problem && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger">
           {problem}
         </p>
       )}
@@ -69,9 +70,7 @@ export function PhotoPicker() {
             height={80}
             className="h-20 w-20 rounded-full object-cover"
           />
-          <figcaption className="text-sm text-slate-700">
-            Preview. Not saved yet.
-          </figcaption>
+          <figcaption className={HINT}>Preview. Not saved yet.</figcaption>
         </figure>
       )}
     </div>

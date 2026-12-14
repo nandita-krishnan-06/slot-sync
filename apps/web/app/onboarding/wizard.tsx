@@ -14,6 +14,7 @@ import {
   type FieldErrors,
   type OnboardingDraft,
 } from "./logic";
+import { HEADING, HINT, SECTION, TITLE } from "@/components/ui";
 
 /** Field ids per API field, used to move focus to the first problem. */
 const FIELD_IDS: Record<string, string> = {
@@ -92,13 +93,13 @@ export function OnboardingWizard() {
   return (
     <div className="space-y-6">
       <header className="space-y-1">
-        <p className="text-sm font-medium text-slate-700">
+        <p className="text-sm font-medium text-ink-quiet">
           Step {step + 1} of {STEPS.length}
         </p>
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-3xl font-semibold focus:outline-none"
+          className={`${TITLE} focus:outline-none`}
         >
           {STEPS[step].title}
         </h1>
@@ -151,7 +152,7 @@ export function OnboardingWizard() {
 
         {step === 2 ? (
           <>
-            <p className="text-slate-700">
+            <p className="text-ink-quiet">
               These help friends recognise you. Skip any of them.
             </p>
             <Field
@@ -192,7 +193,7 @@ export function OnboardingWizard() {
         {step === 3 ? <Review draft={draft} /> : null}
 
         <div aria-live="polite" role="status" className="min-h-6">
-          {formError ? <p className="text-red-800">{formError}</p> : null}
+          {formError ? <p className="text-danger">{formError}</p> : null}
         </div>
 
         <div className="flex gap-3">
@@ -226,19 +227,19 @@ function Review({ draft }: { draft: OnboardingDraft }) {
   ];
   return (
     <div className="space-y-5">
-      <dl className="space-y-2 rounded-lg border border-slate-300 bg-white p-5">
+      <dl className={`space-y-2 ${SECTION}`}>
         {rows.map(([term, value]) => (
           <div key={term}>
-            <dt className="text-sm text-slate-700">{term}</dt>
+            <dt className={HINT}>{term}</dt>
             <dd className="font-medium">{value}</dd>
           </div>
         ))}
       </dl>
       <section
         aria-labelledby="privacy-heading"
-        className="space-y-2 rounded-lg border border-slate-300 bg-white p-5"
+        className={`space-y-2 ${SECTION}`}
       >
-        <h2 id="privacy-heading" className="text-lg font-semibold">
+        <h2 id="privacy-heading" className={HEADING}>
           Who sees your timetable
         </h2>
         <p>
@@ -250,7 +251,7 @@ function Review({ draft }: { draft: OnboardingDraft }) {
           that you are busy.
         </p>
       </section>
-      <p className="text-slate-700">
+      <p className="text-ink-quiet">
         Your username <strong>{normaliseUsername(draft.username)}</strong> is
         permanent once you finish.
       </p>

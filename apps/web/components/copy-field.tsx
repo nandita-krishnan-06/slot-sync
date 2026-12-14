@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+import { BUTTON_SMALL, FOCUS } from "@/components/ui";
 
 /**
  * A read-only text field with a Copy button. The field stays selectable, so
@@ -29,17 +27,13 @@ export function CopyField({ label, value }: { label: string; value: string }) {
           value={value}
           aria-label={label}
           onFocus={(event) => event.currentTarget.select()}
-          className={`min-w-0 flex-1 rounded border border-slate-500 bg-slate-50 px-3 py-1.5 font-mono text-sm ${FOCUS}`}
+          className={`min-w-0 flex-1 min-h-9 rounded-control border border-line bg-sheet px-3 font-mono text-sm text-ink ${FOCUS}`}
         />
-        <button
-          type="button"
-          onClick={copy}
-          className={`rounded border border-slate-500 px-3 py-1.5 font-medium ${FOCUS}`}
-        >
+        <button type="button" onClick={copy} className={BUTTON_SMALL}>
           Copy
         </button>
       </div>
-      <p role="status" className="text-sm text-slate-700">
+      <p role="status" className="text-sm text-ink-quiet">
         {status === "copied" && "Link copied."}
         {status === "failed" && "Couldn't copy. Select the link and copy it."}
       </p>

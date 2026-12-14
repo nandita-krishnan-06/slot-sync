@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CARD, FOCUS, LINK, PRIMARY, first } from "@/app/people/ui";
+import { CARD, LINK, PRIMARY, first } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import { AUDIENCE_HINT, AUDIENCE_LABEL } from "@/lib/photos";
 import {
@@ -15,6 +15,7 @@ import {
   saveOverrideAction,
   savePhotoVisibilityAction,
 } from "./actions";
+import { CHECK, Callout, HEADING, INPUT_INLINE, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Privacy · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -38,7 +39,7 @@ const NOTICES: Record<string, { error: boolean; text: string }> = {
   },
 };
 
-const SELECT = `rounded border border-slate-500 bg-white px-2 py-1.5 ${FOCUS}`;
+const SELECT = INPUT_INLINE;
 
 export default async function PrivacyPage({
   searchParams,
@@ -61,19 +62,11 @@ export default async function PrivacyPage({
             Back to Home
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Privacy</h1>
+        <h1 className={TITLE}>Privacy</h1>
         {notice && (
-          <p
-            role={notice.error ? "alert" : "status"}
-            data-testid="notice"
-            className={
-              notice.error
-                ? "rounded border border-red-700 bg-red-50 p-3 text-red-900"
-                : "rounded border border-slate-400 bg-white p-3"
-            }
-          >
+          <Callout tone={notice.error ? "error" : "success"} testId="notice">
             {notice.text}
-          </p>
+          </Callout>
         )}
         <p>
           Only your friends and people in your groups can see your timetable,
@@ -83,7 +76,10 @@ export default async function PrivacyPage({
         </p>
 
         {!privacy || !privacy.ok ? (
-          <p role="alert">
+          <p
+            role="alert"
+            className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+          >
             We could not load your privacy settings.{" "}
             <Link href="/settings/privacy" className={LINK}>
               Try again
@@ -92,7 +88,7 @@ export default async function PrivacyPage({
         ) : (
           <>
             <section aria-labelledby="default-heading" className={CARD}>
-              <h2 id="default-heading" className="text-lg font-semibold">
+              <h2 id="default-heading" className={HEADING}>
                 Your default
               </h2>
               <form action={saveDefaultAction} className="space-y-3">
@@ -108,11 +104,11 @@ export default async function PrivacyPage({
                       defaultChecked={
                         privacy.value.default_visibility === "full"
                       }
-                      className={`mt-1 ${FOCUS}`}
+                      className={`mt-1 ${CHECK}`}
                     />
                     <span>
                       <span className="font-medium">Full timetable</span>
-                      <span className="block text-slate-700">
+                      <span className="block text-ink-quiet">
                         When you are free or busy, plus subjects and classrooms.
                         This is the starting setting.
                       </span>
@@ -126,11 +122,11 @@ export default async function PrivacyPage({
                       defaultChecked={
                         privacy.value.default_visibility === "availability"
                       }
-                      className={`mt-1 ${FOCUS}`}
+                      className={`mt-1 ${CHECK}`}
                     />
                     <span>
                       <span className="font-medium">Availability only</span>
-                      <span className="block text-slate-700">
+                      <span className="block text-ink-quiet">
                         Only when you are free or busy. No subjects or
                         classrooms.
                       </span>
@@ -148,7 +144,7 @@ export default async function PrivacyPage({
               aria-labelledby="photo-heading"
               className={CARD}
             >
-              <h2 id="photo-heading" className="text-lg font-semibold">
+              <h2 id="photo-heading" className={HEADING}>
                 Profile photo
               </h2>
               <form action={savePhotoVisibilityAction} className="space-y-3">
@@ -163,13 +159,13 @@ export default async function PrivacyPage({
                         defaultChecked={
                           privacy.value.photo_visibility === audience
                         }
-                        className={`mt-1 ${FOCUS}`}
+                        className={`mt-1 ${CHECK}`}
                       />
                       <span>
                         <span className="font-medium">
                           {AUDIENCE_LABEL[audience]}
                         </span>
-                        <span className="block text-slate-700">
+                        <span className="block text-ink-quiet">
                           {AUDIENCE_HINT[audience]}
                           {audience === "friends"
                             ? " This is the starting setting."
@@ -179,7 +175,7 @@ export default async function PrivacyPage({
                     </label>
                   ))}
                 </fieldset>
-                <p className="text-slate-700">
+                <p className="text-ink-quiet">
                   People you block, or who block you, never see it. Everyone who
                   can&apos;t see it sees the default picture, so they can&apos;t
                   tell you have one.
@@ -191,15 +187,15 @@ export default async function PrivacyPage({
             </section>
 
             <section aria-labelledby="groups-heading" className={CARD}>
-              <h2 id="groups-heading" className="text-lg font-semibold">
+              <h2 id="groups-heading" className={HEADING}>
                 Groups
               </h2>
-              <p className="text-slate-700">
+              <p className="text-ink-quiet">
                 Someone in several of your groups sees the most private of those
                 settings, unless you choose a setting just for them below.
               </p>
               {privacy.value.groups.length === 0 ? (
-                <p className="text-slate-700">You&apos;re not in any groups.</p>
+                <p className="text-ink-quiet">You&apos;re not in any groups.</p>
               ) : (
                 <ul className="space-y-4" data-testid="privacy-groups">
                   {privacy.value.groups.map((group) => {
@@ -248,11 +244,11 @@ export default async function PrivacyPage({
             </section>
 
             <section aria-labelledby="people-heading" className={CARD}>
-              <h2 id="people-heading" className="text-lg font-semibold">
+              <h2 id="people-heading" className={HEADING}>
                 People
               </h2>
               {privacy.value.people.length === 0 ? (
-                <p className="text-slate-700">
+                <p className="text-ink-quiet">
                   No friends or group members yet. Everyone you add will see
                   your default.
                 </p>
@@ -275,7 +271,7 @@ export default async function PrivacyPage({
                           >
                             {person.display_name}
                           </Link>{" "}
-                          <span className="text-slate-700">
+                          <span className="text-ink-quiet">
                             @{person.username}
                           </span>
                         </p>

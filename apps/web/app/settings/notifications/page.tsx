@@ -8,6 +8,7 @@ import {
 } from "@/lib/notifications";
 import { requireProfile } from "@/lib/session";
 import { savePreferencesAction } from "@/app/notifications/actions";
+import { CHECK, Callout, HEADING, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Notification settings · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -44,19 +45,11 @@ export default async function NotificationSettingsPage({
             Privacy
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Notification settings</h1>
+        <h1 className={TITLE}>Notification settings</h1>
         {notice && (
-          <p
-            role={notice.error ? "alert" : "status"}
-            data-testid="notice"
-            className={
-              notice.error
-                ? "rounded border border-red-700 bg-red-50 p-3 text-red-900"
-                : "rounded border border-slate-400 bg-white p-3"
-            }
-          >
+          <Callout tone={notice.error ? "error" : "success"} testId="notice">
             {notice.text}
-          </p>
+          </Callout>
         )}
         <p>
           SlotSync only notifies you inside the app, never by email or push.
@@ -64,7 +57,10 @@ export default async function NotificationSettingsPage({
           already have stay.
         </p>
         {!prefs || !prefs.ok ? (
-          <p role="alert">
+          <p
+            role="alert"
+            className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+          >
             We could not load your settings.{" "}
             <Link href="/settings/notifications" className={LINK}>
               Try again
@@ -73,13 +69,14 @@ export default async function NotificationSettingsPage({
         ) : (
           <form action={savePreferencesAction} className={CARD}>
             <fieldset className="space-y-3">
-              <legend className="text-lg font-semibold">Notify me when</legend>
+              <legend className={HEADING}>Notify me when</legend>
               {EVENT_TYPES.map((event) => (
                 <label key={event} className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     name={event}
                     defaultChecked={prefs.value[event]}
+                    className={CHECK}
                   />
                   {PREFERENCE_LABELS[event]}
                 </label>

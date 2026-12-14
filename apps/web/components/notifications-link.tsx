@@ -20,7 +20,7 @@ export const REFRESH_MS = 120_000;
 export function NotificationsLink({
   initial,
   fetchImpl = (input, init) => fetch(input, init),
-  className = "text-blue-800 underline",
+  className = "text-link underline",
 }: {
   initial: number | null;
   fetchImpl?: typeof fetch;

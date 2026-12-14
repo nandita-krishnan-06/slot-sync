@@ -2,9 +2,7 @@
 
 import { useActionState } from "react";
 import type { PasswordFormState } from "./password-actions";
-
-const INPUT =
-  "w-full rounded border border-slate-400 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+import { BUTTON, HINT, INPUT, LABEL } from "@/components/ui";
 
 type Props = {
   action: (
@@ -30,7 +28,7 @@ export function PasswordForm({
     <form action={formAction} className="space-y-4" noValidate>
       {mode === "email" ? (
         <div className="space-y-1">
-          <label htmlFor="email" className="block font-medium">
+          <label htmlFor="email" className={LABEL}>
             Email
           </label>
           <input
@@ -45,7 +43,7 @@ export function PasswordForm({
       ) : (
         <>
           <div className="space-y-1">
-            <label htmlFor="password" className="block font-medium">
+            <label htmlFor="password" className={LABEL}>
               New password
             </label>
             <input
@@ -58,12 +56,12 @@ export function PasswordForm({
               aria-describedby="password-hint"
               className={INPUT}
             />
-            <p id="password-hint" className="text-sm text-slate-700">
+            <p id="password-hint" className={HINT}>
               At least 10 characters.
             </p>
           </div>
           <div className="space-y-1">
-            <label htmlFor="confirm" className="block font-medium">
+            <label htmlFor="confirm" className={LABEL}>
               Confirm new password
             </label>
             <input
@@ -77,7 +75,7 @@ export function PasswordForm({
           </div>
           {state.needsCode ? (
             <div className="space-y-1">
-              <label htmlFor="code" className="block font-medium">
+              <label htmlFor="code" className={LABEL}>
                 Code from your email
               </label>
               <input
@@ -93,14 +91,10 @@ export function PasswordForm({
         </>
       )}
       <div aria-live="polite" role="status" className="min-h-6">
-        {state.error ? <p className="text-red-800">{state.error}</p> : null}
-        {state.notice ? <p className="text-green-800">{state.notice}</p> : null}
+        {state.error ? <p className="text-danger">{state.error}</p> : null}
+        {state.notice ? <p className="text-success">{state.notice}</p> : null}
       </div>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-blue-800 px-4 py-2 font-medium text-white disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-      >
+      <button type="submit" disabled={pending} className={BUTTON}>
         {pending ? pendingLabel : submitLabel}
       </button>
     </form>
