@@ -3,7 +3,7 @@ import { BackendStatus } from "./backend-status";
 
 export default function HomePage() {
   return (
-    <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
+    <main className="min-h-dvh bg-paper px-5 py-12 text-ink sm:py-20">
       <div className="mx-auto max-w-lg space-y-6">
         <header className="space-y-2">
           <h1 className="text-4xl font-semibold">SlotSync</h1>

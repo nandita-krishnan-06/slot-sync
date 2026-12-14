@@ -12,7 +12,7 @@ export default async function ResetPasswordPage() {
   if (!data?.claims?.sub) redirect("/sign-in?error=link");
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
+    <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-sm space-y-6">
         <h1 className="text-3xl font-semibold">Choose a new password</h1>
         <PasswordForm
