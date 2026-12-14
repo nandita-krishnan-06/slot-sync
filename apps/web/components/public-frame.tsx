@@ -6,8 +6,8 @@ import { BrandMark, Wordmark } from "@/components/brand";
  * The signed-out frame (Task 034b): the brand on warm paper above the
  * page, without any application navigation, for sign-in, sign-up,
  * password reset, onboarding and invitation pages (decision 111 keeps the
- * shell off these). The theme switch is not here, because without an
- * account the device setting is the better default once 034e makes it so.
+ * shell off these). There is no theme switch here: signed out, the page
+ * follows the device or the choice saved earlier on this device.
  */
 export function PublicFrame({
   children,

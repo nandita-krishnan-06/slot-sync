@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CARD, FOCUS, LINK, PRIMARY } from "@/app/people/ui";
+import { CARD, LINK, PRIMARY } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import {
   DURATIONS,
@@ -20,6 +20,7 @@ import { requireProfile } from "@/lib/session";
 import { listTimezones } from "@/lib/timetable";
 import { Picker } from "./picker";
 import { Results } from "./results";
+import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Find a time · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -27,7 +28,7 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const INPUT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
+const INPUT = INPUT_INLINE;
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -38,7 +39,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             Back to Home
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Find a time</h1>
+        <h1 className={TITLE}>Find a time</h1>
         {children}
       </div>
     </main>
@@ -64,7 +65,7 @@ function SearchProblem({
       return (
         <div
           role="alert"
-          className="space-y-2 rounded border border-red-800 bg-red-50 p-4"
+          className="space-y-2 rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
         >
           <p className="font-medium">
             You can&apos;t search with{" "}
@@ -83,7 +84,10 @@ function SearchProblem({
     }
     case "invalid":
       return (
-        <p role="alert" className="rounded border border-red-800 bg-red-50 p-4">
+        <p
+          role="alert"
+          className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+        >
           {INVALID_MESSAGES[outcome.code] ?? INVALID_MESSAGES.invalid}
         </p>
       );
@@ -91,7 +95,7 @@ function SearchProblem({
       return (
         <p
           role="alert"
-          className="rounded border border-amber-700 bg-amber-50 p-4"
+          className="rounded-r-control border-l-4 border-warning bg-warning-surface px-4 py-3"
         >
           That&apos;s a lot of searches in a minute. Try again in{" "}
           {outcome.retryAfter} seconds.{" "}
@@ -104,7 +108,7 @@ function SearchProblem({
       return (
         <p
           role="alert"
-          className="rounded border border-amber-700 bg-amber-50 p-4"
+          className="rounded-r-control border-l-4 border-warning bg-warning-surface px-4 py-3"
         >
           We couldn&apos;t search right now, so no times are shown.{" "}
           <Link href={findHref(query)} className={LINK}>
@@ -178,7 +182,7 @@ export default async function FindPage({
 
   return (
     <Shell>
-      <p className="text-slate-700">
+      <p className="text-ink-quiet">
         Pick people and a range. SlotSync shows the times when everyone picked
         is confirmed free. A missing part of anyone&apos;s timetable is never
         counted as free.
@@ -206,7 +210,7 @@ export default async function FindPage({
         />
 
         <fieldset className="space-y-3">
-          <legend className="text-lg font-semibold">When</legend>
+          <legend className={HEADING}>When</legend>
           <label className="flex flex-col gap-1">
             <span className="font-medium">Dates</span>
             <select name="range" defaultValue={query.preset} className={INPUT}>
@@ -257,14 +261,14 @@ export default async function FindPage({
               />
             </label>
           </div>
-          <p className="text-sm text-slate-700">
+          <p className={HINT}>
             From, To and the times apply to Choose dates. Searches cover at most
             31 days, and never time that has already passed.
           </p>
         </fieldset>
 
         <fieldset className="space-y-3">
-          <legend className="text-lg font-semibold">How long</legend>
+          <legend className={HEADING}>How long</legend>
           <div className="flex flex-wrap gap-4">
             <label className="flex flex-col">
               <span className="font-medium">At least</span>
@@ -296,9 +300,7 @@ export default async function FindPage({
         </fieldset>
 
         <fieldset className="space-y-3">
-          <legend className="text-lg font-semibold">
-            Time of day (optional)
-          </legend>
+          <legend className={HEADING}>Time of day (optional)</legend>
           <div className="flex flex-wrap gap-4">
             <label className="flex flex-col">
               <span className="font-medium">Between</span>
@@ -331,7 +333,7 @@ export default async function FindPage({
               </select>
             </label>
           </div>
-          <p className="text-sm text-slate-700">
+          <p className={HINT}>
             Leave the times empty to search the whole day. An end before the
             start runs past midnight, such as 22:00 to 02:00.
           </p>

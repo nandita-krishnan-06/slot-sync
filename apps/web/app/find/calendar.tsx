@@ -8,10 +8,11 @@ import {
   type FindQuery,
   type SearchResult,
 } from "@/lib/find";
+import { HEADING } from "@/components/ui";
 
 const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
-const LINK = `text-blue-800 underline ${FOCUS}`;
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const LINK = `text-link underline ${FOCUS}`;
 const HOURS = [0, 6, 12, 18, 24];
 
 function hhmm(minute: number): string {
@@ -56,7 +57,7 @@ export function Calendar({
   return (
     <section aria-labelledby="calendar-heading" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="calendar-heading" className="text-lg font-semibold">
+        <h3 id="calendar-heading" className={HEADING}>
           Calendar
           {pages.length > 1 ? `, week ${week + 1} of ${pages.length}` : ""}
         </h3>
@@ -85,7 +86,7 @@ export function Calendar({
         <span className="flex items-center gap-1">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-5 rounded-sm bg-blue-800"
+            className="inline-block h-3 w-5 rounded-sm bg-accent"
           />
           Everyone free
         </span>
@@ -93,7 +94,7 @@ export function Calendar({
           <span className="flex items-center gap-1">
             <span
               aria-hidden="true"
-              className="inline-block h-3 w-5 rounded-sm border border-amber-800 bg-[repeating-linear-gradient(135deg,#fde68a_0,#fde68a_3px,#fff_3px,#fff_6px)]"
+              className="inline-block h-3 w-5 rounded-sm border border-warning bg-[repeating-linear-gradient(135deg,var(--cg-warning-surface)_0,var(--cg-warning-surface)_3px,var(--cg-raised)_3px,var(--cg-raised)_6px)]"
             />
             Incomplete: someone&apos;s timetable is missing here
           </span>
@@ -110,15 +111,15 @@ export function Calendar({
                   ? "No common free time"
                   : `${pieces.length} free ${pieces.length === 1 ? "time" : "times"}`}
               </p>
-              <div className="relative h-48 rounded border border-slate-300 bg-white sm:h-96">
+              <div className="relative h-48 rounded-control border border-line bg-raised sm:h-96">
                 {HOURS.slice(1, -1).map((hour) => (
                   <div
                     key={hour}
                     aria-hidden="true"
-                    className="absolute inset-x-0 border-t border-dashed border-slate-200"
+                    className="absolute inset-x-0 border-t border-dashed border-line"
                     style={{ top: `${(hour / 24) * 100}%` }}
                   >
-                    <span className="bg-white px-0.5 text-[10px] text-slate-600">
+                    <span className="bg-raised px-0.5 text-[10px] text-ink-quiet">
                       {hour}:00
                     </span>
                   </div>
@@ -127,7 +128,7 @@ export function Calendar({
                   <div
                     key={`u-${piece.window.start}`}
                     aria-hidden="true"
-                    className="absolute inset-x-1 overflow-hidden rounded-sm border border-amber-800 bg-[repeating-linear-gradient(135deg,#fde68a_0,#fde68a_3px,#fff_3px,#fff_6px)] text-[10px] text-amber-950"
+                    className="absolute inset-x-1 overflow-hidden rounded-sm border border-warning bg-[repeating-linear-gradient(135deg,var(--cg-warning-surface)_0,var(--cg-warning-surface)_3px,var(--cg-raised)_3px,var(--cg-raised)_6px)] text-[10px] text-ink"
                     style={{ top: top(piece), height: height(piece) }}
                   >
                     Incomplete
@@ -138,7 +139,7 @@ export function Calendar({
                     key={`f-${piece.window.start}-${date}`}
                     href={`#w-${Date.parse(piece.window.start)}`}
                     aria-label={`Everyone free ${describeWindow(piece.window, zone)}, ${durationText(windowMinutes(piece.window))}`}
-                    className={`absolute inset-x-1 overflow-hidden rounded-sm bg-blue-800 px-1 text-[11px] leading-tight text-white ${FOCUS}`}
+                    className={`absolute inset-x-1 overflow-hidden rounded-sm bg-accent px-1 text-[11px] leading-tight text-on-accent ${FOCUS}`}
                     style={{
                       top: top(piece),
                       height: height(piece),

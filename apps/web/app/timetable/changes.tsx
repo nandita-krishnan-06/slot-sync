@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CARD, FOCUS, LINK, SECONDARY } from "@/app/people/ui";
+import { CARD, LINK, SECONDARY } from "@/app/people/ui";
 import {
   describeDays,
   formatDay,
@@ -16,8 +16,9 @@ import {
   restoreClassAction,
 } from "./changes-actions";
 import { classLabel } from "./ui";
+import { HEADING, HINT, INPUT_INLINE } from "@/components/ui";
 
-const INPUT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
+const INPUT = INPUT_INLINE;
 
 /** 'Mon 09:00–10:00 Physics · LT1', for the class picker and the list. */
 export function classOption(c: TimetableClass): string {
@@ -70,10 +71,10 @@ export function ScheduleChanges({
       className={CARD}
       data-testid="schedule-changes"
     >
-      <h2 id="changes-heading" className="text-lg font-semibold">
+      <h2 id="changes-heading" className={HEADING}>
         Changes to your week
       </h2>
-      <p className="text-slate-700">
+      <p className="text-ink-quiet">
         Mark a class that isn&apos;t happening on one date, or add a holiday.
         Your weekly timetable stays the same. For a personal commitment, use{" "}
         <Link href="/timetable/busy" className={LINK}>
@@ -82,10 +83,10 @@ export function ScheduleChanges({
         .
       </p>
 
-      <div className="space-y-2 border-t border-slate-200 pt-3">
+      <div className="space-y-2 border-t border-line pt-3">
         <h3 className="font-semibold">Cancelled classes</h3>
         {ordered.length === 0 ? (
-          <p className="text-slate-700">Add classes first to cancel one.</p>
+          <p className="text-ink-quiet">Add classes first to cancel one.</p>
         ) : (
           <form
             action={cancelClassAction}
@@ -120,7 +121,7 @@ export function ScheduleChanges({
         {listed === null ? (
           <p role="alert">We couldn&apos;t load your cancelled classes.</p>
         ) : listed.length === 0 ? (
-          <p className="text-slate-700">No cancelled classes.</p>
+          <p className="text-ink-quiet">No cancelled classes.</p>
         ) : (
           <ul className="space-y-1" data-testid="cancellations">
             {listed.map((c) => (
@@ -150,9 +151,9 @@ export function ScheduleChanges({
         )}
       </div>
 
-      <div className="space-y-2 border-t border-slate-200 pt-3">
+      <div className="space-y-2 border-t border-line pt-3">
         <h3 className="font-semibold">Holidays</h3>
-        <p className="text-sm text-slate-700">
+        <p className={HINT}>
           Up to {HOLIDAY_MAX_DAYS} days. Your classes don&apos;t count on these
           days. The label is only shown to you.
         </p>
@@ -185,7 +186,7 @@ export function ScheduleChanges({
         {holidays === null ? (
           <p role="alert">We couldn&apos;t load your holidays.</p>
         ) : holidays.length === 0 ? (
-          <p className="text-slate-700">No holidays.</p>
+          <p className="text-ink-quiet">No holidays.</p>
         ) : (
           <ul className="space-y-1" data-testid="holidays">
             {holidays.map((h) => (

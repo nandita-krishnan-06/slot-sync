@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
-import { DANGER, FOCUS, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
+import { DANGER, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
 import {
   FLAG_TEXT,
   toImportedDrafts,
@@ -24,8 +24,9 @@ import {
 } from "@/lib/timetable";
 import { saveClassesAction } from "./actions";
 import { ImportPanel, type ImportMode } from "./import";
+import { HEADING, INPUT_INLINE } from "@/components/ui";
 
-const INPUT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
+const INPUT = INPUT_INLINE;
 
 type NewClass = {
   days: number[];
@@ -193,7 +194,7 @@ export function TimetableEditor({
             ` · ${uncheckedRows} imported ${uncheckedRows === 1 ? "class" : "classes"} to check`}
         </p>
         {importNote && (
-          <p data-testid="import-note" className="text-slate-800">
+          <p data-testid="import-note" className="text-ink">
             {importNote}
           </p>
         )}
@@ -201,7 +202,7 @@ export function TimetableEditor({
           <p
             role="alert"
             data-testid="editor-error"
-            className="rounded border border-red-700 bg-red-50 p-3 text-red-900"
+            className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
           >
             {formError}
           </p>
@@ -215,7 +216,7 @@ export function TimetableEditor({
       />
 
       <section aria-labelledby="add-heading" className="space-y-3">
-        <h2 id="add-heading" className="text-lg font-semibold">
+        <h2 id="add-heading" className={HEADING}>
           Add a class
         </h2>
         <fieldset className="space-y-1">
@@ -297,7 +298,7 @@ export function TimetableEditor({
           </label>
         </div>
         {addErrors.length > 0 && (
-          <ul role="alert" className="list-disc pl-5 text-red-900">
+          <ul role="alert" className="list-disc pl-5 text-danger">
             {addErrors.map((error) => (
               <li key={error}>{error}</li>
             ))}
@@ -309,11 +310,11 @@ export function TimetableEditor({
       </section>
 
       <section aria-labelledby="week-heading" className="space-y-3">
-        <h2 id="week-heading" className="text-lg font-semibold">
+        <h2 id="week-heading" className={HEADING}>
           Your week
         </h2>
         {rows.length === 0 ? (
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             No classes. If you genuinely have none this semester, save and
             confirm an empty timetable.
           </p>
@@ -336,12 +337,12 @@ export function TimetableEditor({
               return (
                 <li
                   key={row.key}
-                  className={`space-y-2 rounded border p-3 ${
+                  className={`space-y-2 rounded-control border p-3 ${
                     flagged
-                      ? "border-red-700 bg-red-50"
+                      ? "border-danger bg-danger-surface"
                       : checks.length > 0
-                        ? "border-amber-700 bg-amber-50"
-                        : "border-slate-300 bg-white"
+                        ? "border-warning bg-warning-surface"
+                        : "border-line bg-raised"
                   }`}
                   data-testid="editor-row"
                 >
@@ -434,7 +435,7 @@ export function TimetableEditor({
                   {checks.length > 0 && (
                     <div
                       id={checkId}
-                      className="space-y-1 text-amber-950"
+                      className="space-y-1 text-ink"
                       data-testid="import-check"
                     >
                       <p className="font-medium">Imported: please check</p>
@@ -454,7 +455,7 @@ export function TimetableEditor({
                     </div>
                   )}
                   {flagged && (
-                    <ul id={noteId} className="list-disc pl-5 text-red-900">
+                    <ul id={noteId} className="list-disc pl-5 text-danger">
                       {problems.map((problem) => (
                         <li key={problem}>{problem}</li>
                       ))}

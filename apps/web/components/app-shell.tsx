@@ -4,6 +4,7 @@ import { signOut } from "@/app/auth/actions";
 import { BrandMark, Wordmark } from "@/components/brand";
 import { NotificationsLink } from "@/components/notifications-link";
 import { PrimaryNav } from "@/components/primary-nav";
+import { ThemeSwitch } from "@/components/theme-switch";
 import { publicEnv } from "@/lib/env";
 import { getUnreadCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
@@ -15,7 +16,7 @@ const SECONDARY =
  * The application shell (Task 033c for NAV-01, Common Ground styling in
  * Task 034b). On medium and wider screens a dark ink rail holds the brand
  * and the primary navigation, and a top bar holds the account
- * navigation. On phones the primary navigation becomes a bottom bar and
+ * navigation and the theme switch. On phones the primary navigation becomes a bottom bar and
  * the brand moves into the top bar.
  *
  * It wraps every protected area through that area's layout.tsx. Pages
@@ -60,7 +61,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <nav
             aria-label="Account"
-            className="-mx-2 w-full md:mx-0 md:ml-auto md:w-auto"
+            className="order-3 -mx-2 w-full md:order-2 md:mx-0 md:ml-auto md:w-auto"
           >
             <ul className="flex flex-wrap items-center gap-x-1 text-sm sm:gap-x-2">
               <li>
@@ -88,12 +89,9 @@ export async function AppShell({ children }: { children: ReactNode }) {
               </li>
             </ul>
           </nav>
-          {/*
-            The theme switch (components/theme-switch.tsx) joins the top bar
-            in Task 034e, once every page uses the Common Ground tokens.
-            Until then a dark page would show the old white panels with
-            light text inherited from the shell.
-          */}
+          <div className="order-2 ml-auto flex items-center md:order-3 md:ml-0 md:border-l md:border-line md:pl-3">
+            <ThemeSwitch />
+          </div>
         </div>
       </header>
       <div id="content" tabIndex={-1} className="pb-20 md:ml-52 md:pb-0">

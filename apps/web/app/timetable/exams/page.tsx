@@ -32,6 +32,7 @@ import {
   updateExamAction,
   updatePeriodAction,
 } from "./actions";
+import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Exams · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -39,7 +40,7 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const INPUT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
+const INPUT = INPUT_INLINE;
 const PATH = "/timetable/exams";
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -54,7 +55,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             Timetable
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Exams</h1>
+        <h1 className={TITLE}>Exams</h1>
         {children}
       </div>
     </main>
@@ -209,10 +210,10 @@ function Period({
       className={CARD}
       data-testid="exam-period"
     >
-      <h2 id={heading} className="text-lg font-semibold">
+      <h2 id={heading} className={HEADING}>
         Exam period: {describePeriod(period)}
       </h2>
-      <p className="text-slate-700">
+      <p className="text-ink-quiet">
         {timing === "current"
           ? "Happening now. "
           : timing === "upcoming"
@@ -228,7 +229,7 @@ function Period({
       </p>
 
       {exams.length === 0 ? (
-        <p className="text-slate-700">No exams added yet.</p>
+        <p className="text-ink-quiet">No exams added yet.</p>
       ) : (
         <ol className="space-y-2" data-testid="exams">
           {exams.map((exam) => (
@@ -282,7 +283,7 @@ function Period({
       )}
 
       <details
-        className="space-y-3 border-t border-slate-200 pt-3"
+        className="space-y-3 border-t border-line pt-3"
         open={exams.length === 0}
       >
         <summary className={`cursor-pointer font-semibold ${FOCUS}`}>
@@ -310,7 +311,7 @@ function Period({
         </form>
       )}
 
-      <div className="space-y-2 border-t border-slate-200 pt-3">
+      <div className="space-y-2 border-t border-line pt-3">
         {params.edit === period.id ? (
           <form action={updatePeriodAction} className="space-y-3">
             {hidden}
@@ -412,7 +413,7 @@ export default async function ExamsPage({
   return (
     <Shell>
       {notice}
-      <p className="text-slate-700">
+      <p className="text-ink-quiet">
         Semester {semester.number}. Times are in {semester.timezone}. During an
         exam period your regular classes are set aside and only your exams count
         as busy. Others never see your exam subjects or rooms.
@@ -428,7 +429,7 @@ export default async function ExamsPage({
       ) : (
         <>
           {periods.value.length === 0 && (
-            <p className="text-slate-700">No exam periods yet.</p>
+            <p className="text-ink-quiet">No exam periods yet.</p>
           )}
           {periods.value.map((item, index) => (
             <Period
@@ -442,10 +443,10 @@ export default async function ExamsPage({
           ))}
           {periods.value.length < MAX_EXAM_PERIODS && (
             <section aria-labelledby="add-period-heading" className={CARD}>
-              <h2 id="add-period-heading" className="text-lg font-semibold">
+              <h2 id="add-period-heading" className={HEADING}>
                 Add an exam period
               </h2>
-              <p className="text-sm text-slate-700">
+              <p className={HINT}>
                 Such as midterms or end-semester exams, up to{" "}
                 {EXAM_PERIOD_MAX_DAYS} days. Leave the times empty to cover
                 whole days.

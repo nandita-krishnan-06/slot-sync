@@ -13,6 +13,7 @@ import {
   type ProposedClass,
 } from "@/lib/extraction";
 import { extractTextAction } from "./actions";
+import { HEADING, HINT, INPUT, LABEL } from "@/components/ui";
 
 export type ImportMode = "add" | "replace";
 
@@ -118,10 +119,10 @@ export function ImportPanel({
   return (
     <section aria-labelledby={`${ids}-heading`} className="space-y-4">
       <div className="space-y-1">
-        <h2 id={`${ids}-heading`} className="text-lg font-semibold">
+        <h2 id={`${ids}-heading`} className={HEADING}>
           Import from an image or pasted text
         </h2>
-        <p className="text-slate-700">
+        <p className="text-ink-quiet">
           SlotSync reads the classes and shows them below as unsaved changes for
           you to check. The image or text is not stored.
         </p>
@@ -129,7 +130,7 @@ export function ImportPanel({
 
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-2">
-          <label htmlFor={`${ids}-file`} className="block font-medium">
+          <label htmlFor={`${ids}-file`} className={LABEL}>
             Photo or screenshot (PNG, JPEG or WebP, up to 8 MB)
           </label>
           <input
@@ -150,7 +151,7 @@ export function ImportPanel({
           </button>
         </div>
         <div className="space-y-2">
-          <label htmlFor={`${ids}-text`} className="block font-medium">
+          <label htmlFor={`${ids}-text`} className={LABEL}>
             Or paste your timetable
           </label>
           <textarea
@@ -161,9 +162,9 @@ export function ImportPanel({
             disabled={busy}
             onChange={(e) => setText(e.target.value)}
             aria-describedby={`${ids}-text-hint`}
-            className={`w-full rounded border border-slate-500 px-2 py-1 font-mono text-sm ${FOCUS}`}
+            className={`${INPUT} font-mono text-sm`}
           />
-          <p id={`${ids}-text-hint`} className="text-sm text-slate-700">
+          <p id={`${ids}-text-hint`} className={HINT}>
             Copy cells from a spreadsheet or portal table, or lines like
             &ldquo;Mon 9:00-9:50 Physics (A-101)&rdquo;.
           </p>
@@ -194,20 +195,20 @@ export function ImportPanel({
         {state.step === "failed" && (
           <p
             role="alert"
-            className="rounded border border-red-700 bg-red-50 p-3 text-red-900"
+            className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
           >
             {state.message}
           </p>
         )}
         {proposal && found === 0 && (
-          <p className="rounded border border-slate-400 bg-white p-3">
+          <p className="rounded-r-control border-l-4 border-indigo bg-sheet px-4 py-3">
             We couldn&apos;t recognise a timetable in that. Nothing was added.
             Try a clearer, straight-on screenshot, paste the text, or add
             classes by hand below.
           </p>
         )}
         {proposal && found > 0 && (
-          <div className="space-y-2 rounded border border-slate-400 bg-white p-3">
+          <div className="space-y-2 rounded-r-control border-l-4 border-indigo bg-sheet px-4 py-3">
             <p>
               Found {found} {found === 1 ? "class" : "classes"}
               {toCheck > 0 &&

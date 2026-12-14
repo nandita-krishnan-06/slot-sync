@@ -15,6 +15,7 @@ import {
   summary,
   type FreeNow as FreeNowData,
 } from "@/lib/free-now";
+import { BUTTON_SMALL, HEADING, SECTION } from "@/components/ui";
 
 /**
  * Home's Free Right Now section (Task 031d; NOW-01 to NOW-03, AC-20, AC-21).
@@ -32,9 +33,8 @@ import {
  */
 
 const LINK =
-  "text-blue-800 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
-const BUTTON =
-  "rounded border border-slate-500 px-3 py-1 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+  "text-link underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const BUTTON = BUTTON_SMALL;
 const TICK_MS = 15_000;
 const FOCUS_REFRESH_AFTER_MS = 60_000;
 
@@ -198,7 +198,7 @@ export function FreeNow({
                   <Link href={`/people/${friend.username}`} className={LINK}>
                     {friend.display_name}
                   </Link>
-                  <span className="block text-slate-700">
+                  <span className="block text-ink-quiet">
                     {describeUntil(friend, now, timeZone)}
                     {friend.reason !== "horizon" &&
                       ` · ${describeRemaining(friend, now)}`}
@@ -208,7 +208,7 @@ export function FreeNow({
               ))}
             </ul>
           )}
-          <p className="space-x-2 text-sm text-slate-700">
+          <p className="space-x-2 text-sm text-ink-quiet">
             <span>
               Based on timetables, checked at {checkedAt}.
               {failures > 0 && " Couldn't refresh."}
@@ -223,10 +223,10 @@ export function FreeNow({
   return (
     <section
       aria-labelledby="free-now-heading"
-      className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
+      className={`space-y-3 ${SECTION}`}
       data-testid="free-now"
     >
-      <h2 id="free-now-heading" className="text-lg font-semibold">
+      <h2 id="free-now-heading" className={HEADING}>
         Free right now
       </h2>
       {body}

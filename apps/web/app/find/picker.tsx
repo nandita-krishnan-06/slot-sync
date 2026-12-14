@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import type { SearchPeople } from "@/lib/find";
+import { BUTTON_SMALL, HEADING, HINT } from "@/components/ui";
 
 const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
-const SMALL = `rounded border border-slate-500 px-2 py-1 text-sm font-medium ${FOCUS}`;
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const SMALL = BUTTON_SMALL;
 
 /**
  * Who to search with (FIND-01). Plain checkboxes inside the search form, so
@@ -48,7 +49,7 @@ export function Picker({
 
   return (
     <fieldset className="space-y-4">
-      <legend className="text-lg font-semibold">Who</legend>
+      <legend className={HEADING}>Who</legend>
       <label className="flex items-center gap-2">
         <input
           type="checkbox"
@@ -61,7 +62,7 @@ export function Picker({
       </label>
 
       {stranded.length > 0 && (
-        <div className="space-y-2 rounded border border-amber-700 bg-amber-50 p-3">
+        <div className="space-y-2 rounded-r-control border-l-4 border-warning bg-warning-surface px-4 py-3">
           <p className="font-medium">
             Picked, but you can&apos;t search with them now
           </p>
@@ -111,7 +112,7 @@ export function Picker({
       )}
 
       {data.people.length === 0 ? (
-        <p className="text-slate-700">
+        <p className="text-ink-quiet">
           Nobody to search with yet. Add friends or join a group, or search your
           own time.
         </p>
@@ -127,7 +128,7 @@ export function Picker({
               Clear people
             </button>
           </div>
-          <ul className="max-h-80 space-y-1 overflow-y-auto rounded border border-slate-300 bg-white p-3">
+          <ul className="max-h-80 space-y-1 overflow-y-auto rounded-control border border-line bg-raised p-3">
             {data.people.map((person) => {
               const via = person.group_ids
                 .map((id) => groupName.get(id))
@@ -147,8 +148,8 @@ export function Picker({
                     />
                     <span>
                       {person.display_name}{" "}
-                      <span className="text-slate-700">@{person.username}</span>
-                      <span className="block text-sm text-slate-700">
+                      <span className="text-ink-quiet">@{person.username}</span>
+                      <span className="block text-sm text-ink-quiet">
                         {[person.friend ? "Friend" : null, ...via]
                           .filter(Boolean)
                           .join(" · ")}
@@ -161,7 +162,7 @@ export function Picker({
           </ul>
         </div>
       )}
-      <p aria-live="polite" className="text-sm text-slate-700">
+      <p aria-live="polite" className={HINT}>
         {picked.size === 1 ? "1 person picked" : `${picked.size} people picked`}
         {picked.size > 50 ? ". Pick at most 50." : ""}
       </p>
