@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
+import { BrandMark, Wordmark } from "@/components/brand";
 import { NotificationsLink } from "@/components/notifications-link";
 import { PrimaryNav } from "@/components/primary-nav";
 import { publicEnv } from "@/lib/env";
@@ -8,16 +9,19 @@ import { getUnreadCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
 
 const SECONDARY =
-  "rounded px-1 py-1 text-slate-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+  "inline-flex min-h-11 items-center rounded-control px-2 text-ink-quiet underline-offset-4 transition-colors duration-(--duration-quick) hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
- * The functional application shell (Task 033c, NAV-01): a top bar with the
- * secondary destinations (Notifications with its unread count, Profile,
- * Settings, Sign out) and the primary navigation. It wraps every protected
- * area through that area's layout.tsx. Pages still check access themselves
- * (lib/session.ts): the shell only appears once the viewer is signed in
- * with a finished profile, so sign-in, onboarding and invitation previews
- * never show it.
+ * The application shell (Task 033c for NAV-01, Common Ground styling in
+ * Task 034b). On medium and wider screens a dark ink rail holds the brand
+ * and the primary navigation, and a top bar holds the account
+ * navigation. On phones the primary navigation becomes a bottom bar and
+ * the brand moves into the top bar.
+ *
+ * It wraps every protected area through that area's layout.tsx. Pages
+ * still check access themselves (lib/session.ts): the shell only appears
+ * once the viewer is signed in with a finished profile, so sign-in,
+ * onboarding and invitation previews never show it.
  */
 export async function AppShell({ children }: { children: ReactNode }) {
   const viewer = await getViewer();
@@ -28,50 +32,71 @@ export async function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-dvh bg-slate-50">
+    <div className="min-h-dvh bg-paper text-ink">
       <a
         href="#content"
-        className="sr-only z-30 rounded bg-white px-3 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:outline-2 focus-visible:outline-blue-700"
+        className="sr-only z-40 rounded-control bg-raised px-3 py-2 text-ink focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:outline-2 focus-visible:outline-focus"
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-slate-300 bg-white px-4">
+      <aside className="contents md:fixed md:inset-y-0 md:left-0 md:z-30 md:flex md:w-52 md:flex-col md:bg-rail md:text-on-rail">
         <Link
           href="/home"
-          className="font-semibold text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          className="hidden items-center gap-2 self-start px-5 pt-8 text-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-on-rail md:flex"
         >
-          SlotSync
+          <BrandMark size={30} />
+          <Wordmark />
         </Link>
-        <nav aria-label="Account">
-          <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-base">
-            <li>
-              <NotificationsLink
-                initial={unread.ok ? unread.value : null}
-                className={SECONDARY}
-              />
-            </li>
-            <li>
-              <Link href="/profile" className={SECONDARY}>
-                Profile
-              </Link>
-            </li>
-            <li>
-              <Link href="/settings/privacy" className={SECONDARY}>
-                Settings
-              </Link>
-            </li>
-            <li>
-              <form action={signOut}>
-                <button type="submit" className={SECONDARY}>
-                  Sign out
-                </button>
-              </form>
-            </li>
-          </ul>
-        </nav>
+        <PrimaryNav />
+      </aside>
+      <header className="sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur-sm md:ml-52">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4 pt-2 md:h-16 md:flex-nowrap md:px-8 md:pt-0">
+          <Link
+            href="/home"
+            className="flex items-center gap-1.5 text-xl text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus md:hidden"
+          >
+            <BrandMark size={24} tone="colour" />
+            <Wordmark />
+          </Link>
+          <nav
+            aria-label="Account"
+            className="-mx-2 w-full md:mx-0 md:ml-auto md:w-auto"
+          >
+            <ul className="flex flex-wrap items-center gap-x-1 text-sm sm:gap-x-2">
+              <li>
+                <NotificationsLink
+                  initial={unread.ok ? unread.value : null}
+                  className={SECONDARY}
+                />
+              </li>
+              <li>
+                <Link href="/profile" className={SECONDARY}>
+                  Profile
+                </Link>
+              </li>
+              <li>
+                <Link href="/settings/privacy" className={SECONDARY}>
+                  Settings
+                </Link>
+              </li>
+              <li>
+                <form action={signOut}>
+                  <button type="submit" className={SECONDARY}>
+                    Sign out
+                  </button>
+                </form>
+              </li>
+            </ul>
+          </nav>
+          {/*
+            The theme switch (components/theme-switch.tsx) joins the top bar
+            in Task 034e, once every page uses the Common Ground tokens.
+            Until then a dark page would show the old white panels with
+            light text inherited from the shell.
+          */}
+        </div>
       </header>
-      <PrimaryNav />
-      <div id="content" tabIndex={-1} className="pb-20 md:pb-0 md:pl-52">
+      <div id="content" tabIndex={-1} className="pb-20 md:ml-52 md:pb-0">
         {children}
       </div>
     </div>

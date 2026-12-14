@@ -34,7 +34,7 @@ type Props = {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
+    <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-lg space-y-6">
         <p>
           <Link href="/people" className={LINK}>

@@ -11,7 +11,7 @@ export default async function OnboardingPage() {
   if (viewer.state === "ready" && viewer.me.profile) redirect("/home");
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
+    <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-lg">
         {viewer.state === "unavailable" ? (
           <p role="alert">

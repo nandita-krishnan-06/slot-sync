@@ -58,7 +58,7 @@ const SELECT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
+    <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-5xl space-y-6">
         <p>
           <Link href="/home" className={LINK}>

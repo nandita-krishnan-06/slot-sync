@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { countText, linkLabel, parseUnreadCount } from "@/lib/notifications";
 
 const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 export const REFRESH_MS = 120_000;
 
 /**
@@ -77,7 +77,7 @@ export function NotificationsLink({
         <span
           aria-hidden="true"
           data-testid="unread-count"
-          className="rounded-full bg-blue-800 px-2 text-sm font-semibold text-white no-underline"
+          className="rounded-full bg-accent px-2 text-xs leading-5 font-semibold text-on-accent no-underline"
         >
           {countText(count)}
         </span>

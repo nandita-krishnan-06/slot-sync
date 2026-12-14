@@ -66,7 +66,7 @@ export default async function PeoplePage({
 
   if (gate.state === "unavailable") {
     return (
-      <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
+      <main className="px-5 py-10 sm:py-14">
         <div className="mx-auto max-w-lg space-y-6">
           <h1 className="text-3xl font-semibold">People</h1>
           <p role="alert">
@@ -96,7 +96,7 @@ export default async function PeoplePage({
       : null;
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-5 py-12 text-slate-950 sm:py-20">
+    <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-lg space-y-6">
         <p className="flex gap-4">
           <Link href="/home" className={LINK}>
