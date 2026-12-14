@@ -111,7 +111,10 @@ test("a student cancels a class, adds a holiday and keeps commitments private", 
   // A friend sees the timetable but never the commitment or holiday labels.
   await befriend(owner, friend);
   await friend.page.goto(`/people/${owner.username}`);
-  await expect(friend.page.getByText("Physics")).toBeVisible();
+  // Scoped to the week grid: on a Monday the day agenda lists Physics too.
+  await expect(
+    friend.page.getByTestId("week-grid").getByText("Physics"),
+  ).toBeVisible();
   await expect(friend.page.getByText("Therapy session")).toHaveCount(0);
   await expect(friend.page.getByText("Diwali break")).toHaveCount(0);
 

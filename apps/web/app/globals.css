@@ -1,5 +1,203 @@
 @import "tailwindcss";
 
-body {
-  font-family: system-ui, sans-serif;
+/*
+ * Common Ground design tokens (Task 034a, plan D4).
+ *
+ * The exploratory palette from the design experiments is kept as hue
+ * anchors. Text, control, border and focus colours are darker or lighter
+ * shades of it, chosen so every pair listed in lib/tokens.test.ts meets
+ * WCAG 2.2 AA in both themes. The pale fills (coral, blue, sage,
+ * lavender, sand) are for shapes only, never for text.
+ *
+ * The theme comes from data-theme on <html>, which the root layout sets
+ * from the theme cookie (lib/theme.ts). data-theme="system" follows the
+ * device through prefers-color-scheme.
+ *
+ * Keep each colour declaration on one line: the contrast test reads this
+ * file.
+ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --cg-paper: #f6f3eb;
+  --cg-sheet: #efebe0;
+  --cg-raised: #fbf9f4;
+  --cg-ink: #293345;
+  --cg-ink-quiet: #4f5667;
+  --cg-line: #d9d4c8;
+  --cg-control: #6f7584;
+  --cg-focus: #485c85;
+  --cg-accent: #485c85;
+  --cg-accent-hover: #3a4b6e;
+  --cg-on-accent: #f6f3eb;
+  --cg-link: #3e5179;
+  --cg-danger: #8f3a26;
+  --cg-danger-surface: #f6e2da;
+  --cg-success: #3d5838;
+  --cg-success-surface: #e4e9dc;
+  --cg-warning: #75501a;
+  --cg-warning-surface: #f3e6cf;
+  --cg-coral: #ebaa96;
+  --cg-blue: #9eb9df;
+  --cg-indigo: #485c85;
+  --cg-sage: #b6bdaa;
+  --cg-lavender: #c2aec8;
+  --cg-sand: #d8c2a5;
+  --cg-rail: #303c50;
+  --cg-on-rail: #f3efe6;
+  --cg-on-rail-quiet: #c9cdd6;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --cg-paper: #25262b;
+  --cg-sheet: #2d2e33;
+  --cg-raised: #34353b;
+  --cg-ink: #f0ebe2;
+  --cg-ink-quiet: #c1bab1;
+  --cg-line: #494853;
+  --cg-control: #8f8e9b;
+  --cg-focus: #b8c6f0;
+  --cg-accent: #9cadd9;
+  --cg-accent-hover: #b4c2e6;
+  --cg-on-accent: #1f2026;
+  --cg-link: #b8c6f0;
+  --cg-danger: #f0a792;
+  --cg-danger-surface: #3f2c28;
+  --cg-success: #b9cbab;
+  --cg-success-surface: #2c3529;
+  --cg-warning: #e6c690;
+  --cg-warning-surface: #3b3325;
+  --cg-coral: #dfa28f;
+  --cg-blue: #9cadd9;
+  --cg-indigo: #7788bc;
+  --cg-sage: #aab5a5;
+  --cg-lavender: #b7a6bd;
+  --cg-sand: #c9b597;
+  --cg-rail: #1f2631;
+  --cg-on-rail: #f0ebe2;
+  --cg-on-rail-quiet: #b9bcc6;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    color-scheme: dark;
+    --cg-paper: #25262b;
+    --cg-sheet: #2d2e33;
+    --cg-raised: #34353b;
+    --cg-ink: #f0ebe2;
+    --cg-ink-quiet: #c1bab1;
+    --cg-line: #494853;
+    --cg-control: #8f8e9b;
+    --cg-focus: #b8c6f0;
+    --cg-accent: #9cadd9;
+    --cg-accent-hover: #b4c2e6;
+    --cg-on-accent: #1f2026;
+    --cg-link: #b8c6f0;
+    --cg-danger: #f0a792;
+    --cg-danger-surface: #3f2c28;
+    --cg-success: #b9cbab;
+    --cg-success-surface: #2c3529;
+    --cg-warning: #e6c690;
+    --cg-warning-surface: #3b3325;
+    --cg-coral: #dfa28f;
+    --cg-blue: #9cadd9;
+    --cg-indigo: #7788bc;
+    --cg-sage: #aab5a5;
+    --cg-lavender: #b7a6bd;
+    --cg-sand: #c9b597;
+    --cg-rail: #1f2631;
+    --cg-on-rail: #f0ebe2;
+    --cg-on-rail-quiet: #b9bcc6;
+  }
+}
+
+/*
+ * Tailwind utilities read the tokens, so bg-paper, text-ink, border-line
+ * and so on follow the theme. `inline` keeps the var() references, which
+ * is what lets one class switch with data-theme.
+ */
+@theme inline {
+  --color-paper: var(--cg-paper);
+  --color-sheet: var(--cg-sheet);
+  --color-raised: var(--cg-raised);
+  --color-ink: var(--cg-ink);
+  --color-ink-quiet: var(--cg-ink-quiet);
+  --color-line: var(--cg-line);
+  --color-control: var(--cg-control);
+  --color-focus: var(--cg-focus);
+  --color-accent: var(--cg-accent);
+  --color-accent-hover: var(--cg-accent-hover);
+  --color-on-accent: var(--cg-on-accent);
+  --color-link: var(--cg-link);
+  --color-danger: var(--cg-danger);
+  --color-danger-surface: var(--cg-danger-surface);
+  --color-success: var(--cg-success);
+  --color-success-surface: var(--cg-success-surface);
+  --color-warning: var(--cg-warning);
+  --color-warning-surface: var(--cg-warning-surface);
+  --color-coral: var(--cg-coral);
+  --color-blue: var(--cg-blue);
+  --color-indigo: var(--cg-indigo);
+  --color-sage: var(--cg-sage);
+  --color-lavender: var(--cg-lavender);
+  --color-sand: var(--cg-sand);
+  --color-rail: var(--cg-rail);
+  --color-on-rail: var(--cg-on-rail);
+  --color-on-rail-quiet: var(--cg-on-rail-quiet);
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, ui-serif, serif;
+}
+
+/* Type, radius and motion scales shared by the Common Ground components. */
+@theme {
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.05;
+  --text-title--letter-spacing: -0.035em;
+  --text-hero: 3.5rem;
+  --text-hero--line-height: 1;
+  --text-hero--letter-spacing: -0.045em;
+
+  /* Small radii only: the direction avoids heavily rounded containers. */
+  --radius-control: 0.375rem;
+  --radius-surface: 0.5rem;
+
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-quick: 140ms;
+  --duration-settle: 320ms;
+}
+
+@layer base {
+  html {
+    background: var(--cg-paper);
+    color: var(--cg-ink);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Fraunces with the Common Ground cut; only for titles and numerals. */
+  .font-display {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+  }
+
+  :focus-visible {
+    outline-color: var(--cg-focus);
+  }
+}
+
+/* Every transition and animation stops for people who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
