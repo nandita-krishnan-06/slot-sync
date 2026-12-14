@@ -15,6 +15,15 @@ import { getPrivacy } from "@/lib/privacy";
 import { removePhotoAction } from "./actions";
 import { ProfileEditor } from "./editor";
 import { PhotoPicker } from "./photo-picker";
+import {
+  BUTTON,
+  BUTTON_SECONDARY,
+  Callout,
+  HEADING,
+  LINK,
+  SECTION,
+  TITLE,
+} from "@/components/ui";
 
 export const metadata = { title: "Your profile · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -45,16 +54,19 @@ export default async function ProfilePage({
     <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-lg space-y-6">
         <p>
-          <Link href="/home" className="text-blue-800 underline">
+          <Link href="/home" className={LINK}>
             Back to Home
           </Link>
         </p>
         {gate.state === "unavailable" ? (
           <>
-            <h1 className="text-3xl font-semibold">Your profile</h1>
-            <p role="alert">
+            <h1 className={TITLE}>Your profile</h1>
+            <p
+              role="alert"
+              className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+            >
               We could not load your profile right now.{" "}
-              <a href="/profile" className="text-blue-800 underline">
+              <a href="/profile" className={LINK}>
                 Try again
               </a>
             </p>
@@ -64,8 +76,8 @@ export default async function ProfilePage({
             <header className="flex items-center gap-4">
               <Avatar size={56} src={ownPhoto} />
               <div>
-                <h1 className="text-3xl font-semibold">Your profile</h1>
-                <p className="text-slate-700">
+                <h1 className={TITLE}>Your profile</h1>
+                <p className="text-ink-quiet">
                   Username{" "}
                   <span className="font-medium" data-testid="username">
                     @{gate.profile.username}
@@ -78,23 +90,22 @@ export default async function ProfilePage({
             <section
               id="photo"
               aria-labelledby="photo-heading"
-              className="space-y-4 rounded-lg border border-slate-300 bg-white p-5"
+              className={`space-y-4 ${SECTION}`}
             >
-              <h2 id="photo-heading" className="text-lg font-semibold">
+              <h2 id="photo-heading" className={HEADING}>
                 Profile photo
               </h2>
               {notice && (
-                <p
-                  role={notice.error ? "alert" : "status"}
-                  data-testid="photo-notice"
-                  className={notice.error ? "text-red-800" : "text-green-800"}
+                <Callout
+                  tone={notice.error ? "error" : "success"}
+                  testId="photo-notice"
                 >
                   {notice.text}
-                </p>
+                </Callout>
               )}
               <div className="flex items-center gap-4">
                 <Avatar size={80} src={ownPhoto} />
-                <p className="text-slate-700">
+                <p className="text-ink-quiet">
                   {ownPhoto
                     ? "This is your photo."
                     : "You have no photo. Everyone sees the default picture."}
@@ -107,19 +118,13 @@ export default async function ProfilePage({
                 className="space-y-3"
               >
                 <PhotoPicker />
-                <button
-                  type="submit"
-                  className="rounded-md bg-blue-800 px-4 py-2 font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                >
+                <button type="submit" className={BUTTON}>
                   {ownPhoto ? "Replace photo" : "Save photo"}
                 </button>
               </form>
               {ownPhoto && (
                 <form action={removePhotoAction}>
-                  <button
-                    type="submit"
-                    className="rounded-md border border-slate-500 bg-white px-4 py-2 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-                  >
+                  <button type="submit" className={BUTTON_SECONDARY}>
                     Remove photo
                   </button>
                 </form>
@@ -134,30 +139,24 @@ export default async function ProfilePage({
                     . {AUDIENCE_HINT[audience]}{" "}
                   </>
                 ) : null}
-                <Link
-                  href="/settings/privacy#photo"
-                  className="text-blue-800 underline"
-                >
+                <Link href="/settings/privacy#photo" className={LINK}>
                   Change who sees your photo
                 </Link>
               </p>
             </section>
             <p>
-              <Link
-                href="/settings/privacy"
-                className="text-blue-800 underline"
-              >
+              <Link href="/settings/privacy" className={LINK}>
                 Privacy settings: choose what friends see of your timetable
               </Link>
             </p>
             <section
               aria-labelledby="password-heading"
-              className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
+              className={`space-y-3 ${SECTION}`}
             >
-              <h2 id="password-heading" className="text-lg font-semibold">
+              <h2 id="password-heading" className={HEADING}>
                 Set or change password
               </h2>
-              <p className="text-slate-700">
+              <p className="text-ink-quiet">
                 If you signed up with Google, setting a password lets you also
                 sign in with your email and password.
               </p>

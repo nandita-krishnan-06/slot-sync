@@ -1,5 +1,14 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import {
+  BUTTON,
+  BUTTON_DANGER,
+  BUTTON_SECONDARY,
+  Callout,
+  FOCUS,
+  LINK,
+  SECTION,
+} from "@/components/ui";
 import type { PersonCard } from "@/lib/people";
 import {
   acceptRequestAction,
@@ -10,13 +19,13 @@ import {
 } from "./actions";
 import { isNoticeCode, NOTICES } from "./notices";
 
-export const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
-export const LINK = `text-blue-800 underline ${FOCUS}`;
-export const PRIMARY = `rounded bg-blue-800 px-3 py-1.5 font-medium text-white ${FOCUS}`;
-export const SECONDARY = `rounded border border-slate-500 px-3 py-1.5 font-medium ${FOCUS}`;
-export const DANGER = `rounded bg-red-800 px-3 py-1.5 font-medium text-white ${FOCUS}`;
-export const CARD = "space-y-3 rounded-lg border border-slate-300 bg-white p-5";
+// Shared with the rest of the app; the styles live in components/ui
+// (Task 034c).
+export { FOCUS, LINK };
+export const PRIMARY = BUTTON;
+export const SECONDARY = BUTTON_SECONDARY;
+export const DANGER = BUTTON_DANGER;
+export const CARD = `space-y-3 ${SECTION}`;
 
 export type From = "search" | "person" | "notifications" | undefined;
 
@@ -160,17 +169,12 @@ export function Notice({
   if (!isNoticeCode(code)) return null;
   const notice = NOTICES[code];
   return (
-    <p
-      role={notice.tone === "error" ? "alert" : "status"}
-      data-testid="notice"
-      className={
-        notice.tone === "error"
-          ? "rounded border border-red-700 bg-red-50 p-3 text-red-900"
-          : "rounded border border-slate-400 bg-white p-3"
-      }
+    <Callout
+      tone={notice.tone === "error" ? "error" : "success"}
+      testId="notice"
     >
       {notice.text(who)}
-    </p>
+    </Callout>
   );
 }
 

@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import type { University } from "@/lib/api";
 import { findUniversities } from "./actions";
 import type { OnboardingDraft } from "./logic";
+import { CHECK, HINT, INPUT, LABEL } from "@/components/ui";
 
-export const INPUT =
-  "w-full rounded border border-slate-400 bg-white px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 aria-[invalid=true]:border-red-700";
-export const PRIMARY =
-  "rounded bg-blue-800 px-4 py-2 font-medium text-white disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
-export const SECONDARY =
-  "rounded border border-slate-500 bg-white px-4 py-2 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+export {
+  INPUT,
+  BUTTON as PRIMARY,
+  BUTTON_SECONDARY as SECONDARY,
+} from "@/components/ui";
 
 type FieldProps = {
   id: string;
@@ -39,10 +39,10 @@ export function Field({
       .join(" ") || undefined;
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block font-medium">
+      <label htmlFor={id} className={LABEL}>
         {label}
         {optional ? (
-          <span className="font-normal text-slate-700"> (optional)</span>
+          <span className="font-normal text-ink-quiet"> (optional)</span>
         ) : null}
       </label>
       <input
@@ -56,12 +56,12 @@ export function Field({
         {...inputProps}
       />
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-slate-700">
+        <p id={`${id}-hint`} className={HINT}>
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-red-800">
+        <p id={`${id}-error`} className="text-sm text-danger">
           {error}
         </p>
       ) : null}
@@ -103,7 +103,7 @@ export function UniversityStep({
   return (
     <div className="space-y-4">
       <div className="space-y-1">
-        <label htmlFor="university-search" className="block font-medium">
+        <label htmlFor="university-search" className={LABEL}>
           Search for your university
         </label>
         <input
@@ -124,20 +124,20 @@ export function UniversityStep({
           {results ? `${results.length} universities found` : ""}
         </div>
         {searchFailed ? (
-          <p className="text-red-800">
+          <p className="text-danger">
             The university list is unavailable right now. Keep typing to try
             again, or enter your university below.
           </p>
         ) : null}
         {results?.length === 0 ? (
-          <p className="text-slate-700">No universities match that search.</p>
+          <p className="text-ink-quiet">No universities match that search.</p>
         ) : null}
         {results?.map((university) => (
           <label key={university.id} className="flex items-start gap-2">
             <input
               type="radio"
               name="university"
-              className="mt-1"
+              className={`mt-1 ${CHECK}`}
               checked={!draft.notListed && draft.universityId === university.id}
               onChange={() =>
                 update({
@@ -150,7 +150,7 @@ export function UniversityStep({
             <span>
               {university.name}
               {university.city ? (
-                <span className="text-slate-700">
+                <span className="text-ink-quiet">
                   {" "}
                   · {university.city}
                   {university.state ? `, ${university.state}` : ""}
@@ -163,7 +163,7 @@ export function UniversityStep({
           <input
             type="radio"
             name="university"
-            className="mt-1"
+            className={`mt-1 ${CHECK}`}
             checked={draft.notListed}
             onChange={() => update({ notListed: true })}
           />
@@ -181,7 +181,7 @@ export function UniversityStep({
           inputProps={{ maxLength: 120, autoComplete: "organization" }}
         />
       ) : error ? (
-        <p id="university-error" className="text-sm text-red-800">
+        <p id="university-error" className="text-sm text-danger">
           {error}
         </p>
       ) : null}

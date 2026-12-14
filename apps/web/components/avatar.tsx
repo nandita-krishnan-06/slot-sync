@@ -25,7 +25,7 @@ export function Avatar({
         width={size}
         height={size}
         referrerPolicy="no-referrer"
-        className="shrink-0 rounded-full bg-slate-200 object-cover"
+        className="shrink-0 rounded-full bg-sheet object-cover"
         style={{ width: size, height: size }}
       />
     );
@@ -34,7 +34,7 @@ export function Avatar({
     <span
       aria-hidden="true"
       data-testid="default-avatar"
-      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-slate-500"
+      className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-sheet text-ink-quiet"
       style={{ width: size, height: size }}
     >
       <svg

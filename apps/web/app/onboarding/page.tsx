@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/session";
 import { OnboardingWizard } from "./wizard";
+import { LINK } from "@/components/ui";
 
 export const metadata = { title: "Set up your profile · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export default async function OnboardingPage() {
         {viewer.state === "unavailable" ? (
           <p role="alert">
             We could not load your account right now.{" "}
-            <a href="/onboarding" className="text-blue-800 underline">
+            <a href="/onboarding" className={LINK}>
               Try again
             </a>
           </p>

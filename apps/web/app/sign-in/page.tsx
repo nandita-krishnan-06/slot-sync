@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AuthForm } from "@/app/auth/auth-form";
 import { signIn, signInWithGoogle } from "@/app/auth/actions";
 import { safeNextPath } from "@/lib/safe-redirect";
+import { BUTTON_SECONDARY, LINK, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Sign in · SlotSync" };
 
@@ -22,24 +23,21 @@ export default async function SignInPage({
   return (
     <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-sm space-y-6">
-        <h1 className="text-3xl font-semibold">Sign in</h1>
+        <h1 className={TITLE}>Sign in</h1>
         {message ? (
           <p
             role="alert"
-            className="rounded border border-red-300 bg-red-50 p-3 text-red-900"
+            className="rounded-control border border-danger bg-danger-surface p-3 text-danger"
           >
             {message}
           </p>
         ) : null}
         <form action={signInWithGoogle}>
-          <button
-            type="submit"
-            className="w-full rounded border border-slate-500 bg-white px-4 py-2 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-          >
+          <button type="submit" className={`${BUTTON_SECONDARY} w-full`}>
             Continue with Google
           </button>
         </form>
-        <p className="text-center text-sm text-slate-700">or use your email</p>
+        <p className="text-center text-sm text-ink-quiet">or use your email</p>
         <AuthForm
           action={signIn}
           submitLabel="Sign in"
@@ -48,13 +46,13 @@ export default async function SignInPage({
           next={safeNextPath(next)}
         />
         <p>
-          <Link href="/forgot-password" className="text-blue-800 underline">
+          <Link href="/forgot-password" className={LINK}>
             Forgot your password?
           </Link>
         </p>
         <p>
           New to SlotSync?{" "}
-          <Link href="/sign-up" className="text-blue-800 underline">
+          <Link href="/sign-up" className={LINK}>
             Create an account
           </Link>
         </p>

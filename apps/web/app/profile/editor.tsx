@@ -124,7 +124,7 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
       />
       <div aria-live="polite" role="status" className="min-h-6">
         {message ? (
-          <p className={message.ok ? "text-green-800" : "text-red-800"}>
+          <p className={message.ok ? "text-success" : "text-danger"}>
             {message.text}
           </p>
         ) : null}

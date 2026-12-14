@@ -26,6 +26,7 @@ import {
   markReadAction,
   openNotificationAction,
 } from "./actions";
+import { Callout, HEADING, HINT, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Notifications · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -44,8 +45,8 @@ function Item({ item }: { item: Notification }) {
   const name = item.username ?? "";
   return (
     <li
-      className={`space-y-2 rounded border p-3 ${
-        item.read ? "border-slate-300 bg-white" : "border-blue-800 bg-blue-50"
+      className={`space-y-2 rounded-r-control border-l-4 py-3 pr-3 pl-4 ${
+        item.read ? "border-line" : "border-accent bg-sheet"
       }`}
       data-testid="notification"
     >
@@ -53,7 +54,7 @@ function Item({ item }: { item: Notification }) {
         {!item.read && <span className="mr-2 text-sm">Unread:</span>}
         {item.text}
       </p>
-      <p className="text-sm text-slate-700">
+      <p className={HINT}>
         <time dateTime={item.created_at}>{whenText(item.created_at)}</time>
       </p>
       <div className="flex flex-wrap gap-3">
@@ -135,25 +136,20 @@ export default async function NotificationsPage({
             Notification settings
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Notifications</h1>
+        <h1 className={TITLE}>Notifications</h1>
         {own ? (
-          <p
-            role={own.error ? "alert" : "status"}
-            data-testid="notice"
-            className={
-              own.error
-                ? "rounded border border-red-700 bg-red-50 p-3 text-red-900"
-                : "rounded border border-slate-400 bg-white p-3"
-            }
-          >
+          <Callout tone={own.error ? "error" : "success"} testId="notice">
             {own.text}
-          </p>
+          </Callout>
         ) : (
           <Notice code={code} who={who} />
         )}
 
         {!page || !page.ok ? (
-          <p role="alert">
+          <p
+            role="alert"
+            className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+          >
             We could not load your notifications.{" "}
             <Link href="/notifications" className={LINK}>
               Try again
@@ -162,7 +158,7 @@ export default async function NotificationsPage({
         ) : (
           <section aria-labelledby="list-heading" className={CARD}>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="list-heading" className="text-lg font-semibold">
+              <h2 id="list-heading" className={HEADING}>
                 {cursor ? "Older notifications" : "Latest"}
               </h2>
               {items.some((n) => !n.read) && (

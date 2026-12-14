@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { AuthFormState } from "./actions";
+import { BUTTON, HINT, INPUT, LABEL } from "@/components/ui";
 
 type Props = {
   action: (state: AuthFormState, formData: FormData) => Promise<AuthFormState>;
@@ -26,7 +27,7 @@ export function AuthForm({
     <form action={formAction} className="space-y-4" noValidate>
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <div className="space-y-1">
-        <label htmlFor="email" className="block font-medium">
+        <label htmlFor="email" className={LABEL}>
           Email
         </label>
         <input
@@ -35,11 +36,11 @@ export function AuthForm({
           type="email"
           autoComplete="email"
           required
-          className="w-full rounded border border-slate-400 px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          className={INPUT}
         />
       </div>
       <div className="space-y-1">
-        <label htmlFor="password" className="block font-medium">
+        <label htmlFor="password" className={LABEL}>
           Password
         </label>
         <input
@@ -50,23 +51,19 @@ export function AuthForm({
           required
           minLength={minPasswordLength}
           aria-describedby={minPasswordLength ? "password-hint" : undefined}
-          className="w-full rounded border border-slate-400 px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          className={INPUT}
         />
         {minPasswordLength ? (
-          <p id="password-hint" className="text-sm text-slate-700">
+          <p id="password-hint" className={HINT}>
             At least {minPasswordLength} characters.
           </p>
         ) : null}
       </div>
       <div aria-live="polite" role="status" className="min-h-6">
-        {state.error ? <p className="text-red-800">{state.error}</p> : null}
-        {state.notice ? <p className="text-green-800">{state.notice}</p> : null}
+        {state.error ? <p className="text-danger">{state.error}</p> : null}
+        {state.notice ? <p className="text-success">{state.notice}</p> : null}
       </div>
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded bg-blue-800 px-4 py-2 font-medium text-white disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
-      >
+      <button type="submit" disabled={pending} className={BUTTON}>
         {pending ? pendingLabel : submitLabel}
       </button>
     </form>
