@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { CARD, FOCUS, first, LINK, PRIMARY } from "@/app/people/ui";
+import { CARD, first, LINK, PRIMARY } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import { GROUP_NAME_MAX, listGroups } from "@/lib/groups";
 import { requireProfile } from "@/lib/session";
 import { createGroupAction } from "./actions";
 import { GroupNotice } from "./ui";
+import { HEADING, INPUT_INLINE, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Groups · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             Back to Home
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Groups</h1>
+        <h1 className={TITLE}>Groups</h1>
         {children}
       </div>
     </main>
@@ -55,7 +56,7 @@ export default async function GroupsPage({
       <GroupNotice code={first(params.notice)} />
 
       <section aria-labelledby="mine-heading" className={CARD}>
-        <h2 id="mine-heading" className="text-lg font-semibold">
+        <h2 id="mine-heading" className={HEADING}>
           Your groups{groups.ok && ` (${groups.value.length})`}
         </h2>
         {!groups.ok ? (
@@ -66,7 +67,7 @@ export default async function GroupsPage({
             </Link>
           </p>
         ) : groups.value.length === 0 ? (
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             You&apos;re not in any groups yet. Create one below.
           </p>
         ) : (
@@ -76,7 +77,7 @@ export default async function GroupsPage({
                 <Link href={`/groups/${group.id}`} className={LINK}>
                   {group.name}
                 </Link>
-                <p className="text-slate-700">
+                <p className="text-ink-quiet">
                   {group.member_count}{" "}
                   {group.member_count === 1 ? "member" : "members"}
                   {group.my_role === "owner" && " · you own this group"}
@@ -88,10 +89,10 @@ export default async function GroupsPage({
       </section>
 
       <section aria-labelledby="create-heading" className={CARD}>
-        <h2 id="create-heading" className="text-lg font-semibold">
+        <h2 id="create-heading" className={HEADING}>
           Create a group
         </h2>
-        <p className="text-slate-700">
+        <p className="text-ink-quiet">
           Groups are private. Only members can see who is in a group, and
           joining a group never makes anyone your friend.
         </p>
@@ -106,7 +107,7 @@ export default async function GroupsPage({
             maxLength={GROUP_NAME_MAX}
             autoComplete="off"
             placeholder="Group name"
-            className={`min-w-0 flex-1 rounded border border-slate-500 px-3 py-1.5 ${FOCUS}`}
+            className={`min-w-0 flex-1 ${INPUT_INLINE}`}
           />
           <button type="submit" className={PRIMARY}>
             Create

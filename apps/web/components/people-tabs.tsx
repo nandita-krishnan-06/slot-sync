@@ -20,7 +20,7 @@ const TABS = [
 export function PeopleTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="People" className="border-b border-line bg-raised px-4">
+    <nav aria-label="People" className="border-b border-line bg-paper px-4">
       <ul className="mx-auto flex max-w-lg gap-1">
         {TABS.map((tab) => {
           const current = tab.active(pathname);

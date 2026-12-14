@@ -23,6 +23,7 @@ import {
   RelationshipActions,
   SECONDARY,
 } from "../ui";
+import { HEADING, HINT, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Person · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -78,7 +79,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
     return (
       <Shell>
         <Notice code={first(query.notice)} who={username} />
-        <h1 className="text-3xl font-semibold">
+        <h1 className={TITLE}>
           {missing ? "Person not found" : "Something went wrong"}
         </h1>
         <p role={missing ? undefined : "alert"}>
@@ -127,13 +128,13 @@ export default async function PersonPage({ params, searchParams }: Props) {
           <h1 className="truncate text-3xl font-semibold">
             {person.display_name}
           </h1>
-          <p className="text-slate-700">@{person.username}</p>
+          <p className="text-ink-quiet">@{person.username}</p>
         </div>
       </header>
 
       {details && (
         <section aria-labelledby="about-heading" className={CARD}>
-          <h2 id="about-heading" className="text-lg font-semibold">
+          <h2 id="about-heading" className={HEADING}>
             About
           </h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
@@ -163,7 +164,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
 
       {person.relationship === "self" ? (
         <section aria-labelledby="timetable-heading" className={CARD}>
-          <h2 id="timetable-heading" className="text-lg font-semibold">
+          <h2 id="timetable-heading" className={HEADING}>
             Timetable
           </h2>
           <p>
@@ -197,7 +198,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
       )}
 
       <section aria-labelledby="relationship-heading" className={CARD}>
-        <h2 id="relationship-heading" className="text-lg font-semibold">
+        <h2 id="relationship-heading" className={HEADING}>
           Friendship
         </h2>
         <RelationshipActions person={person} from="person" />
@@ -216,7 +217,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
             <div
               role="group"
               aria-labelledby="confirm-remove"
-              className="space-y-3 rounded border border-red-700 bg-red-50 p-4"
+              className="space-y-3 rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
             >
               <p id="confirm-remove" className="font-medium">
                 Remove {person.display_name} as a friend? They won&apos;t be
@@ -250,14 +251,14 @@ export default async function PersonPage({ params, searchParams }: Props) {
 
       {canBlock && (
         <section aria-labelledby="block-heading" className={CARD}>
-          <h2 id="block-heading" className="text-lg font-semibold">
+          <h2 id="block-heading" className={HEADING}>
             Block
           </h2>
           {confirmingBlock ? (
             <div
               role="group"
               aria-labelledby="confirm-block"
-              className="space-y-3 rounded border border-red-700 bg-red-50 p-4"
+              className="space-y-3 rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
             >
               <p id="confirm-block" className="font-medium">
                 Block {person.display_name}? This ends your friendship and any
@@ -308,7 +309,7 @@ function PersonTimetableSection({
   day: string | undefined;
 }) {
   const heading = (
-    <h2 id="timetable-heading" className="text-lg font-semibold">
+    <h2 id="timetable-heading" className={HEADING}>
       Timetable
     </h2>
   );
@@ -317,7 +318,7 @@ function PersonTimetableSection({
       return (
         <section aria-labelledby="timetable-heading" className={CARD}>
           {heading}
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             You can see {name}&apos;s timetable once you are friends or share a
             group.
           </p>
@@ -347,12 +348,12 @@ function PersonTimetableSection({
     >
       {heading}
       {!semester ? (
-        <p className="text-slate-700">
+        <p className="text-ink-quiet">
           {name} hasn&apos;t added a timetable yet.
         </p>
       ) : (
         <>
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             {"number" in semester && `Semester ${semester.number}. `}
             Times are in {semester.timezone}.{" "}
             {timetable.visibility === "availability" &&
@@ -370,7 +371,7 @@ function PersonTimetableSection({
               </>
             )}
           </p>
-          <p className="text-sm text-slate-700">
+          <p className={HINT}>
             Regular weekly classes only. This is not a free-time check.
           </p>
           <TimetableViews

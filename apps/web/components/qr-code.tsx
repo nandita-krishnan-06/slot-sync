@@ -28,7 +28,7 @@ export async function QrCode({
       width={size}
       height={size}
       data-testid="qr-code"
-      className="rounded border border-slate-300 bg-white"
+      className="rounded-control border border-line bg-white p-2"
     />
   );
 }
