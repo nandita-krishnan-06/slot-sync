@@ -1,0 +1,39 @@
+/* Magnetic Field stage (Task 034g). Ported from the experiment's
+   globals.css at 722c201 (.field-svg, plot guides, zero forms). */
+.mf-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 330;
+}
+.mf-guides {
+  stroke: var(--cg-control);
+  opacity: 0.26;
+  stroke-width: 1;
+}
+.mf-grid {
+  stroke-dasharray: 2 4;
+  opacity: 0.65;
+}
+.mf-corners {
+  stroke-width: 1.2;
+}
+.mf-center {
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}
+.mf-zero {
+  fill: var(--cg-indigo);
+  opacity: 0.7;
+}
+.mf-zero path:last-child {
+  fill: var(--cg-coral);
+}
+.mf-svg[data-occupied="true"] .mf-zero {
+  display: none;
+}
+@media (forced-colors: active) {
+  .mf-zero {
+    fill: CanvasText;
+  }
+}
