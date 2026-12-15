@@ -1,0 +1,142 @@
+name: Release
+
+# Migrates production and deploys the API and web app, in that order
+# (Task 035c, plan D7). Started by hand from the Actions tab on main. The
+# `production` environment requires the owner's approval before the job
+# starts and holds the only production secrets this repository has.
+# The runbook is docs/reference/deploy.md.
+on:
+  workflow_dispatch:
+    inputs:
+      backup_taken:
+        description: "I ran scripts/backup.ps1 against production in the last hour and kept the folder"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+  checks: read
+
+# One release at a time, and never cancel one half way through a migration.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Migrate and deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    env:
+      API_URL: ${{ vars.API_URL }}
+      WEB_URL: ${{ vars.WEB_URL }}
+    steps:
+      - name: Require a fresh backup
+        if: ${{ !inputs.backup_taken }}
+        run: |
+          echo "::error::Run scripts/backup.ps1 against production first, then start the release again with the box ticked."
+          exit 1
+
+      - name: Require the latest main
+        env:
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Releases run from main only."
+            exit 1
+          fi
+          head=$(git ls-remote "$REPO" refs/heads/main | cut -f1)
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "::error::main moved to $head after this run started. Start the release again."
+            exit 1
+          fi
+
+      # Every check GitHub Actions ran on this commit (CI, audits, image) must
+      # have passed. This job's own check is still running, so it is skipped.
+      - name: Require green checks on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .name != "Migrate and deploy")]')
+          total=$(jq length <<<"$runs")
+          bad=$(jq -r '.[] | select(.conclusion != "success") | "\(.name): \(.status) \(.conclusion)"' <<<"$runs")
+          if [ "$total" -eq 0 ] || [ -n "$bad" ]; then
+            echo "::error::Checks on $GITHUB_SHA are not all green."
+            echo "$bad"
+            exit 1
+          fi
+          echo "$total checks passed on $GITHUB_SHA."
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install locked dependencies
+        working-directory: services/api
+        run: uv sync --locked --no-dev --python 3.13
+
+      # As slotsync_migrator, through Supabase's session pooler (GitHub's
+      # runners have no IPv6, and the direct connection needs it).
+      - name: Migrate production to head
+        working-directory: services/api
+        env:
+          MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+        run: |
+          uv run --locked --no-dev alembic current
+          uv run --locked --no-dev alembic upgrade head
+          uv run --locked --no-dev alembic current
+
+      - name: Deploy the API at this commit
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "${HOOK}&ref=${GITHUB_SHA}" -o /dev/null
+
+      # /api/v1/health reports RENDER_GIT_COMMIT once the new version serves.
+      - name: Wait for the API
+        run: |
+          for attempt in $(seq 1 40); do
+            commit=$(curl -fsS --max-time 60 "$API_URL/api/v1/health" | jq -r .commit || true)
+            if [ "$commit" = "$GITHUB_SHA" ]; then
+              echo "API is serving $GITHUB_SHA."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::The API did not report $GITHUB_SHA within 20 minutes. Check the Render dashboard."
+          exit 1
+
+      - name: Deploy the web app
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: curl -fsS -X POST "$HOOK" -o /dev/null
+
+      # Every page sends X-SlotSync-Commit from the build (next.config.ts).
+      - name: Wait for the web app
+        run: |
+          for attempt in $(seq 1 30); do
+            commit=$(curl -fsS --max-time 60 -o /dev/null -D - "$WEB_URL/sign-in" \
+              | tr -d '\r' | awk -F': ' 'tolower($1) == "x-slotsync-commit" {print $2}' || true)
+            if [ "$commit" = "$GITHUB_SHA" ]; then
+              echo "Web app is serving $GITHUB_SHA."
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::The web app did not report $GITHUB_SHA within 15 minutes. Check the Vercel dashboard."
+          exit 1
+
+      - name: Summary
+        run: |
+          {
+            echo "### Released $GITHUB_SHA"
+            echo "- Database migrated to Alembic head"
+            echo "- API: $API_URL"
+            echo "- Web: $WEB_URL"
+          } >> "$GITHUB_STEP_SUMMARY"

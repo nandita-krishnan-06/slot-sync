@@ -416,6 +416,8 @@ docker build -t slotsync-api .
 docker run --rm -p 8000:8000 --env-file .env slotsync-api
 ```
 
+Production releases go through the manually started **Release** workflow ([`.github/workflows/release.yml`](.github/workflows/release.yml)): a backup with `scripts/backup.ps1` first, then migrations, the API and the web app in that order. [`docs/reference/deploy.md`](docs/reference/deploy.md) is the runbook, including rollback and the rehearsed restore. `/api/v1/health` reports the deployed commit, and every page sends it as `X-SlotSync-Commit`.
+
 `scripts/measure_extraction.py` measures image reading inside the image under a host's memory and CPU limits; its use and the results that decided `EXTRACTION_IMAGES` for production are in [`docs/reference/release-validation.md`](docs/reference/release-validation.md).
 
 ## Verify everything

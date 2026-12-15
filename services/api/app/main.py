@@ -1,3 +1,4 @@
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -70,4 +71,6 @@ app.add_exception_handler(RequestValidationError, private_validation_errors)
 
 @app.get("/api/v1/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    # The deployed commit lets the release workflow wait for a new version
+    # (Task 035c). Render sets RENDER_GIT_COMMIT; the repository is public.
+    return {"status": "ok", "commit": os.environ.get("RENDER_GIT_COMMIT") or "unknown"}
