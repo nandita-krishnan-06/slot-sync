@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { MOTION_COOKIE, parseMotion } from "@/lib/motion";
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, parseTheme } from "@/lib/theme";
 
 /**
@@ -13,6 +14,21 @@ import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, parseTheme } from "@/lib/theme";
 export async function setTheme(formData: FormData): Promise<void> {
   const theme = parseTheme(String(formData.get("theme") ?? ""));
   (await cookies()).set(THEME_COOKIE, theme, {
+    path: "/",
+    maxAge: THEME_COOKIE_MAX_AGE,
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+
+/**
+ * Pauses or resumes motion on this device (Task 034h, plan D9), stored
+ * like the theme. A plain form post, so it works without JavaScript.
+ */
+export async function setMotion(formData: FormData): Promise<void> {
+  const motion = parseMotion(String(formData.get("motion") ?? ""));
+  (await cookies()).set(MOTION_COOKIE, motion, {
     path: "/",
     maxAge: THEME_COOKIE_MAX_AGE,
     sameSite: "lax",

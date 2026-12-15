@@ -6,8 +6,9 @@
  * Work happens only while something moves: after a change of who is
  * picked, or while a fine pointer leans on the shapes. The loop stops when
  * the field settles, while the page is hidden or the field is offscreen,
- * and when it is disposed. Under reduced motion the field jumps straight
- * to its settled shape and the pointer has no effect.
+ * and when it is disposed. Under reduced motion, or while Pause motion is
+ * on (Task 034h), the field jumps straight to its settled shape and the
+ * pointer has no effect.
  */
 import { createFrameLoop } from "./frame-loop";
 import type { Theme } from "./materials";
@@ -34,6 +35,7 @@ export function mountField(
   svg: SVGSVGElement,
   initial: number[],
   initialTheme: Theme,
+  initialPaused = false,
   env: FieldEnvironment = browser(),
 ) {
   const simulation = new Simulation(initial, COMMON_GROUND);
@@ -43,10 +45,11 @@ export function mountField(
   let committed = initial;
   let theme = initialTheme;
   let visible = true;
+  let paused = initialPaused;
   let pointer: { x: number; y: number } | null = null;
   let recentBounds: DOMRect | null = null;
 
-  const reduced = () => preference.matches;
+  const reduced = () => paused || preference.matches;
   const onscreen = () => visible && !document.hidden;
 
   function draw() {
@@ -158,6 +161,12 @@ export function mountField(
       committed = ids;
       simulation.setSelection(ids);
       wake();
+    },
+    /** Pause motion on or off (Task 034h). */
+    setPaused(next: boolean) {
+      if (paused === next) return;
+      paused = next;
+      changePreference();
     },
     setTheme(next: Theme) {
       theme = next;

@@ -197,3 +197,62 @@
     border: 0;
   }
 }
+
+/*
+ * Motion (Task 034h). Marks arrive once; the engraving in the gap you're
+ * in now presses in, then breathes only while the ambient layer runs
+ * (data-ambient, lib/ambient.ts). Reduced motion and Pause motion stop
+ * both through the global rules in app/globals.css.
+ */
+.tc-plot .tc-mark {
+  animation: tc-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tc-mark > span {
+  position: relative;
+  z-index: 1;
+}
+.tc-engraving {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  width: 100%;
+  height: 70%;
+  opacity: 0.6;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: tc-ink-press 740ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.tc-engraving g {
+  transform-origin: 50% 100%;
+  animation: tc-breathe 7s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+[data-ambient="running"] .tc-engraving g {
+  animation-play-state: running;
+}
+@keyframes tc-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tc-ink-press {
+  from {
+    transform: scaleY(0.15) skewX(7deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes tc-breathe {
+  from {
+    transform: scaleY(0.86);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}

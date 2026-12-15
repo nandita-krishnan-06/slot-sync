@@ -1,10 +1,32 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DayItem, MyDay } from "@/lib/exams";
 import type { FreeFriend } from "@/lib/free-now";
 import { MAX_FRIEND_LANES, TimeCanvas } from "./time-canvas";
 
-afterEach(cleanup);
+// The ambient layer watches these browser APIs; jsdom has neither.
+beforeEach(() => {
+  vi.stubGlobal(
+    "matchMedia",
+    () =>
+      ({
+        matches: false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const NOW = Date.parse("2027-01-11T04:45:00Z"); // 10:15 in Kolkata
 
@@ -79,9 +101,11 @@ describe("TimeCanvas", () => {
     expect(physics?.textContent).toContain("Physics");
   });
 
-  it("names the gap you're in now", () => {
+  it("names the gap you're in now and engraves only that gap", () => {
     draw();
     const current = screen.getByTestId("tc-you").querySelector(".tc-current");
+    expect(screen.getAllByTestId("tc-engraving")).toHaveLength(1);
+    expect(current?.querySelector('[data-testid="tc-engraving"]')).toBeTruthy();
     expect(current?.textContent).toContain("Free");
     expect(current?.textContent).toContain("Now");
   });

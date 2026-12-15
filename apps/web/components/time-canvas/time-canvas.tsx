@@ -1,4 +1,8 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useEffect, useRef, type CSSProperties } from "react";
+import { watchAmbient } from "@/lib/ambient";
+import { Engraving } from "./engraving";
 import type { MyDay } from "@/lib/exams";
 import type { FreeFriend } from "@/lib/free-now";
 import { todayIn } from "@/lib/schedule-changes";
@@ -91,6 +95,7 @@ function PersonalMark({ mark, domain }: { mark: Mark; domain: Span }) {
       <span>{mark.label}</span>
       {off && <span>{off}</span>}
       {mark.kind === "free" && mark.current && <span>Now</span>}
+      {mark.kind === "free" && mark.current && <Engraving />}
     </div>
   );
 }
@@ -133,6 +138,8 @@ export function TimeCanvas({
       : friendLanes(free, nowMs, now, tz, stale);
   const shown = friends.slice(0, MAX_FRIEND_LANES);
   const hasUnknown = marks.some((m) => m.kind === "unknown");
+  const plot = useRef<HTMLDivElement>(null);
+  useEffect(() => (plot.current ? watchAmbient(plot.current) : undefined), []);
 
   return (
     <section
@@ -146,7 +153,12 @@ export function TimeCanvas({
       <p className={HINT}>
         A picture of today in {tz}. The lists below say the same in words.
       </p>
-      <div className="tc-plot" aria-hidden="true">
+      <div
+        ref={plot}
+        className="tc-plot"
+        aria-hidden="true"
+        data-ambient="stopped"
+      >
         <div className="tc-lane tc-lane-ruler">
           <span className="tc-lane-name" />
           <div className="tc-track">
