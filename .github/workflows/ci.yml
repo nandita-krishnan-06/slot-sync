@@ -105,6 +105,10 @@ jobs:
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
         run: npm run build
 
+      # Page and font sizes against the milestone 17 budget (plan D13).
+      - name: Size budget
+        run: npm run size
+
       # Nothing secret may reach the browser bundle.
       - name: Check browser bundle for secrets
         run: |

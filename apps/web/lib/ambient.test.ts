@@ -1,3 +1,5 @@
+// AC-26: the ambient layer stops when hidden, offscreen, paused or under
+// reduced motion (Task 034h, plan D9).
 import { beforeEach, describe, expect, it } from "vitest";
 import { watchAmbient, type AmbientEnvironment } from "./ambient";
 

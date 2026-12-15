@@ -434,6 +434,7 @@ Since the web and API ports differ, the browser waits for FastAPI to grant the w
 | --- | --- |
 | [Product requirements document](PRODUCT_DESIGN.md) | Approved product requirements, acceptance criteria, release scope, and open decisions |
 | [Technical design](TECHNICAL_DESIGN.md) | Engineering boundaries, correctness rules, and development environment |
+| [Design system](DESIGN.md) | Common Ground tokens, type, components, motion and visual checks |
 | [Decision register](DECISIONS.md) | Decision status, rationale, and open questions |
 | [Roadmap](ROADMAP.md) | Milestones, dependencies, and acceptance gates |
 | [Architecture ADR](docs/adr/0001-core-application-architecture.md) | Core architecture rationale and pending infrastructure choices |

@@ -72,7 +72,9 @@ export function NotificationsLink({
       aria-label={linkLabel(count)}
       className={`inline-flex items-center gap-2 ${className} ${FOCUS}`}
     >
-      Notifications
+      {/* The space keeps the visible text "Notifications 3" inside the
+          name "Notifications, 3 unread", for speech input (WCAG 2.5.3). */}
+      Notifications{" "}
       {count > 0 && (
         <span
           aria-hidden="true"

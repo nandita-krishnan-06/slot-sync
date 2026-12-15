@@ -53,7 +53,7 @@ test("the theme follows the device until a choice is saved", async ({
   expect(await paper()).toBe(PAPER_LIGHT);
 });
 
-// Task 034h, plan D9: Pause motion is saved like the theme and stops every
+// AC-26. Task 034h, plan D9: Pause motion is saved like the theme and stops every
 // animation, including the Home engraving's ambient breathing.
 test("Pause motion stops animation and is remembered", async ({
   browser,
