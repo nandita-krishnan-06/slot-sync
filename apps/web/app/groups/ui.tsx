@@ -16,8 +16,8 @@ export function GroupNotice({
       data-testid="notice"
       className={
         notice.tone === "error"
-          ? "rounded border border-red-700 bg-red-50 p-3 text-red-900"
-          : "rounded border border-slate-400 bg-white p-3"
+          ? "rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+          : "rounded-r-control border-l-4 border-indigo bg-sheet px-4 py-3"
       }
     >
       {notice.text(name)}

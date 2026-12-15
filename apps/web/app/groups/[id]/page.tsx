@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import {
   CARD,
   DANGER,
-  FOCUS,
   first,
   LINK,
   PersonLine,
@@ -34,6 +33,7 @@ import {
   transferOwnershipAction,
 } from "../actions";
 import { GroupNotice } from "../ui";
+import { HEADING, HINT, INPUT_INLINE, LABEL, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Group · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -129,7 +129,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
     const missing = result.reason === "rejected" && result.status === 404;
     return (
       <Shell>
-        <h1 className="text-3xl font-semibold">
+        <h1 className={TITLE}>
           {missing ? "Group not found" : "Something went wrong"}
         </h1>
         <p role={missing ? undefined : "alert"}>
@@ -161,8 +161,8 @@ export default async function GroupPage({ params, searchParams }: Props) {
     <Shell>
       <GroupNotice code={notice} name={group.name} />
       <header className="space-y-1">
-        <h1 className="text-3xl font-semibold">{group.name}</h1>
-        <p className="text-slate-700">
+        <h1 className={TITLE}>{group.name}</h1>
+        <p className="text-ink-quiet">
           {group.members.length}{" "}
           {group.members.length === 1 ? "member" : "members"} ·{" "}
           {isOwner ? "you own this group" : "you are a member"}
@@ -175,10 +175,10 @@ export default async function GroupPage({ params, searchParams }: Props) {
       </header>
 
       <section aria-labelledby="members-heading" className={CARD}>
-        <h2 id="members-heading" className="text-lg font-semibold">
+        <h2 id="members-heading" className={HEADING}>
           Members
         </h2>
-        <p className="text-slate-700">
+        <p className="text-ink-quiet">
           Only members see this list. Being in a group together doesn&apos;t
           make you friends.
         </p>
@@ -193,7 +193,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 link={member.username !== gate.profile.username}
               />
               <div className="flex flex-wrap items-center gap-3">
-                <p className="text-slate-700">
+                <p className="text-ink-quiet">
                   {member.role === "owner" ? "Owner" : "Member"}
                   {member.username === gate.profile.username && " (you)"}
                 </p>
@@ -223,7 +223,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
           <div
             role="group"
             aria-labelledby="confirm-transfer"
-            className="space-y-3 rounded border border-amber-700 bg-amber-50 p-4"
+            className="space-y-3 rounded-r-control border-l-4 border-warning bg-warning-surface px-4 py-3"
           >
             <p id="confirm-transfer" className="font-medium">
               Make {target.display_name} the owner of {group.name}? They will
@@ -248,7 +248,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
           <div
             role="group"
             aria-labelledby="confirm-remove"
-            className="space-y-3 rounded border border-red-700 bg-red-50 p-4"
+            className="space-y-3 rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
           >
             <p id="confirm-remove" className="font-medium">
               Remove {target.display_name} from {group.name}? They lose access
@@ -272,7 +272,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
       </section>
 
       <section aria-labelledby="visibility-heading" className={CARD}>
-        <h2 id="visibility-heading" className="text-lg font-semibold">
+        <h2 id="visibility-heading" className={HEADING}>
           What this group sees of you
         </h2>
         {!privacy.ok ? (
@@ -304,7 +304,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 privacy.value.groups.find((g) => g.id === group.id)
                   ?.visibility ?? "default"
               }
-              className={`rounded border border-slate-500 bg-white px-2 py-1.5 ${FOCUS}`}
+              className={INPUT_INLINE}
             >
               <option value="default">
                 Use my default (
@@ -321,10 +321,10 @@ export default async function GroupPage({ params, searchParams }: Props) {
       </section>
 
       <section aria-labelledby="invite-heading" className={CARD}>
-        <h2 id="invite-heading" className="text-lg font-semibold">
+        <h2 id="invite-heading" className={HEADING}>
           Invite people
         </h2>
-        <p className="text-slate-700">
+        <p className="text-ink-quiet">
           Anyone with an active link can ask to join after signing in. Share it
           only with people you want in the group.
           {!isOwner && " Only the owner can create or withdraw links."}
@@ -337,7 +337,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
             </Link>
           </p>
         ) : invites.value.length === 0 ? (
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             {isOwner
               ? "There are no active links. Create one below."
               : "There are no active links. Ask the owner for one."}
@@ -351,7 +351,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                   value={inviteUrl(env.siteUrl, invite.token)}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm text-slate-700">{describe(invite)}</p>
+                  <p className={HINT}>{describe(invite)}</p>
                   {isOwner && (
                     <form action={revokeInviteAction}>
                       <input type="hidden" name="group" value={group.id} />
@@ -377,14 +377,14 @@ export default async function GroupPage({ params, searchParams }: Props) {
           >
             <input type="hidden" name="group" value={group.id} />
             <div className="space-y-1">
-              <label htmlFor="expires_in" className="block font-medium">
+              <label htmlFor="expires_in" className={LABEL}>
                 Expires after
               </label>
               <select
                 id="expires_in"
                 name="expires_in"
                 defaultValue="7d"
-                className={`rounded border border-slate-500 px-2 py-1.5 ${FOCUS}`}
+                className={INPUT_INLINE}
               >
                 {EXPIRY_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -394,14 +394,14 @@ export default async function GroupPage({ params, searchParams }: Props) {
               </select>
             </div>
             <div className="space-y-1">
-              <label htmlFor="max_uses" className="block font-medium">
+              <label htmlFor="max_uses" className={LABEL}>
                 Who can join
               </label>
               <select
                 id="max_uses"
                 name="max_uses"
                 defaultValue="none"
-                className={`rounded border border-slate-500 px-2 py-1.5 ${FOCUS}`}
+                className={INPUT_INLINE}
               >
                 {USE_OPTIONS.map((option) => (
                   <option
@@ -422,7 +422,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
 
       {isOwner && (
         <section aria-labelledby="manage-heading" className={CARD}>
-          <h2 id="manage-heading" className="text-lg font-semibold">
+          <h2 id="manage-heading" className={HEADING}>
             Manage group
           </h2>
           {editing ? (
@@ -438,7 +438,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 maxLength={GROUP_NAME_MAX}
                 defaultValue={group.name}
                 autoComplete="off"
-                className={`min-w-0 flex-1 rounded border border-slate-500 px-3 py-1.5 ${FOCUS}`}
+                className={`min-w-0 flex-1 ${INPUT_INLINE}`}
               />
               <button type="submit" className={PRIMARY}>
                 Save name
@@ -458,7 +458,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
             <div
               role="group"
               aria-labelledby="confirm-delete"
-              className="space-y-3 rounded border border-red-700 bg-red-50 p-4"
+              className="space-y-3 rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
             >
               <p id="confirm-delete" className="font-medium">
                 Delete {group.name} for everyone? Members lose access to the
@@ -487,7 +487,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
               </Link>
             </p>
           )}
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             To leave, first make another member the owner, or delete the group.
           </p>
         </section>
@@ -495,14 +495,14 @@ export default async function GroupPage({ params, searchParams }: Props) {
 
       {!isOwner && (
         <section aria-labelledby="leave-heading" className={CARD}>
-          <h2 id="leave-heading" className="text-lg font-semibold">
+          <h2 id="leave-heading" className={HEADING}>
             Leave
           </h2>
           {confirm === "leave" ? (
             <div
               role="group"
               aria-labelledby="confirm-leave"
-              className="space-y-3 rounded border border-red-700 bg-red-50 p-4"
+              className="space-y-3 rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
             >
               <p id="confirm-leave" className="font-medium">
                 Leave {group.name}? You&apos;ll need a new invitation to come

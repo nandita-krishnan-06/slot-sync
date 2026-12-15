@@ -76,7 +76,7 @@ export function PersonLine({
             person.display_name
           )}
         </p>
-        <p className="truncate text-slate-700">@{person.username}</p>
+        <p className="truncate text-ink-quiet">@{person.username}</p>
       </div>
     </div>
   );
@@ -94,7 +94,7 @@ export function RelationshipActions({
   const username = person.username;
   switch (person.relationship) {
     case "self":
-      return <p className="text-slate-700">This is you.</p>;
+      return <p className="text-ink-quiet">This is you.</p>;
     case "none":
       return (
         <ActionButton
@@ -109,7 +109,7 @@ export function RelationshipActions({
     case "outgoing_request":
       return (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-slate-700">Request sent</p>
+          <p className="text-ink-quiet">Request sent</p>
           <ActionButton
             action={cancelRequestAction}
             username={username}
@@ -122,7 +122,7 @@ export function RelationshipActions({
     case "incoming_request":
       return (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-slate-700">Sent you a request</p>
+          <p className="text-ink-quiet">Sent you a request</p>
           <ActionButton
             action={acceptRequestAction}
             username={username}
@@ -141,11 +141,11 @@ export function RelationshipActions({
         </div>
       );
     case "friends":
-      return <p className="text-slate-700">You are friends.</p>;
+      return <p className="text-ink-quiet">You are friends.</p>;
     case "blocked":
       return (
         <div className="flex flex-wrap items-center gap-3">
-          <p className="text-slate-700">You have blocked this person.</p>
+          <p className="text-ink-quiet">You have blocked this person.</p>
           <ActionButton
             action={unblockAction}
             username={username}

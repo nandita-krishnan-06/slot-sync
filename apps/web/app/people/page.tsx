@@ -28,7 +28,6 @@ import {
   ActionButton,
   CARD,
   first,
-  FOCUS,
   LINK,
   Notice,
   PersonLine,
@@ -36,6 +35,7 @@ import {
   RelationshipActions,
   SECONDARY,
 } from "./ui";
+import { HEADING, HINT, INPUT_INLINE, LABEL, TITLE } from "@/components/ui";
 
 export const metadata = { title: "People · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -68,7 +68,7 @@ export default async function PeoplePage({
     return (
       <main className="px-5 py-10 sm:py-14">
         <div className="mx-auto max-w-lg space-y-6">
-          <h1 className="text-3xl font-semibold">People</h1>
+          <h1 className={TITLE}>People</h1>
           <p role="alert">
             We could not load your account right now.{" "}
             <Link href="/people" className={LINK}>
@@ -103,15 +103,15 @@ export default async function PeoplePage({
             Back to Home
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">People</h1>
+        <h1 className={TITLE}>People</h1>
 
         <Notice code={first(params.notice)} who={who} />
 
         <section aria-labelledby="find-heading" className={CARD}>
-          <h2 id="find-heading" className="text-lg font-semibold">
+          <h2 id="find-heading" className={HEADING}>
             Find someone
           </h2>
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             Ask a friend for their SlotSync username, then search for it
             exactly.
           </p>
@@ -129,7 +129,7 @@ export default async function PeoplePage({
               autoCapitalize="none"
               spellCheck={false}
               placeholder="username"
-              className={`min-w-0 flex-1 rounded border border-slate-500 px-3 py-1.5 ${FOCUS}`}
+              className={`min-w-0 flex-1 ${INPUT_INLINE}`}
             />
             <button type="submit" className={PRIMARY}>
               Find
@@ -154,10 +154,10 @@ export default async function PeoplePage({
         </section>
 
         <section aria-labelledby="invite-heading" className={CARD}>
-          <h2 id="invite-heading" className="text-lg font-semibold">
+          <h2 id="invite-heading" className={HEADING}>
             Invite a friend
           </h2>
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             Share your link or let someone scan the QR code. Opening it lets
             them send you a friend request, which you still accept or decline.
           </p>
@@ -177,7 +177,7 @@ export default async function PeoplePage({
                     value={myLink}
                     label="QR code for your invitation link"
                   />
-                  <p className="text-sm text-slate-700">
+                  <p className={HINT}>
                     {personal.value.link.expires_at
                       ? `Expires ${new Intl.DateTimeFormat("en-IN", {
                           dateStyle: "medium",
@@ -200,17 +200,14 @@ export default async function PeoplePage({
                 className="flex flex-wrap items-end gap-3"
               >
                 <div className="space-y-1">
-                  <label
-                    htmlFor="personal-expiry"
-                    className="block font-medium"
-                  >
+                  <label htmlFor="personal-expiry" className={LABEL}>
                     Link expires after
                   </label>
                   <select
                     id="personal-expiry"
                     name="expires_in"
                     defaultValue="30d"
-                    className={`rounded border border-slate-500 px-2 py-1.5 ${FOCUS}`}
+                    className={INPUT_INLINE}
                   >
                     {PERSONAL_EXPIRY_OPTIONS.map((option) => (
                       <option
@@ -227,7 +224,7 @@ export default async function PeoplePage({
                 </button>
               </form>
               {myLink && (
-                <p className="text-sm text-slate-700">
+                <p className={HINT}>
                   Making a new link stops the current one from working.
                 </p>
               )}
@@ -236,7 +233,7 @@ export default async function PeoplePage({
         </section>
 
         <section aria-labelledby="friends-heading" className={CARD}>
-          <h2 id="friends-heading" className="text-lg font-semibold">
+          <h2 id="friends-heading" className={HEADING}>
             Friends{friends.ok && ` (${friends.value.length})`}
           </h2>
           {!friends.ok ? (
@@ -247,7 +244,7 @@ export default async function PeoplePage({
               </Link>
             </p>
           ) : friends.value.length === 0 ? (
-            <p className="text-slate-700">
+            <p className="text-ink-quiet">
               No friends yet. Find someone by their username above.
             </p>
           ) : (
@@ -262,7 +259,7 @@ export default async function PeoplePage({
         </section>
 
         <section aria-labelledby="requests-heading" className={CARD}>
-          <h2 id="requests-heading" className="text-lg font-semibold">
+          <h2 id="requests-heading" className={HEADING}>
             Friend requests
           </h2>
           {!requests.ok ? (
@@ -278,7 +275,7 @@ export default async function PeoplePage({
                 Received ({requests.value.incoming.length})
               </h3>
               {requests.value.incoming.length === 0 ? (
-                <p className="text-slate-700">No requests waiting for you.</p>
+                <p className="text-ink-quiet">No requests waiting for you.</p>
               ) : (
                 <ul className="space-y-3" data-testid="incoming-requests">
                   {requests.value.incoming.map(({ person }) => (
@@ -310,7 +307,7 @@ export default async function PeoplePage({
                 Sent ({requests.value.outgoing.length})
               </h3>
               {requests.value.outgoing.length === 0 ? (
-                <p className="text-slate-700">
+                <p className="text-ink-quiet">
                   You have no requests waiting for an answer.
                 </p>
               ) : (
@@ -335,7 +332,7 @@ export default async function PeoplePage({
           )}
         </section>
         <section aria-labelledby="blocked-heading" className={CARD}>
-          <h2 id="blocked-heading" className="text-lg font-semibold">
+          <h2 id="blocked-heading" className={HEADING}>
             Blocked{blocked.ok && ` (${blocked.value.length})`}
           </h2>
           {!blocked.ok ? (
@@ -346,7 +343,7 @@ export default async function PeoplePage({
               </Link>
             </p>
           ) : blocked.value.length === 0 ? (
-            <p className="text-slate-700">You haven&apos;t blocked anyone.</p>
+            <p className="text-ink-quiet">You haven&apos;t blocked anyone.</p>
           ) : (
             <ul className="space-y-3" data-testid="blocked">
               {blocked.value.map((person) => (

@@ -17,6 +17,7 @@ import {
 } from "@/lib/invites";
 import { getViewer } from "@/lib/session";
 import { acceptInviteAction } from "../actions";
+import { TITLE } from "@/components/ui";
 
 export const metadata = { title: "Invitation · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -37,9 +38,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 function NotValid() {
   return (
     <Shell>
-      <h1 className="text-3xl font-semibold">
-        This invitation can&apos;t be used
-      </h1>
+      <h1 className={TITLE}>This invitation can&apos;t be used</h1>
       <p>
         It may have expired, been withdrawn or already been used by as many
         people as allowed. Ask the person who shared it for a new link.
@@ -71,9 +70,7 @@ function PersonalInvite({
   const page = `/people/${person.username}`;
   return (
     <Shell>
-      <h1 className="text-3xl font-semibold">
-        Connect with {person.display_name}
-      </h1>
+      <h1 className={TITLE}>Connect with {person.display_name}</h1>
       <section aria-labelledby="person-heading" className={CARD}>
         <h2 id="person-heading" className="sr-only">
           Who shared this link
@@ -84,7 +81,7 @@ function PersonalInvite({
         )}
         {person.relationship === "none" && (
           <>
-            <p className="text-slate-700">
+            <p className="text-ink-quiet">
               Sending a request doesn&apos;t make you friends yet.{" "}
               {person.display_name} has to accept it first.
             </p>
@@ -141,9 +138,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
   if (viewer.state === "signed-out") {
     return (
       <Shell>
-        <h1 className="text-3xl font-semibold">
-          You&apos;ve been invited to SlotSync
-        </h1>
+        <h1 className={TITLE}>You&apos;ve been invited to SlotSync</h1>
         <p>
           Sign in or create a free account to see the invitation. After you
           finish setting up your profile, we&apos;ll bring you back here.
@@ -162,7 +157,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
   if (viewer.state === "unavailable") {
     return (
       <Shell>
-        <h1 className="text-3xl font-semibold">Invitation</h1>
+        <h1 className={TITLE}>Invitation</h1>
         <p role="alert">
           We could not load your account right now.{" "}
           <Link href={path} className={LINK}>
@@ -184,7 +179,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
   if (!result.ok) {
     return (
       <Shell>
-        <h1 className="text-3xl font-semibold">Invitation</h1>
+        <h1 className={TITLE}>Invitation</h1>
         <p role="alert">
           We couldn&apos;t load this invitation.{" "}
           <Link href={path} className={LINK}>
@@ -204,7 +199,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
         <p
           role="alert"
           data-testid="notice"
-          className="rounded border border-red-700 bg-red-50 p-3 text-red-900"
+          className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
         >
           This group is full. It can have at most 50 members.
         </p>
@@ -213,12 +208,12 @@ export default async function InvitePage({ params, searchParams }: Props) {
         <p
           role="alert"
           data-testid="notice"
-          className="rounded border border-red-700 bg-red-50 p-3 text-red-900"
+          className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
         >
           We couldn&apos;t reach SlotSync. Please try again.
         </p>
       )}
-      <h1 className="text-3xl font-semibold">Join {invite.group_name}</h1>
+      <h1 className={TITLE}>Join {invite.group_name}</h1>
       <section aria-labelledby="invite-heading" className={CARD}>
         <h2 id="invite-heading" className="sr-only">
           Invitation details
@@ -253,7 +248,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
           </div>
         ) : (
           <>
-            <p className="text-slate-700">
+            <p className="text-ink-quiet">
               Members of a group can see each other&apos;s names and usernames,
               and your timetable at your privacy setting. That is your full
               timetable, with subjects and classrooms, unless you choose
