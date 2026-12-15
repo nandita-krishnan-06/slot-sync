@@ -1,0 +1,69 @@
+name: Dependency audit
+
+# Known vulnerabilities appear in dependencies without any change here, so this
+# also runs weekly (Task 035a). It is separate from CI so a new advisory shows
+# up as its own failing check rather than blocking unrelated work silently.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1" # Mondays 03:17 UTC (08:47 in India)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python runtime dependencies (pip-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Audits exactly what uv.lock deploys: runtime packages with their hashes,
+      # without installing them. Advisories come from PyPI's vulnerability data.
+      # Any known vulnerability fails; an accepted one needs --ignore-vuln with
+      # its reason recorded in docs/reference/release-validation.md.
+      - name: Audit locked runtime dependencies
+        run: |
+          uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --require-hashes --progress-spinner off
+
+  web:
+    name: Web runtime dependencies (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      # Reads package-lock.json only; nothing is installed. Development tools
+      # never reach users, so only production dependencies gate, at high or
+      # critical severity.
+      - name: Audit locked production dependencies
+        run: npm audit --omit=dev --audit-level=high
