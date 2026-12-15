@@ -34,10 +34,12 @@ const needsCheck = (c: ProposedClass) =>
 export function ImportPanel({
   semesterId,
   hasRows,
+  imageImport = true,
   onImport,
 }: {
   semesterId: string;
   hasRows: boolean;
+  imageImport?: boolean;
   onImport: (classes: ProposedClass[], mode: ImportMode) => void;
 }) {
   const [state, setState] = useState<State>({ step: "idle" });
@@ -120,7 +122,9 @@ export function ImportPanel({
     <section aria-labelledby={`${ids}-heading`} className="space-y-4">
       <div className="space-y-1">
         <h2 id={`${ids}-heading`} className={HEADING}>
-          Import from an image or pasted text
+          {imageImport
+            ? "Import from an image or pasted text"
+            : "Import from pasted text"}
         </h2>
         <p className="text-ink-quiet">
           SlotSync reads the classes and shows them below as unsaved changes for
@@ -128,31 +132,39 @@ export function ImportPanel({
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <label htmlFor={`${ids}-file`} className={LABEL}>
-            Photo or screenshot (PNG, JPEG or WebP, up to 8 MB)
-          </label>
-          <input
-            id={`${ids}-file`}
-            ref={fileRef}
-            type="file"
-            accept={IMAGE_TYPES.join(",")}
-            disabled={busy}
-            className={`block max-w-full ${FOCUS}`}
-          />
-          <button
-            type="button"
-            onClick={readImage}
-            disabled={busy}
-            className={SECONDARY}
-          >
-            Read image
-          </button>
-        </div>
+      <div className={imageImport ? "grid gap-4 md:grid-cols-2" : "space-y-4"}>
+        {imageImport ? (
+          <div className="space-y-2">
+            <label htmlFor={`${ids}-file`} className={LABEL}>
+              Photo or screenshot (PNG, JPEG or WebP, up to 8 MB)
+            </label>
+            <input
+              id={`${ids}-file`}
+              ref={fileRef}
+              type="file"
+              accept={IMAGE_TYPES.join(",")}
+              disabled={busy}
+              className={`block max-w-full ${FOCUS}`}
+            />
+            <button
+              type="button"
+              onClick={readImage}
+              disabled={busy}
+              className={SECONDARY}
+            >
+              Read image
+            </button>
+          </div>
+        ) : (
+          <p data-testid="image-import-off" className={HINT}>
+            Reading timetable images isn&apos;t available here. Copy your
+            timetable&apos;s text from your portal or spreadsheet and paste it
+            here instead.
+          </p>
+        )}
         <div className="space-y-2">
           <label htmlFor={`${ids}-text`} className={LABEL}>
-            Or paste your timetable
+            {imageImport ? "Or paste your timetable" : "Paste your timetable"}
           </label>
           <textarea
             id={`${ids}-text`}

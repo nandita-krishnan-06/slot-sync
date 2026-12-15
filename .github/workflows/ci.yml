@@ -124,6 +124,25 @@ jobs:
       - name: Prettier
         run: npm run format:check
 
+  image:
+    name: API container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The image production runs (Task 035b). Importing the app proves the
+      # locked dependencies and native libraries load in it.
+      - name: Build and load the API image
+        working-directory: services/api
+        run: |
+          docker build -t slotsync-api .
+          docker run --rm slotsync-api python -c "import app.main"
+          docker run --rm slotsync-api id -u | grep -qx 10001
+
   integration:
     name: Database integration (local Supabase)
     runs-on: ubuntu-latest

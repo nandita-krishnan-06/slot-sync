@@ -60,3 +60,12 @@ def test_symmetric_or_empty_algorithms_are_rejected(algorithms):
             jwt_algorithms=algorithms,
             _env_file=None,
         )
+
+
+def test_image_reading_is_on_unless_switched_off(monkeypatch):
+    monkeypatch.delenv("EXTRACTION_IMAGES", raising=False)
+    on = Settings(database_url=URL, supabase_url=SUPABASE, _env_file=None)
+    assert on.extraction_images is True
+    monkeypatch.setenv("EXTRACTION_IMAGES", "false")
+    off = Settings(database_url=URL, supabase_url=SUPABASE, _env_file=None)
+    assert off.extraction_images is False

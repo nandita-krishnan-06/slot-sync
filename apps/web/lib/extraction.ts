@@ -54,6 +54,8 @@ export const IMPORT_ERRORS: Record<string, string> = {
   unreadable: "That image could not be opened. It may be damaged.",
   rate_limited: "You've reached the import limit for now.",
   extraction_busy: "The reader is busy. Try again in a few seconds.",
+  extraction_unavailable:
+    "Reading images isn't available right now. Paste your timetable's text instead.",
   extraction_timeout:
     "Reading took too long. Try a clearer or smaller image, or paste the text.",
   semester_ended: "This semester has ended, so it can't be changed.",

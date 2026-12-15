@@ -1,0 +1,11 @@
+# Only what the image needs; never local secrets or environments.
+.venv
+.env
+.env.*
+**/__pycache__
+.pytest_cache
+.ruff_cache
+tests
+openapi.json
+Dockerfile
+.dockerignore

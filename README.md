@@ -220,7 +220,7 @@ Milestone 10 reads a timetable photo, screenshot or pasted text into a proposal 
 | `POST /api/v1/me/semesters/{id}/extract` | The image file as the raw request body (PNG, JPEG or WebP, up to 8 MB and 40 megapixels). `413 too_large` or `too_many_pixels`, `415 unsupported_type`, `422 unreadable`. 10 per person per hour. |
 | `POST /api/v1/me/semesters/{id}/extract-text` | `{"text"}` of up to 20,000 characters: spreadsheet or web-table cells, a CSV export, or lines like `Mon 9:00-9:50 Physics (A-101)`. 30 per person per hour. |
 
-Both need your active semester (`404 semester_not_found`, `409 semester_ended`), answer `429 rate_limited` with `Retry-After`, and image reads can answer `503 extraction_busy` or `extraction_timeout`. A layout the reader does not recognise returns `layout: "not_recognised"` with no classes. Each proposed class carries `flags` saying what to check, and the editor will not save until flagged classes are marked "Looks right".
+Both need your active semester (`404 semester_not_found`, `409 semester_ended`), answer `429 rate_limited` with `Retry-After`, and image reads can answer `503 extraction_busy` or `extraction_timeout`. A server too small for image reading runs the API with `EXTRACTION_IMAGES=false` (image reads answer `503 extraction_unavailable`) and the web app with `TIMETABLE_IMAGE_IMPORT=off` (the panel offers pasted text only). A layout the reader does not recognise returns `layout: "not_recognised"` with no classes. Each proposed class carries `flags` saying what to check, and the editor will not save until flagged classes are marked "Looks right".
 
 To follow an image in request order, read [`import.tsx`](apps/web/app/timetable/import.tsx), the route handler [`semesters/[id]/extract/route.ts`](apps/web/app/timetable/semesters/[id]/extract/route.ts), [`app/extraction/router.py`](services/api/app/extraction/router.py) (limits and error mapping) and [`app/extraction/service.py`](services/api/app/extraction/service.py). Accuracy checks run with `uv run --locked pytest tests/extraction` against the synthetic fixtures in `tests/extraction/fixtures`; regenerate them with `scripts/make_extraction_fixtures.py`.
 
@@ -405,6 +405,18 @@ SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=...
 ```
 
 **Continue with Google** starts a PKCE flow that returns through `/auth/callback`. Open the app at `localhost`, not `127.0.0.1`, so the session cookies match. Automated tests stop at Google's sign-in page, so a real Google sign-in is checked by hand.
+
+## API container image
+
+Milestone 18 deploys the API as a container built from [`services/api/Dockerfile`](services/api/Dockerfile): Python 3.13, the locked runtime dependencies from `uv.lock`, the code and the migrations, run by an unprivileged user with one Uvicorn worker on `$PORT`. Nothing secret is copied in; configuration comes from the environment: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `CORS_ALLOWED_ORIGINS` (a JSON list such as `["https://example.vercel.app"]`) and optionally `EXTRACTION_IMAGES=false`.
+
+```bash
+cd services/api
+docker build -t slotsync-api .
+docker run --rm -p 8000:8000 --env-file .env slotsync-api
+```
+
+`scripts/measure_extraction.py` measures image reading inside the image under a host's memory and CPU limits; its use and the results that decided `EXTRACTION_IMAGES` for production are in [`docs/reference/release-validation.md`](docs/reference/release-validation.md).
 
 ## Verify everything
 

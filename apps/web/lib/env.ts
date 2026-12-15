@@ -12,6 +12,15 @@ function required(name: string, value: string | undefined): string {
   return value;
 }
 
+/**
+ * Whether the API reads timetable images. A host too small for image reading
+ * (Task 035b) sets TIMETABLE_IMAGE_IMPORT=off here and EXTRACTION_IMAGES=false
+ * on the API. Server-only and read per request, so no rebuild is needed.
+ */
+export function imageImportEnabled(): boolean {
+  return process.env.TIMETABLE_IMAGE_IMPORT !== "off";
+}
+
 export function publicEnv() {
   return {
     supabaseUrl: required(

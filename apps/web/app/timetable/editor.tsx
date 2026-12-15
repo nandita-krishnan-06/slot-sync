@@ -59,10 +59,12 @@ export function TimetableEditor({
   semesterId,
   baseVersion,
   classes,
+  imageImport = true,
 }: {
   semesterId: string;
   baseVersion: number;
   classes: TimetableClass[];
+  imageImport?: boolean;
 }) {
   const nextKey = useRef(classes.length);
   const [rows, setRows] = useState<DraftClass[]>(() =>
@@ -212,6 +214,7 @@ export function TimetableEditor({
       <ImportPanel
         semesterId={semesterId}
         hasRows={rows.length > 0}
+        imageImport={imageImport}
         onImport={importClasses}
       />
 

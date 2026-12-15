@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { CARD, DANGER, first, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
-import { publicEnv } from "@/lib/env";
+import { imageImportEnabled, publicEnv } from "@/lib/env";
 import {
   describePeriod,
   listExamPeriods,
@@ -333,6 +333,7 @@ export default async function TimetablePage({
             semesterId={semester.id}
             baseVersion={semester.version}
             classes={classes}
+            imageImport={imageImportEnabled()}
           />
         </section>
       ) : (

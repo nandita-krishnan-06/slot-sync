@@ -194,6 +194,31 @@ describe("TimetableEditor", () => {
       });
     }
 
+    // Task 035b: a host too small for image reading offers pasted text only.
+    it("offers pasted text only when image reading is switched off", async () => {
+      actions.extractTextAction.mockResolvedValue(PROPOSAL);
+      render(
+        <TimetableEditor
+          semesterId={SEMESTER}
+          baseVersion={1}
+          classes={[]}
+          imageImport={false}
+        />,
+      );
+      const region = within(
+        screen.getByRole("region", { name: "Import from pasted text" }),
+      );
+      expect(region.queryByRole("button", { name: "Read image" })).toBeNull();
+      expect(region.getByTestId("image-import-off")).toBeTruthy();
+      fireEvent.change(region.getByLabelText("Paste your timetable"), {
+        target: { value: "Tue 9:00-9:50 Chemistry" },
+      });
+      await act(async () => {
+        fireEvent.click(region.getByRole("button", { name: "Read text" }));
+      });
+      expect(actions.extractTextAction).toHaveBeenCalled();
+    });
+
     // AC-25 (INPUT-01): flagged rows are highlighted and block saving until
     // the student marks them "Looks right".
     it("adds proposed classes as unsaved rows that must be checked", async () => {
