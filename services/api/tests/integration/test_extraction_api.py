@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from app.core.config import get_settings
 from app.extraction import limits
 from app.extraction import service as extraction
 
@@ -240,6 +241,15 @@ def test_pasted_text_has_a_size_limit(client, asha, sid):
 
 
 # Limits
+
+
+def test_image_reading_can_be_switched_off(client, asha, sid, monkeypatch):
+    monkeypatch.setattr(get_settings(), "extraction_images", False)
+    response = post_image(client, asha, sid, IMAGE.read_bytes())
+    assert response.status_code == 503
+    assert code(response) == "extraction_unavailable"
+    # Pasted text is unaffected.
+    assert post_text(client, asha, sid).status_code == 200
 
 
 def test_image_rate_limit(client, asha, sid, monkeypatch):

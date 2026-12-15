@@ -157,6 +157,7 @@ describe("extract calls", () => {
       [415, "unsupported_type"],
       [409, "semester_ended"],
       [503, "extraction_timeout"],
+      [503, "extraction_unavailable"],
     ] as const) {
       const result = await extractFromImage(
         API,

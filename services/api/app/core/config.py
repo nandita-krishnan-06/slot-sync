@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     # service_role key. Never sent to the browser.
     supabase_secret_key: SecretStr | None = None
     photo_bucket: str = "profile-photos"
+    # Reading timetable images needs about 550 MB and a full CPU (Task 035b).
+    # A host too small for that sets EXTRACTION_IMAGES=false: image reads
+    # answer 503 extraction_unavailable and pasted text still works.
+    extraction_images: bool = True
     jwt_audience: str = "authenticated"
     jwt_algorithms: list[str] = ["ES256"]
 

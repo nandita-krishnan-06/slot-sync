@@ -89,3 +89,28 @@ Deliberately left out:
 The API serves JSON only. Its CORS policy allows only the configured web
 origin (`CORS_ALLOWED_ORIGINS`), and the smoke test (035e) checks that a
 foreign origin is refused on the deployed API.
+
+## Host sizing for image reading (D3)
+
+Measured on 15 December 2026 at `049f90a` plus Task 035b, with
+`services/api/scripts/measure_extraction.py` inside the API image on a 4-vCPU
+Linux cloud container, over the 14 committed extraction fixtures.
+
+| Limits | Time per image | Peak memory | Result |
+| --- | --- | --- | --- |
+| None (4 vCPU) | 1.0 to 2.2 s | 555 MB one at a time; 703 MB with two at once | Fits a host with about 1 GB |
+| 512 MB, 0.1 CPU (Render free) | 49 to 93 s on the 8 images read before the run was stopped | 511 MB | Every image passes the 15 s limit, so every read would answer `extraction_timeout` |
+
+So the free API host cannot read images. Following D3, production runs the
+API with `EXTRACTION_IMAGES=false` and the web app with
+`TIMETABLE_IMAGE_IMPORT=off`: image reads answer `503 extraction_unavailable`
+and the import panel offers pasted text only. INPUT-01 is therefore recorded
+as missed on the deployed beta, while it remains tested in CI. A host with
+about 1 GB and a full CPU (for example Google Cloud Run, which needs a card)
+would restore it.
+
+The same container also ran the engine benchmark
+(`scripts/benchmark_availability.py --repeats 10`) at 512 MB and 0.1 CPU:
+typical median 6.5 ms and p95 96.0 ms; heavy (50 people, 31 days) median
+998.5 ms and p95 1,102.3 ms. This is the engine alone, without the database
+or network; the deployed measurement in 035f decides NFR-04.

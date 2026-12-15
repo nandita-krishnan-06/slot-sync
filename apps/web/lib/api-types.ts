@@ -6153,7 +6153,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description extraction_busy or extraction_timeout */
+      /** @description extraction_busy, extraction_timeout, or extraction_unavailable when image reading is switched off */
       503: {
         headers: {
           [name: string]: unknown;

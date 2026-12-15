@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
+from app.core.config import get_settings
 from app.db.session import DbSession
 from app.extraction import limits
 from app.extraction import service as extraction
@@ -151,7 +152,10 @@ async def _run_ocr(data: bytes) -> Proposal:
         413: {"description": "too_large (over 8 MB) or too_many_pixels"},
         415: {"description": "unsupported_type (PNG, JPEG or WebP only)"},
         422: {"description": "unreadable (a damaged or truncated image)"},
-        503: {"description": "extraction_busy or extraction_timeout"},
+        503: {
+            "description": "extraction_busy, extraction_timeout, or "
+            "extraction_unavailable when image reading is switched off"
+        },
     },
     openapi_extra={
         "requestBody": {
@@ -174,6 +178,9 @@ async def extract_from_image(
     `layout: "not_recognised"` with no classes, never a guess.
     """
     started = time.monotonic()
+    if not get_settings().extraction_images:
+        # Before the rate limit and the body: a switched-off reader costs nothing.
+        raise error(503, "extraction_unavailable")
     _rate_limit(limits.image_limiter, me.user_id)
     await run_in_threadpool(_check_semester, db, me.user_id, semester_id)
     # Give the connection back to the pool before the slow part.
