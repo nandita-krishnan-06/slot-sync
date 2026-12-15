@@ -1,10 +1,28 @@
 # SlotSync
 
-SlotSync is a planned, web-first tool that helps college students across Indian universities find when specific people are simultaneously free. Students can select individual friends, people across groups, or a whole group, then make plans outside SlotSync. The project aims to demonstrate full-stack engineering through reliable scheduling, backend authorization, and accessible interfaces.
+**Find when your friends are actually free.** SlotSync is a web app that helps college students across Indian universities see when specific people are free at the same time. Pick friends, people across groups or a whole group, and SlotSync finds the windows when every one of them is known to be free.
 
-**Status:** The walking skeleton (PR #1), the formal PRD, the database and authentication foundation (milestone 5, PRs #4 to #10) and profiles and onboarding (milestone 6, PRs #11 to #15) are complete. Students sign up with email and password or Google, complete a short onboarding wizard (name, permanent username, university), and reach a protected Home backed by FastAPI and PostgreSQL. Development is functionality first ([decision 048](DECISIONS.md)): friendships and privacy come next. The Common Ground design experiments are preserved on the `experiment/magnetic-field` branch for the visual finishing stage.
+**Status:** the functional MVP and visual finishing are complete (milestones 0 to 17, 80 merged pull requests). MVP release validation (milestone 18) is next. See the [roadmap](ROADMAP.md).
 
-The accepted stack is Next.js App Router with React and TypeScript, Python with FastAPI, PostgreSQL, and Supabase Auth with Google OAuth and email/password. FastAPI owns application logic and authorization in a modular monolith.
+## Highlights
+
+- **Availability engine.** A pure, time-zone-aware interval engine over recurring timetables, holidays, exams, cancellations and private busy blocks. Intervals are half-open, and a person whose timetable isn't confirmed counts as Unknown, never Free.
+- **Privacy and authorization in the backend.** ES256 JWT validation for email/password and Google sign-in, one central privacy policy across friends, blocks and groups, and least-privilege database roles. Busy-block details stay private in API responses, sharing and logs.
+- **Timetable import.** Students can import a timetable from an image (on-server OCR) or pasted text.
+- **Tested end to end.** pytest, Vitest and Playwright suites, database integration tests against a real local Supabase, axe-core WCAG 2.2 accessibility checks and a bundle-size budget, all run in GitHub Actions CI on every pull request.
+- **Documented decisions.** Every design choice is recorded in the [decision register](DECISIONS.md), with product and technical designs alongside.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | Next.js App Router, React, TypeScript, Tailwind CSS |
+| Backend | Python 3.13, FastAPI (modular monolith), OpenAPI-generated TypeScript types |
+| Database | PostgreSQL (Supabase), SQLAlchemy, Alembic migrations |
+| Auth | Supabase Auth: email/password and Google OAuth |
+| Testing and CI | pytest, Vitest, Playwright, axe-core, GitHub Actions |
+
+FastAPI owns application logic and authorization. The Common Ground design experiments are preserved on the `experiment/magnetic-field` branch.
 
 ## Run locally on Windows
 
