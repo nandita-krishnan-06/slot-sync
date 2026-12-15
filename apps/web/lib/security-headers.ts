@@ -23,3 +23,16 @@ export const SECURITY_HEADERS: { key: string; value: string }[] = [
   // Browsers ignore this over plain http, so local development is unaffected.
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
 ];
+
+/**
+ * The commit a deployment was built from, so the release workflow can tell
+ * when the new version is live (Task 035c). Vercel sets VERCEL_GIT_COMMIT_SHA
+ * at build time; the repository is public, so the value is not a secret.
+ */
+export function commitHeaders(
+  commit: string | undefined,
+): { key: string; value: string }[] {
+  return commit && /^[0-9a-f]{7,40}$/.test(commit)
+    ? [{ key: "X-SlotSync-Commit", value: commit }]
+    : [];
+}

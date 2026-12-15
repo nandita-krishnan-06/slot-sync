@@ -5,12 +5,18 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_health_returns_liveness():
+def test_health_returns_liveness(monkeypatch):
+    monkeypatch.delenv("RENDER_GIT_COMMIT", raising=False)
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "commit": "unknown"}
     assert response.headers["content-type"] == "application/json"
+
+
+def test_health_reports_the_deployed_commit(monkeypatch):
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "abc123")
+    assert client.get("/api/v1/health").json()["commit"] == "abc123"
 
 
 def test_health_allows_local_frontend_origin_without_credentials():
