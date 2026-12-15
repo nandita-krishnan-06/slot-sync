@@ -33,6 +33,7 @@ npm-debug.log*
 .vite/
 playwright-report/
 test-results/
+apps/web/screenshots/
 
 # Python
 __pycache__/

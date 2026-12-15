@@ -4,6 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // on localhost:3000 already running. CI's e2e job starts all three.
 export default defineConfig({
   testDir: "./e2e",
+  // Screenshot capture is a review tool, not a test (npm run screenshots).
+  testIgnore: ["screenshots/**"],
   timeout: 60_000,
   retries: 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

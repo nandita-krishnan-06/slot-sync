@@ -1,5 +1,5 @@
 /**
- * Contrast gate for the Common Ground tokens (Task 034a, plan D4).
+ * Contrast gate for the Common Ground tokens (Task 034a, plan D4; AC-26).
  *
  * Reads app/globals.css and checks every foreground and background pair
  * the components are allowed to use against WCAG 2.2 AA: 4.5:1 for text

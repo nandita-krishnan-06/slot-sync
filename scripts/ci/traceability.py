@@ -59,9 +59,12 @@ STATUS: dict[int, tuple[str, str]] = {
         PARTIAL,
         (
             "Desktop and phone navigation, keyboard use of the calendar and of "
-            "every destination are tested. Contrast, reduced motion and a "
-            "keyboard-only transient-error retry in search are checked in the "
-            "milestone 18 accessibility review."
+            "every destination are tested. Automated axe checks (WCAG 2.2 A "
+            "and AA, both themes), token contrast, Pause motion and the "
+            "ambient layer's reduced-motion and hidden-page stops are tested "
+            "(milestone 17). A keyboard-only transient-error retry in search, "
+            "screen reader use and the design review against the approved "
+            "direction are in the milestone 18 accessibility review."
         ),
     ),
     27: (LATER, "Release validation is milestone 18 by definition."),

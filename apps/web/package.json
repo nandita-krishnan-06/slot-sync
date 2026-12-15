@@ -14,6 +14,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "screenshots": "playwright test -c playwright.screenshots.config.ts",
+    "size": "node scripts/bundle-report.mjs --budget",
     "gen:api": "openapi-typescript ../../services/api/openapi.json -o lib/api-types.ts && prettier --write lib/api-types.ts"
   },
   "dependencies": {
@@ -25,6 +27,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@testing-library/dom": "10.4.1",

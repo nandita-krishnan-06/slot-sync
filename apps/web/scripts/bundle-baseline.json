@@ -1,0 +1,97 @@
+{
+  "recorded": "main 11c7113 (before milestone 17), next build, gzip first load",
+  "routes": {
+    "/": {
+      "js": 141466,
+      "css": 6175
+    },
+    "/_global-error": {
+      "js": 133768,
+      "css": 0
+    },
+    "/_not-found": {
+      "js": 137283,
+      "css": 0
+    },
+    "/find": {
+      "js": 144406,
+      "css": 6175
+    },
+    "/forgot-password": {
+      "js": 141468,
+      "css": 6175
+    },
+    "/groups": {
+      "js": 141962,
+      "css": 6175
+    },
+    "/groups/[id]": {
+      "js": 142562,
+      "css": 6175
+    },
+    "/home": {
+      "js": 144185,
+      "css": 6175
+    },
+    "/invite/[token]": {
+      "js": 140641,
+      "css": 6175
+    },
+    "/notifications": {
+      "js": 141785,
+      "css": 6175
+    },
+    "/onboarding": {
+      "js": 144716,
+      "css": 6175
+    },
+    "/people": {
+      "js": 142562,
+      "css": 6175
+    },
+    "/people/[username]": {
+      "js": 141962,
+      "css": 6175
+    },
+    "/profile": {
+      "js": 145975,
+      "css": 6175
+    },
+    "/reset-password": {
+      "js": 141468,
+      "css": 6175
+    },
+    "/settings/notifications": {
+      "js": 141785,
+      "css": 6175
+    },
+    "/settings/privacy": {
+      "js": 141785,
+      "css": 6175
+    },
+    "/sign-in": {
+      "js": 141395,
+      "css": 6175
+    },
+    "/sign-up": {
+      "js": 141395,
+      "css": 6175
+    },
+    "/timetable": {
+      "js": 147484,
+      "css": 6175
+    },
+    "/timetable/busy": {
+      "js": 141785,
+      "css": 6175
+    },
+    "/timetable/exams": {
+      "js": 141785,
+      "css": 6175
+    },
+    "/timetable/semesters/[id]": {
+      "js": 141785,
+      "css": 6175
+    }
+  }
+}
