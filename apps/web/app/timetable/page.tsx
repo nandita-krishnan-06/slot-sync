@@ -1,13 +1,5 @@
 import Link from "next/link";
-import {
-  CARD,
-  DANGER,
-  first,
-  FOCUS,
-  LINK,
-  PRIMARY,
-  SECONDARY,
-} from "@/app/people/ui";
+import { CARD, DANGER, first, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import {
   describePeriod,
@@ -47,6 +39,7 @@ import {
   TimetableNotice,
   TimetableViews,
 } from "./ui";
+import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Timetable · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -54,7 +47,7 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const SELECT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
+const SELECT = INPUT_INLINE;
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -65,7 +58,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             Back to Home
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Timetable</h1>
+        <h1 className={TITLE}>Timetable</h1>
         {children}
       </div>
     </main>
@@ -143,7 +136,7 @@ function PastSemesters({ semesters }: { semesters: Semester[] }) {
   if (past.length === 0) return null;
   return (
     <section aria-labelledby="past-heading" className={CARD}>
-      <h2 id="past-heading" className="text-lg font-semibold">
+      <h2 id="past-heading" className={HEADING}>
         Past semesters
       </h2>
       <ul className="space-y-1" data-testid="past-semesters">
@@ -169,7 +162,7 @@ function ExamsSummary({
   return (
     <section aria-labelledby="exams-heading" className={CARD}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="exams-heading" className="text-lg font-semibold">
+        <h2 id="exams-heading" className={HEADING}>
           Exams
         </h2>
         <Link href="/timetable/exams" className={SECONDARY}>
@@ -179,7 +172,7 @@ function ExamsSummary({
       {periods === null ? (
         <p role="alert">We couldn&apos;t load your exam periods.</p>
       ) : periods.length === 0 ? (
-        <p className="text-slate-700">
+        <p className="text-ink-quiet">
           No exam periods. Add one before exams start: during it your regular
           classes are set aside and only exams count.
         </p>
@@ -256,10 +249,10 @@ export default async function TimetablePage({
       <Shell>
         {notice}
         <section aria-labelledby="start-heading" className={CARD}>
-          <h2 id="start-heading" className="text-lg font-semibold">
+          <h2 id="start-heading" className={HEADING}>
             Start a semester
           </h2>
-          <p className="text-slate-700">
+          <p className="text-ink-quiet">
             Choose your semester&apos;s number, such as 1-2 for first year,
             second semester. It stays active until you end it or start the next
             one.
@@ -310,14 +303,14 @@ export default async function TimetablePage({
         >
           Semester {semester.number}
         </h2>
-        <p className="text-slate-700">Times are in {semester.timezone}.</p>
+        <p className="text-ink-quiet">Times are in {semester.timezone}.</p>
         <Readiness semester={semester} />
         {!semester.ready && !editing && (
           <form action={confirmAction} className="space-y-2">
             <input type="hidden" name="semester" value={semester.id} />
             <input type="hidden" name="revision" value={semester.revision} />
             {classes.length === 0 && (
-              <p className="text-slate-700">
+              <p className="text-ink-quiet">
                 You have no classes. Confirm only if you genuinely have none
                 this semester.
               </p>
@@ -345,7 +338,7 @@ export default async function TimetablePage({
       ) : (
         <section aria-labelledby="classes-heading" className={CARD}>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="classes-heading" className="text-lg font-semibold">
+            <h2 id="classes-heading" className={HEADING}>
               Weekly classes
             </h2>
             <Link href="/timetable?edit=1" className={SECONDARY}>
@@ -374,7 +367,7 @@ export default async function TimetablePage({
       {!editing && <ExamsSummary periods={periods} today={localToday} />}
 
       <section aria-labelledby="settings-heading" className={CARD}>
-        <h2 id="settings-heading" className="text-lg font-semibold">
+        <h2 id="settings-heading" className={HEADING}>
           Semester settings
         </h2>
 
@@ -393,14 +386,14 @@ export default async function TimetablePage({
             Save time zone
           </button>
         </form>
-        <p className="text-sm text-slate-700">
+        <p className={HINT}>
           Classes keep their times when the zone changes, and your timetable
           will need confirming again.
         </p>
 
-        <div className="space-y-2 border-t border-slate-200 pt-3">
+        <div className="space-y-2 border-t border-line pt-3">
           <h3 className="font-semibold">Start next semester</h3>
-          <p className="text-sm text-slate-700">
+          <p className={HINT}>
             Ends semester {semester.number} now and starts an empty one.
             Semester {semester.number} stays read-only in Past semesters.
           </p>
@@ -417,7 +410,7 @@ export default async function TimetablePage({
           </form>
         </div>
 
-        <div className="space-y-2 border-t border-slate-200 pt-3">
+        <div className="space-y-2 border-t border-line pt-3">
           <h3 className="font-semibold">End or delete</h3>
           {confirming === "end" ? (
             <form action={endSemesterAction} className="space-y-2">

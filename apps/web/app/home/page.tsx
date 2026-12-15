@@ -11,15 +11,16 @@ import { getFreeNow } from "@/lib/free-now";
 import { DEFAULT_TIMEZONE, getMyTimetable, readinessOf } from "@/lib/timetable";
 import { FreeNow } from "./free-now";
 import { Today } from "./today";
+import { HEADING, SECTION, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Home · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
 export const dynamic = "force-dynamic";
 
 const PRIMARY_LINK =
-  "inline-block rounded bg-blue-800 px-3 py-1.5 font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+  "inline-block rounded-control bg-accent px-3 py-1.5 font-medium text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const LINK =
-  "text-blue-800 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
+  "text-link underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 export default async function HomePage() {
   const gate = await requireProfile("/home");
@@ -55,7 +56,7 @@ export default async function HomePage() {
       <div className="mx-auto max-w-lg space-y-6">
         {gate.state === "unavailable" ? (
           <>
-            <h1 className="text-3xl font-semibold">Home</h1>
+            <h1 className={TITLE}>Home</h1>
             <p role="alert">
               We could not load your account right now.{" "}
               <a href="/home" className={LINK}>
@@ -71,10 +72,8 @@ export default async function HomePage() {
                 src={photoUrl(gate.profile.photo_url, publicEnv().supabaseUrl)}
               />
               <div>
-                <h1 className="text-3xl font-semibold">
-                  Hi, {gate.profile.display_name}
-                </h1>
-                <p className="text-slate-700">
+                <h1 className={TITLE}>Hi, {gate.profile.display_name}</h1>
+                <p className="text-ink-quiet">
                   <span data-testid="username">@{gate.profile.username}</span>
                   {" · "}
                   {gate.profile.university.name}
@@ -84,9 +83,9 @@ export default async function HomePage() {
 
             <section
               aria-labelledby="setup-heading"
-              className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
+              className={`space-y-3 ${SECTION}`}
             >
-              <h2 id="setup-heading" className="text-lg font-semibold">
+              <h2 id="setup-heading" className={HEADING}>
                 Your setup
               </h2>
               <ol className="space-y-2">
@@ -152,7 +151,7 @@ export default async function HomePage() {
               <Link href="/find" className={PRIMARY_LINK}>
                 Find a time
               </Link>{" "}
-              <span className="text-slate-700">
+              <span className="text-ink-quiet">
                 when friends or a group are all free.
               </span>
             </p>
@@ -175,9 +174,9 @@ export default async function HomePage() {
 
             <section
               aria-labelledby="groups-heading"
-              className="space-y-3 rounded-lg border border-slate-300 bg-white p-5"
+              className={`space-y-3 ${SECTION}`}
             >
-              <h2 id="groups-heading" className="text-lg font-semibold">
+              <h2 id="groups-heading" className={HEADING}>
                 Your groups
               </h2>
               {groups && !groups.ok ? (
@@ -198,7 +197,7 @@ export default async function HomePage() {
                   ))}
                 </ul>
               ) : (
-                <p className="text-slate-700">
+                <p className="text-ink-quiet">
                   You&apos;re not in any groups yet.
                 </p>
               )}

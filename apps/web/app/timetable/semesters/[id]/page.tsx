@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/session";
 import { getSemester, normalizeSemesterId, weekdayIn } from "@/lib/timetable";
 import { deleteSemesterAction } from "../../actions";
 import { Readiness, readDay, readView, TimetableViews } from "../../ui";
+import { HEADING, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Past semester · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -81,11 +82,11 @@ export default async function PastSemesterPage({
   const basePath = `/timetable/semesters/${id}`;
   return (
     <Shell>
-      <h1 className="text-3xl font-semibold">Semester {semester.number}</h1>
-      <p className="text-slate-700">Times are in {semester.timezone}.</p>
+      <h1 className={TITLE}>Semester {semester.number}</h1>
+      <p className="text-ink-quiet">Times are in {semester.timezone}.</p>
       <Readiness semester={semester} />
       <section aria-labelledby="classes-heading" className={CARD}>
-        <h2 id="classes-heading" className="text-lg font-semibold">
+        <h2 id="classes-heading" className={HEADING}>
           Weekly classes
         </h2>
         <TimetableViews
@@ -99,7 +100,7 @@ export default async function PastSemesterPage({
         />
       </section>
       <section aria-labelledby="delete-heading" className={CARD}>
-        <h2 id="delete-heading" className="text-lg font-semibold">
+        <h2 id="delete-heading" className={HEADING}>
           Delete
         </h2>
         {first(query.confirm) === "delete" ? (

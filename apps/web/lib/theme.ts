@@ -4,19 +4,17 @@
  * The choice lives in a cookie on this device, so the server can put the
  * right data-theme on <html> before anything paints: no flash, no inline
  * script and no database change. The switch itself arrives with the
- * application shell (034b).
+ * application shell.
  *
- * Until every page uses the Common Ground tokens (034c to 034e), the
- * default stays light: pages that still use fixed slate and white classes
- * would otherwise turn into light islands on a dark page. Task 034e
- * changes DEFAULT_THEME to "system".
+ * Without a choice the app follows the device (Task 034e). Until then the
+ * default was light, while some pages still used fixed palette classes.
  */
 export const THEME_COOKIE = "slotsync-theme";
 
 export const THEMES = ["light", "dark", "system"] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const DEFAULT_THEME: Theme = "light";
+export const DEFAULT_THEME: Theme = "system";
 
 /** Reads the cookie value, falling back to the default for anything else. */
 export function parseTheme(value: string | undefined | null): Theme {

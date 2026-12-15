@@ -9,6 +9,7 @@ import {
   type TimetableClass,
 } from "@/lib/timetable";
 import { isTimetableNoticeCode, TIMETABLE_NOTICES } from "./notices";
+import { HEADING, LABEL } from "@/components/ui";
 
 /** The result of the last timetable action, read from the URL's notice. */
 export function TimetableNotice({ code }: { code: string | undefined }) {
@@ -20,8 +21,8 @@ export function TimetableNotice({ code }: { code: string | undefined }) {
       data-testid="notice"
       className={
         notice.tone === "error"
-          ? "rounded border border-red-700 bg-red-50 p-3 text-red-900"
-          : "rounded border border-slate-400 bg-white p-3"
+          ? "rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+          : "rounded-r-control border-l-4 border-indigo bg-sheet px-4 py-3"
       }
     >
       {notice.text}
@@ -47,7 +48,7 @@ export function Readiness({ semester }: { semester: Semester }) {
     return (
       <p
         data-testid="readiness"
-        className="rounded border border-slate-400 bg-slate-100 p-3"
+        className="rounded-control border border-control bg-sheet p-3"
       >
         <strong>Ended</strong>
         {semester.ended_at &&
@@ -60,7 +61,7 @@ export function Readiness({ semester }: { semester: Semester }) {
     return (
       <p
         data-testid="readiness"
-        className="rounded border border-green-800 bg-green-50 p-3"
+        className="rounded-r-control border-l-4 border-success bg-success-surface px-4 py-3"
       >
         <strong>Confirmed complete</strong>
         {semester.confirmed_at &&
@@ -73,7 +74,7 @@ export function Readiness({ semester }: { semester: Semester }) {
   return (
     <p
       data-testid="readiness"
-      className="rounded border border-amber-700 bg-amber-50 p-3"
+      className="rounded-r-control border-l-4 border-warning bg-warning-surface px-4 py-3"
     >
       <strong>Not confirmed yet.</strong> Until you confirm that your timetable
       is complete, your free time counts as unknown, including when friends look
@@ -120,15 +121,15 @@ export function WeekGrid({
             <section key={day} aria-labelledby={`grid-${day}`}>
               <h3
                 id={`grid-${day}`}
-                className="border-b border-slate-300 pb-1 text-sm font-semibold"
+                className="border-b border-line pb-1 text-sm font-semibold"
               >
                 {day}
               </h3>
               {today.length === 0 ? (
-                <p className="pt-2 text-xs text-slate-600">No classes</p>
+                <p className="pt-2 text-xs text-ink-quiet">No classes</p>
               ) : (
                 <ol
-                  className="relative rounded bg-slate-100"
+                  className="relative rounded-control bg-sheet"
                   style={{ height }}
                 >
                   {today.map((c) => {
@@ -137,18 +138,18 @@ export function WeekGrid({
                     return (
                       <li
                         key={c.id}
-                        className="absolute inset-x-0.5 overflow-hidden rounded border border-blue-900 bg-blue-50 p-1 text-xs leading-tight"
+                        className="absolute inset-x-0.5 overflow-hidden rounded-control border-l-2 border-accent bg-[color-mix(in_srgb,var(--cg-blue)_28%,var(--cg-raised))] p-1 text-xs leading-tight text-ink"
                         style={{
                           top: (start - low) * PX_PER_MINUTE,
                           height: Math.max((end - start) * PX_PER_MINUTE, 18),
                         }}
                       >
-                        <span className="block font-medium">
+                        <span className={LABEL}>
                           {c.start}–{c.end}
                         </span>
                         <span className="block">{c.subject}</span>
                         {c.classroom && (
-                          <span className="block text-slate-700">
+                          <span className="block text-ink-quiet">
                             {c.classroom}
                           </span>
                         )}
@@ -187,10 +188,10 @@ export function DayAgenda({
               <Link
                 href={hrefFor(index + 1)}
                 aria-current={index + 1 === day ? "page" : undefined}
-                className={`rounded border px-2 py-1 text-sm ${FOCUS} ${
+                className={`rounded-control border px-2 py-1 text-sm ${FOCUS} ${
                   index + 1 === day
-                    ? "border-blue-900 bg-blue-900 font-semibold text-white"
-                    : "border-slate-400"
+                    ? "border-accent bg-accent-hover font-semibold text-on-accent"
+                    : "border-control"
                 }`}
               >
                 {name.slice(0, 3)}
@@ -199,21 +200,21 @@ export function DayAgenda({
           ))}
         </ul>
       </nav>
-      <h3 className="text-lg font-semibold">{weekdayName(day)}</h3>
+      <h3 className={HEADING}>{weekdayName(day)}</h3>
       {today.length === 0 ? (
-        <p className="text-slate-700">No classes on {weekdayName(day)}.</p>
+        <p className="text-ink-quiet">No classes on {weekdayName(day)}.</p>
       ) : (
         <ol className="space-y-2">
           {today.map((c) => (
             <li
               key={c.id}
-              className="rounded border border-slate-300 bg-white p-3"
+              className="rounded-control border border-line bg-raised p-3"
             >
               <p className="font-medium">
                 {c.start}–{c.end}
               </p>
               <p>{c.subject}</p>
-              {c.classroom && <p className="text-slate-700">{c.classroom}</p>}
+              {c.classroom && <p className="text-ink-quiet">{c.classroom}</p>}
             </li>
           ))}
         </ol>
@@ -253,7 +254,7 @@ export function TimetableViews({
   return (
     <div className="space-y-3">
       <p className="flex gap-4 text-sm">
-        <span className="text-slate-700">View:</span>
+        <span className="text-ink-quiet">View:</span>
         <Link
           href={href({ view: "grid" })}
           aria-current={view === "grid" ? "page" : undefined}

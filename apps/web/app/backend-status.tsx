@@ -102,7 +102,7 @@ export function BackendStatus() {
 
   return (
     <>
-      <p role="status" className="min-h-6 text-slate-800">
+      <p role="status" className="min-h-6 text-ink">
         {connection.status === "failure"
           ? connection.message
           : statusMessages[connection.status]}
@@ -111,7 +111,7 @@ export function BackendStatus() {
         type="button"
         onClick={checkConnection}
         disabled={connection.status === "loading"}
-        className="rounded-md bg-slate-800 px-4 py-2.5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800 disabled:cursor-wait disabled:bg-slate-600"
+        className="rounded-control bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-wait disabled:opacity-60"
       >
         Check backend connection
       </button>

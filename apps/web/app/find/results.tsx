@@ -14,10 +14,11 @@ import {
   type Sort,
   type View,
 } from "@/lib/find";
+import { HEADING, HINT } from "@/components/ui";
 
 const FOCUS =
-  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
-const LINK = `text-blue-800 underline ${FOCUS}`;
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+const LINK = `text-link underline ${FOCUS}`;
 
 /** "Riya's timetable doesn't", "Your timetable doesn't", "Riya's and Omar's timetables don't". */
 export function whoseTimetables(people: string[]): string {
@@ -156,7 +157,7 @@ export function Results({
             ? "1 time when everyone is free"
             : `${windows.length} times when everyone is free`}
       </h2>
-      <p className="text-sm text-slate-700">
+      <p className={HINT}>
         For {listNames(everyone)}, at least{" "}
         {durationText(result.minimum_minutes)}, times in {result.timezone}.
       </p>
@@ -165,21 +166,19 @@ export function Results({
       {query.view === "calendar" && <Calendar result={result} query={query} />}
       {windows.length > 0 && (
         <>
-          {query.view === "calendar" && (
-            <h3 className="text-lg font-semibold">List</h3>
-          )}
+          {query.view === "calendar" && <h3 className={HEADING}>List</h3>}
           <SortLinks query={query} />
           <ol className="space-y-2">
             {windows.map((window) => (
               <li
                 key={window.start}
                 id={`w-${Date.parse(window.start)}`}
-                className="rounded border border-slate-300 bg-white p-3"
+                className="rounded-control border border-line bg-raised p-3"
               >
                 <span className="font-medium">
                   {describeWindow(window, result.timezone)}
                 </span>{" "}
-                <span className="text-slate-700">
+                <span className="text-ink-quiet">
                   ({durationText(windowMinutes(window))})
                 </span>
               </li>

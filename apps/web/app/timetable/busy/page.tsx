@@ -1,13 +1,5 @@
 import Link from "next/link";
-import {
-  CARD,
-  DANGER,
-  first,
-  FOCUS,
-  LINK,
-  PRIMARY,
-  SECONDARY,
-} from "@/app/people/ui";
+import { CARD, DANGER, first, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import {
   BLOCK_MAX_DAYS,
@@ -26,6 +18,7 @@ import {
   replaceBusyBlockAction,
 } from "../changes-actions";
 import { TimetableNotice } from "../ui";
+import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Private commitments · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -33,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const INPUT = `rounded border border-slate-500 px-2 py-1 ${FOCUS}`;
+const INPUT = INPUT_INLINE;
 const PATH = "/timetable/busy";
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -48,7 +41,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             Timetable
           </Link>
         </p>
-        <h1 className="text-3xl font-semibold">Private commitments</h1>
+        <h1 className={TITLE}>Private commitments</h1>
         {children}
       </div>
     </main>
@@ -133,10 +126,10 @@ function BlockList({
   return (
     <ul className="space-y-3" data-testid={testId}>
       {blocks.map((block) => (
-        <li key={block.id} className="space-y-2 border-t border-slate-200 pt-3">
+        <li key={block.id} className="space-y-2 border-t border-line pt-3">
           <p>
             <span className="font-medium">{describeBlock(block)}</span>{" "}
-            <span className="text-slate-700">({block.timezone})</span>
+            <span className="text-ink-quiet">({block.timezone})</span>
             {block.label && <span className="block">{block.label}</span>}
           </p>
           {editing === block.id ? (
@@ -225,7 +218,7 @@ export default async function BusyBlocksPage({
   return (
     <Shell>
       <TimetableNotice code={first(params.notice)} />
-      <p className="text-slate-700">
+      <p className="text-ink-quiet">
         Add things that make you busy outside your timetable, such as a club
         meeting or an appointment. Only you see these details. When others check
         when you&apos;re free, they only ever see that you&apos;re busy, never
@@ -233,10 +226,10 @@ export default async function BusyBlocksPage({
       </p>
 
       <section aria-labelledby="add-heading" className={CARD}>
-        <h2 id="add-heading" className="text-lg font-semibold">
+        <h2 id="add-heading" className={HEADING}>
           Add a commitment
         </h2>
-        <p className="text-sm text-slate-700">
+        <p className={HINT}>
           Times are in {zone}. A commitment can run overnight or over several
           days, up to {BLOCK_MAX_DAYS}.
         </p>
@@ -261,11 +254,11 @@ export default async function BusyBlocksPage({
           return (
             <>
               <section aria-labelledby="upcoming-heading" className={CARD}>
-                <h2 id="upcoming-heading" className="text-lg font-semibold">
+                <h2 id="upcoming-heading" className={HEADING}>
                   Upcoming
                 </h2>
                 {upcoming.length === 0 ? (
-                  <p className="text-slate-700">No upcoming commitments.</p>
+                  <p className="text-ink-quiet">No upcoming commitments.</p>
                 ) : (
                   <BlockList
                     blocks={upcoming}
@@ -278,7 +271,7 @@ export default async function BusyBlocksPage({
               </section>
               {past.length > 0 && (
                 <section aria-labelledby="past-heading" className={CARD}>
-                  <h2 id="past-heading" className="text-lg font-semibold">
+                  <h2 id="past-heading" className={HEADING}>
                     Past
                   </h2>
                   <BlockList
