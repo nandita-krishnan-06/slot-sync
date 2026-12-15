@@ -15,7 +15,9 @@ import {
   summary,
   type FreeNow as FreeNowData,
 } from "@/lib/free-now";
+import type { MyDay } from "@/lib/exams";
 import { BUTTON_SMALL, HEADING, SECTION } from "@/components/ui";
+import { TimeCanvas } from "@/components/time-canvas/time-canvas";
 
 /**
  * Home's Free Right Now section (Task 031d; NOW-01 to NOW-03, AC-20, AC-21).
@@ -43,11 +45,14 @@ type Snapshot = { data: FreeNowData; receivedAt: number };
 export function FreeNow({
   initial,
   timeZone,
+  day = null,
   clock = () => performance.now(),
   fetchImpl = (input, init) => fetch(input, init),
 }: {
   initial: FreeNowData | null;
   timeZone: string;
+  /** Today from GET /me/day, drawn on the Time Canvas above this list. */
+  day?: MyDay | null;
   /** A monotonic clock in milliseconds; injectable for tests. */
   clock?: () => number;
   fetchImpl?: typeof fetch;
@@ -150,6 +155,12 @@ export function FreeNow({
     </button>
   );
 
+  // What the Time Canvas draws: the same friends as the list, or none
+  // when the list is hidden (plan D6: the canvas shows only this data).
+  let canvasNow: number | null = null;
+  let canvasFree: ReturnType<typeof stillFree> = [];
+  let checkedAtText: string | null = null;
+
   let body: React.ReactNode;
   if (!snap) {
     body = (
@@ -179,6 +190,9 @@ export function FreeNow({
     } else {
       const now = serverNow(snap.data, elapsed);
       const free = stillFree(snap.data, elapsed);
+      canvasNow = now;
+      canvasFree = free;
+      checkedAtText = checkedAt;
       body = (
         <>
           <p aria-live="polite" data-testid="free-now-summary">
@@ -220,7 +234,7 @@ export function FreeNow({
     }
   }
 
-  return (
+  const section = (
     <section
       aria-labelledby="free-now-heading"
       className={`space-y-3 ${SECTION}`}
@@ -231,5 +245,18 @@ export function FreeNow({
       </h2>
       {body}
     </section>
+  );
+  if (!day) return section;
+  return (
+    <>
+      <TimeCanvas
+        day={day}
+        nowMs={canvasNow}
+        free={canvasFree}
+        stale={failures > 0 && canvasFree.length > 0}
+        checkedAt={checkedAtText}
+      />
+      {section}
+    </>
   );
 }
