@@ -190,7 +190,10 @@
   }
 }
 
-/* Every transition and animation stops for people who ask for less motion. */
+/*
+ * Every transition and animation stops for people who ask for less motion,
+ * on the device or with Pause motion in the shell (data-motion, Task 034h).
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -200,4 +203,29 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+[data-motion="paused"] *,
+[data-motion="paused"] *::before,
+[data-motion="paused"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+[data-motion="paused"]::view-transition-group(*),
+[data-motion="paused"]::view-transition-old(*),
+[data-motion="paused"]::view-transition-new(*) {
+  animation: none !important;
+}
+
+/* Page cross-fade on navigation, short and quiet. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }

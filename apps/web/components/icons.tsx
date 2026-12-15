@@ -1,6 +1,6 @@
 /**
  * Line icons from the Common Ground V2 prototype (experiment/magnetic-field,
- * app/v2/symbols.tsx), plus "system". Always decorative: the control that
+ * app/v2/symbols.tsx), plus "system", "pause" and "play". Always decorative: the control that
  * holds an icon carries the accessible name.
  */
 const PATHS = {
@@ -12,6 +12,8 @@ const PATHS = {
   moon: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
   sun: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 1v3m0 16v3M1 12h3m16 0h3",
   system: "M3 4h18v12H3ZM8 20h8m-4-4v4",
+  pause: "M9 5v14m6-14v14",
+  play: "M7 4.5v15l12-7.5Z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
 import { BrandMark, Wordmark } from "@/components/brand";
+import { MotionSwitch } from "@/components/motion-switch";
 import { NotificationsLink } from "@/components/notifications-link";
 import { PrimaryNav } from "@/components/primary-nav";
 import { ThemeSwitch } from "@/components/theme-switch";
@@ -91,11 +92,14 @@ export async function AppShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="order-2 ml-auto flex items-center md:order-3 md:ml-0 md:border-l md:border-line md:pl-3">
             <ThemeSwitch />
+            <MotionSwitch />
           </div>
         </div>
       </header>
       <div id="content" tabIndex={-1} className="pb-20 md:ml-52 md:pb-0">
-        {children}
+        {/* Navigations cross-fade the page (Task 034h); browsers without
+            view transitions, reduced motion and Pause motion skip it. */}
+        <ViewTransition>{children}</ViewTransition>
       </div>
     </div>
   );

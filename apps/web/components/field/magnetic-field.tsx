@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { mountField } from "@/lib/field/controller";
 import type { Theme } from "@/lib/field/materials";
+import { motionPaused } from "@/lib/motion";
 import { height, width } from "@/lib/field/simulation";
 import "./magnetic-field.css";
 
@@ -34,14 +35,23 @@ export function MagneticField({ ids }: { ids: number[] }) {
   useEffect(() => {
     const svg = stage.current;
     if (!svg) return;
-    const f = mountField(svg, initial.current, currentTheme());
+    const root = document.documentElement;
+    const f = mountField(
+      svg,
+      initial.current,
+      currentTheme(),
+      motionPaused(root),
+    );
     field.current = f;
-    // Follow theme changes from the switch and from the device.
-    const sync = () => f.setTheme(currentTheme());
+    // Follow the theme and Pause motion switches, and the device.
+    const sync = () => {
+      f.setTheme(currentTheme());
+      f.setPaused(motionPaused(root));
+    };
     const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, {
+    observer.observe(root, {
       attributes: true,
-      attributeFilter: ["data-theme"],
+      attributeFilter: ["data-theme", "data-motion"],
     });
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");
     scheme.addEventListener("change", sync);

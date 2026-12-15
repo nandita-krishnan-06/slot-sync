@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
+import { MOTION_COOKIE, parseMotion } from "@/lib/motion";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import "./globals.css";
 
@@ -36,11 +37,14 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const jar = await cookies();
+  const theme = parseTheme(jar.get(THEME_COOKIE)?.value);
+  const motion = parseMotion(jar.get(MOTION_COOKIE)?.value);
   return (
     <html
       lang="en"
       data-theme={theme}
+      data-motion={motion}
       className={`${manrope.variable} ${fraunces.variable}`}
     >
       <body>{children}</body>
