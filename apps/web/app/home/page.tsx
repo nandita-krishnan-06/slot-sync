@@ -53,7 +53,7 @@ export default async function HomePage() {
 
   return (
     <main className="px-5 py-10 sm:py-14">
-      <div className="mx-auto max-w-lg space-y-6">
+      <div className="mx-auto max-w-2xl space-y-6">
         {gate.state === "unavailable" ? (
           <>
             <h1 className={TITLE}>Home</h1>
@@ -159,6 +159,7 @@ export default async function HomePage() {
             <FreeNow
               initial={freeNow?.ok ? freeNow.value : null}
               timeZone={semester?.timezone ?? DEFAULT_TIMEZONE}
+              day={day?.ok ? day.value : null}
             />
 
             {day?.ok ? (
