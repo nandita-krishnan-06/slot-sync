@@ -169,3 +169,91 @@ def from_slots(phrases: list[Phrase]) -> list[ProposedClass] | None:
                 )
             )
     return classes or None
+
+
+def _label(cell: str, pattern: re.Pattern) -> str | None:
+    text = cell.strip()
+    return text.lower() if pattern.match(text) else None
+
+
+def _is_label(cell: str) -> bool:
+    text = cell.strip()
+    return bool(
+        day_alone(text) is not None
+        or _KIND.match(text)
+        or _START.match(text)
+        or _END.match(text)
+    )
+
+
+def from_slot_matrix(m: list[list[str]]) -> list[ProposedClass] | None:
+    """The same slot grid, pasted as text (tab-separated cells).
+
+    A web table copied to the clipboard drops cells that span rows, so
+    "MON THEORY ..." is followed by "LAB ...", and "THEORY Start ..." by
+    "End ...". Each row therefore names its day, kind and Start/End only when
+    it changes; the cells after those labels line up column by column.
+    """
+    times: dict[str, dict[str, list[int | None]]] = {}
+    data: list[tuple[int, str, list[str]]] = []
+    day: int | None = None
+    kind: str | None = None
+    for row in m:
+        cells = list(row)
+        while cells and not cells[-1].strip():
+            cells.pop()
+        if not cells:
+            continue
+        i = 0
+        # a browser may keep a spanned cell as an empty one instead
+        while i + 1 < len(cells) and not cells[i].strip() and _is_label(cells[i + 1]):
+            i += 1
+        if (d := day_alone(cells[i])) is not None:
+            day, i = d, i + 1
+        if i < len(cells) and (k := _label(cells[i], _KIND)):
+            kind, i = k, i + 1
+        edge = None
+        if i < len(cells) and (
+            _START.match(cells[i].strip()) or _END.match(cells[i].strip())
+        ):
+            edge, i = cells[i].strip().lower(), i + 1
+        if kind is None:
+            return None
+        values = cells[i:]
+        if edge is not None:
+            if day is not None:
+                return None  # timing rows come before the days
+            times.setdefault(kind, {})[edge] = [_minutes(v) for v in values]
+        elif day is not None:
+            data.append((day, kind, values))
+    complete = {
+        k: list(zip(v["start"], v["end"], strict=False))
+        for k, v in times.items()
+        if "start" in v and "end" in v
+    }
+    if len(complete) < 2 or len({d for d, _k, _v in data}) < 2:
+        return None
+
+    classes: list[ProposedClass] = []
+    for weekday, kind, values in data:
+        slots = complete.get(kind)
+        if slots is None:
+            continue
+        for col, value in enumerate(values):
+            m_ = _REGISTERED.match(re.sub(r"\s+", "", value).upper())
+            if not m_ or col >= len(slots):
+                continue
+            start, end = slots[col]
+            if start is None or end is None or end <= start:
+                continue
+            classes.append(
+                ProposedClass(
+                    weekday,
+                    start,
+                    end,
+                    f"{m_['course']}-{m_['kind']}",
+                    m_["venue"],
+                    set(),
+                )
+            )
+    return classes or None

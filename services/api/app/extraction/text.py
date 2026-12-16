@@ -17,6 +17,7 @@ from app.extraction.clock import day_alone, find_ranges, single_range
 from app.extraction.grid import Cell, Grid, interpret
 from app.extraction.lines import parse_lines
 from app.extraction.model import Proposal, ProposedClass
+from app.extraction.slots import from_slot_matrix
 
 MAX_CHARS = 20_000
 
@@ -184,7 +185,10 @@ def extract_text(text: str) -> Proposal:
     records = _records(text) or _schedule_records(text)
     if records:
         return Proposal("table_export", records, words)
-    if (m := _matrix(text)) and (got := _grid_from_matrix(m)):
+    m = _matrix(text)
+    if m and (slots := from_slot_matrix(m)):
+        return Proposal("grid_days_as_rows", slots, words)
+    if m and (got := _grid_from_matrix(m)):
         grid, layout = got
         classes = interpret(grid)
         if classes:
