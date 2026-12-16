@@ -36,6 +36,7 @@ import {
   SECONDARY,
 } from "./ui";
 import { HEADING, HINT, INPUT_INLINE, LABEL, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "People · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -131,9 +132,7 @@ export default async function PeoplePage({
               placeholder="username"
               className={`min-w-0 flex-1 ${INPUT_INLINE}`}
             />
-            <button type="submit" className={PRIMARY}>
-              Find
-            </button>
+            <SubmitButton className={PRIMARY}>Find</SubmitButton>
           </form>
           {query && !username && (
             <p role="alert">
@@ -189,9 +188,9 @@ export default async function PeoplePage({
                     } sent through it`}
                   </p>
                   <form action={withdrawPersonalLinkAction}>
-                    <button type="submit" className={SECONDARY}>
+                    <SubmitButton className={SECONDARY}>
                       Withdraw link
-                    </button>
+                    </SubmitButton>
                   </form>
                 </div>
               )}
@@ -219,9 +218,9 @@ export default async function PeoplePage({
                     ))}
                   </select>
                 </div>
-                <button type="submit" className={PRIMARY}>
+                <SubmitButton className={PRIMARY}>
                   {myLink ? "Make a new link" : "Create my link"}
-                </button>
+                </SubmitButton>
               </form>
               {myLink && (
                 <p className={HINT}>

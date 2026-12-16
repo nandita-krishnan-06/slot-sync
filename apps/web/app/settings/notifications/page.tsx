@@ -9,6 +9,7 @@ import {
 import { requireProfile } from "@/lib/session";
 import { savePreferencesAction } from "@/app/notifications/actions";
 import { CHECK, Callout, HEADING, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Notification settings · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -82,9 +83,7 @@ export default async function NotificationSettingsPage({
                 </label>
               ))}
             </fieldset>
-            <button type="submit" className={PRIMARY}>
-              Save
-            </button>
+            <SubmitButton className={PRIMARY}>Save</SubmitButton>
           </form>
         )}
       </div>

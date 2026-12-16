@@ -6,6 +6,7 @@ import { requireProfile } from "@/lib/session";
 import { createGroupAction } from "./actions";
 import { GroupNotice } from "./ui";
 import { HEADING, INPUT_INLINE, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Groups · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -109,9 +110,7 @@ export default async function GroupsPage({
             placeholder="Group name"
             className={`min-w-0 flex-1 ${INPUT_INLINE}`}
           />
-          <button type="submit" className={PRIMARY}>
-            Create
-          </button>
+          <SubmitButton className={PRIMARY}>Create</SubmitButton>
         </form>
       </section>
     </Shell>

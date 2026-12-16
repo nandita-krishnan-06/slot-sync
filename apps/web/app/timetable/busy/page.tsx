@@ -19,6 +19,7 @@ import {
 } from "../changes-actions";
 import { TimetableNotice } from "../ui";
 import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Private commitments · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -138,9 +139,7 @@ function BlockList({
               <input type="hidden" name="timezone" value={block.timezone} />
               <BlockFields block={block} today={today} />
               <div className="flex gap-3">
-                <button type="submit" className={PRIMARY}>
-                  Save commitment
-                </button>
+                <SubmitButton className={PRIMARY}>Save commitment</SubmitButton>
                 <Link href={PATH} className={LINK}>
                   Cancel
                 </Link>
@@ -151,9 +150,7 @@ function BlockList({
               <input type="hidden" name="block" value={block.id} />
               <p>Delete this commitment?</p>
               <div className="flex gap-3">
-                <button type="submit" className={DANGER}>
-                  Yes, delete
-                </button>
+                <SubmitButton className={DANGER}>Yes, delete</SubmitButton>
                 <Link href={PATH} className={LINK}>
                   Cancel
                 </Link>
@@ -235,9 +232,7 @@ export default async function BusyBlocksPage({
         </p>
         <form action={addBusyBlockAction} className="space-y-3">
           <BlockFields today={today} />
-          <button type="submit" className={SECONDARY}>
-            Add commitment
-          </button>
+          <SubmitButton className={SECONDARY}>Add commitment</SubmitButton>
         </form>
       </section>
 

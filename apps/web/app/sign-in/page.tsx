@@ -3,6 +3,7 @@ import { AuthForm } from "@/app/auth/auth-form";
 import { signIn, signInWithGoogle } from "@/app/auth/actions";
 import { safeNextPath } from "@/lib/safe-redirect";
 import { BUTTON_SECONDARY, LINK, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Sign in · SlotSync" };
 
@@ -33,9 +34,9 @@ export default async function SignInPage({
           </p>
         ) : null}
         <form action={signInWithGoogle}>
-          <button type="submit" className={`${BUTTON_SECONDARY} w-full`}>
+          <SubmitButton className={`${BUTTON_SECONDARY} w-full`}>
             Continue with Google
-          </button>
+          </SubmitButton>
         </form>
         <p className="text-center text-sm text-ink-quiet">or use your email</p>
         <AuthForm

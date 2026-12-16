@@ -24,6 +24,7 @@ import {
   SECTION,
   TITLE,
 } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Your profile · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -118,15 +119,15 @@ export default async function ProfilePage({
                 className="space-y-3"
               >
                 <PhotoPicker />
-                <button type="submit" className={BUTTON}>
+                <SubmitButton className={BUTTON}>
                   {ownPhoto ? "Replace photo" : "Save photo"}
-                </button>
+                </SubmitButton>
               </form>
               {ownPhoto && (
                 <form action={removePhotoAction}>
-                  <button type="submit" className={BUTTON_SECONDARY}>
+                  <SubmitButton className={BUTTON_SECONDARY}>
                     Remove photo
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
               <p data-testid="photo-audience">

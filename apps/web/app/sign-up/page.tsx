@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AuthForm } from "@/app/auth/auth-form";
 import { signInWithGoogle, signUp } from "@/app/auth/actions";
 import { BUTTON_SECONDARY, LINK, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Create an account · SlotSync" };
 
@@ -14,9 +15,9 @@ export default function SignUpPage() {
           Any email address works. A university address is not required.
         </p>
         <form action={signInWithGoogle}>
-          <button type="submit" className={`${BUTTON_SECONDARY} w-full`}>
+          <SubmitButton className={`${BUTTON_SECONDARY} w-full`}>
             Continue with Google
-          </button>
+          </SubmitButton>
         </form>
         <p className="text-center text-sm text-ink-quiet">or use your email</p>
         <AuthForm
