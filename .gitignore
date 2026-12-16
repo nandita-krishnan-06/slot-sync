@@ -74,3 +74,7 @@ pgdata/
 *.suo
 .DS_Store
 Thumbs.db
+
+# Local agent settings and Impeccable consent (per machine)
+.claude/settings.local.json
+.impeccable/config.local.json
