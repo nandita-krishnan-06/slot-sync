@@ -67,7 +67,9 @@ The authoritative scope is [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md), and decisions
 
 - The product name is SlotSync.
 - The visual direction is Common Ground, recorded in [DESIGN.md](DESIGN.md), including the Soft Join wordmark.
-- Voice: between plain and friendly (owner decision, 16 December 2026). Copy is clear and direct first, with a light warmth: friendly phrasing is welcome, but no jokes, slang, emoji or exclamation-heavy cheer. It stays honest about uncertainty and says when something is unknown or stale instead of guessing.
+- Voice: between plain and friendly, with wit (owner decision, 16 December 2026). Copy is clear and direct first, with light warmth and a dry, understated wit where it fits, such as empty states, onboarding and small confirmations. The wit is a light touch: no slang, emoji or exclamation-heavy cheer, and the joke never replaces the information.
+- Keep wit out of errors, access loss, privacy and anything uncertain. In those places, say plainly what happened and what to do next.
+- Copy stays honest about uncertainty: it says when something is unknown or stale instead of guessing.
 
 ## Evidence on Hand
 
