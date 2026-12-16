@@ -18,6 +18,7 @@ import {
   unblockAction,
 } from "./actions";
 import { isNoticeCode, NOTICES } from "./notices";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 // Shared with the rest of the app; the styles live in components/ui
 // (Task 034c).
@@ -49,9 +50,9 @@ export function ActionButton({
     <form action={action}>
       <input type="hidden" name="username" value={username} />
       {from && <input type="hidden" name="from" value={from} />}
-      <button type="submit" aria-label={accessibleName} className={className}>
+      <SubmitButton aria-label={accessibleName} className={className}>
         {label}
-      </button>
+      </SubmitButton>
     </form>
   );
 }

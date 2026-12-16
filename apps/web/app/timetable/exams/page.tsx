@@ -33,6 +33,7 @@ import {
   updatePeriodAction,
 } from "./actions";
 import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Exams · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -247,9 +248,7 @@ function Period({
                   <input type="hidden" name="exam" value={exam.id} />
                   <ExamFields exam={exam} period={period} />
                   <div className="flex gap-3">
-                    <button type="submit" className={PRIMARY}>
-                      Save exam
-                    </button>
+                    <SubmitButton className={PRIMARY}>Save exam</SubmitButton>
                     <Link href={PATH} className={LINK}>
                       Cancel
                     </Link>
@@ -267,13 +266,12 @@ function Period({
                   <form action={removeExamAction}>
                     {hidden}
                     <input type="hidden" name="exam" value={exam.id} />
-                    <button
-                      type="submit"
+                    <SubmitButton
                       className={LINK}
                       aria-label={`Remove ${exam.subject} exam`}
                     >
                       Remove
-                    </button>
+                    </SubmitButton>
                   </form>
                 </div>
               )}
@@ -292,9 +290,7 @@ function Period({
         <form action={addExamAction} className="space-y-3 pt-2">
           {hidden}
           <ExamFields period={period} />
-          <button type="submit" className={SECONDARY}>
-            Add exam
-          </button>
+          <SubmitButton className={SECONDARY}>Add exam</SubmitButton>
         </form>
       </details>
 
@@ -303,11 +299,11 @@ function Period({
           <input type="hidden" name="semester" value={semesterId} />
           <input type="hidden" name="period" value={period.id} />
           <input type="hidden" name="revision" value={period.revision} />
-          <button type="submit" className={PRIMARY}>
+          <SubmitButton className={PRIMARY}>
             {exams.length === 0
               ? "Confirm I have no exams in this period"
               : "Confirm my exams are complete"}
-          </button>
+          </SubmitButton>
         </form>
       )}
 
@@ -317,9 +313,7 @@ function Period({
             {hidden}
             <PeriodFields period={period} />
             <div className="flex gap-3">
-              <button type="submit" className={PRIMARY}>
-                Save dates
-              </button>
+              <SubmitButton className={PRIMARY}>Save dates</SubmitButton>
               <Link href={PATH} className={LINK}>
                 Cancel
               </Link>
@@ -330,9 +324,9 @@ function Period({
             {hidden}
             <p>Delete this exam period and all its exams?</p>
             <div className="flex gap-3">
-              <button type="submit" className={DANGER}>
+              <SubmitButton className={DANGER}>
                 Yes, delete exam period
-              </button>
+              </SubmitButton>
               <Link href={PATH} className={LINK}>
                 Cancel
               </Link>
@@ -454,9 +448,9 @@ export default async function ExamsPage({
               <form action={createPeriodAction} className="space-y-3">
                 <input type="hidden" name="semester" value={semester.id} />
                 <PeriodFields />
-                <button type="submit" className={SECONDARY}>
+                <SubmitButton className={SECONDARY}>
                   Add exam period
-                </button>
+                </SubmitButton>
               </form>
             </section>
           )}

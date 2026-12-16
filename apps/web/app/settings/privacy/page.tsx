@@ -16,6 +16,7 @@ import {
   savePhotoVisibilityAction,
 } from "./actions";
 import { CHECK, Callout, HEADING, INPUT_INLINE, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Privacy · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -133,9 +134,7 @@ export default async function PrivacyPage({
                     </span>
                   </label>
                 </fieldset>
-                <button type="submit" className={PRIMARY}>
-                  Save default
-                </button>
+                <SubmitButton className={PRIMARY}>Save default</SubmitButton>
               </form>
             </section>
 
@@ -180,9 +179,9 @@ export default async function PrivacyPage({
                   can&apos;t see it sees the default picture, so they can&apos;t
                   tell you have one.
                 </p>
-                <button type="submit" className={PRIMARY}>
+                <SubmitButton className={PRIMARY}>
                   Save photo setting
-                </button>
+                </SubmitButton>
               </form>
             </section>
 
@@ -228,13 +227,12 @@ export default async function PrivacyPage({
                               {LEVEL_LABEL.availability}
                             </option>
                           </select>
-                          <button
-                            type="submit"
+                          <SubmitButton
                             aria-label={`Save setting for ${group.name}`}
                             className={PRIMARY}
                           >
                             Save
-                          </button>
+                          </SubmitButton>
                         </form>
                       </li>
                     );
@@ -310,13 +308,12 @@ export default async function PrivacyPage({
                               {LEVEL_LABEL.availability}
                             </option>
                           </select>
-                          <button
-                            type="submit"
+                          <SubmitButton
                             aria-label={`Save setting for ${person.display_name}`}
                             className={PRIMARY}
                           >
                             Save
-                          </button>
+                          </SubmitButton>
                         </form>
                       </li>
                     );

@@ -17,6 +17,7 @@ import {
 } from "./changes-actions";
 import { classLabel } from "./ui";
 import { HEADING, HINT, INPUT_INLINE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 const INPUT = INPUT_INLINE;
 
@@ -113,9 +114,9 @@ export function ScheduleChanges({
                 className={INPUT}
               />
             </label>
-            <button type="submit" className={SECONDARY}>
+            <SubmitButton className={SECONDARY}>
               Mark as not happening
-            </button>
+            </SubmitButton>
           </form>
         )}
         {listed === null ? (
@@ -137,13 +138,12 @@ export function ScheduleChanges({
                   <input type="hidden" name="semester" value={semesterId} />
                   <input type="hidden" name="class" value={c.class_id} />
                   <input type="hidden" name="date" value={c.date} />
-                  <button
-                    type="submit"
+                  <SubmitButton
                     className={LINK}
                     aria-label={`Restore class on ${formatDay(c.date)}`}
                   >
                     Restore
-                  </button>
+                  </SubmitButton>
                 </form>
               </li>
             ))}
@@ -179,9 +179,7 @@ export function ScheduleChanges({
               className={INPUT}
             />
           </label>
-          <button type="submit" className={SECONDARY}>
-            Add holiday
-          </button>
+          <SubmitButton className={SECONDARY}>Add holiday</SubmitButton>
         </form>
         {holidays === null ? (
           <p role="alert">We couldn&apos;t load your holidays.</p>
@@ -198,13 +196,12 @@ export function ScheduleChanges({
                 <form action={deleteHolidayAction}>
                   <input type="hidden" name="semester" value={semesterId} />
                   <input type="hidden" name="holiday" value={h.id} />
-                  <button
-                    type="submit"
+                  <SubmitButton
                     className={LINK}
                     aria-label={`Remove holiday from ${formatDay(h.first_day)}`}
                   >
                     Remove
-                  </button>
+                  </SubmitButton>
                 </form>
               </li>
             ))}

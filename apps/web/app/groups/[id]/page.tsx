@@ -34,6 +34,7 @@ import {
 } from "../actions";
 import { GroupNotice } from "../ui";
 import { HEADING, HINT, INPUT_INLINE, LABEL, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Group · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -73,9 +74,7 @@ function GroupButton({
   return (
     <form action={action}>
       <input type="hidden" name="group" value={group} />
-      <button type="submit" className={className}>
-        {label}
-      </button>
+      <SubmitButton className={className}>{label}</SubmitButton>
     </form>
   );
 }
@@ -234,9 +233,9 @@ export default async function GroupPage({ params, searchParams }: Props) {
               <form action={transferOwnershipAction}>
                 <input type="hidden" name="group" value={group.id} />
                 <input type="hidden" name="username" value={target.username} />
-                <button type="submit" className={PRIMARY}>
+                <SubmitButton className={PRIMARY}>
                   Make {target.display_name} owner
-                </button>
+                </SubmitButton>
               </form>
               <Link href={`/groups/${group.id}`} className={SECONDARY}>
                 Cancel
@@ -259,9 +258,9 @@ export default async function GroupPage({ params, searchParams }: Props) {
               <form action={removeMemberAction}>
                 <input type="hidden" name="group" value={group.id} />
                 <input type="hidden" name="username" value={target.username} />
-                <button type="submit" className={DANGER}>
+                <SubmitButton className={DANGER}>
                   Remove {target.display_name}
-                </button>
+                </SubmitButton>
               </form>
               <Link href={`/groups/${group.id}`} className={SECONDARY}>
                 Cancel
@@ -313,9 +312,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
               <option value="full">{LEVEL_LABEL.full}</option>
               <option value="availability">{LEVEL_LABEL.availability}</option>
             </select>
-            <button type="submit" className={PRIMARY}>
-              Save group setting
-            </button>
+            <SubmitButton className={PRIMARY}>Save group setting</SubmitButton>
           </form>
         )}
       </section>
@@ -356,13 +353,12 @@ export default async function GroupPage({ params, searchParams }: Props) {
                     <form action={revokeInviteAction}>
                       <input type="hidden" name="group" value={group.id} />
                       <input type="hidden" name="invite" value={invite.id} />
-                      <button
-                        type="submit"
+                      <SubmitButton
                         aria-label={`Withdraw invitation link ${index + 1}`}
                         className={SECONDARY}
                       >
                         Withdraw
-                      </button>
+                      </SubmitButton>
                     </form>
                   )}
                 </div>
@@ -413,9 +409,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 ))}
               </select>
             </div>
-            <button type="submit" className={PRIMARY}>
-              Create link
-            </button>
+            <SubmitButton className={PRIMARY}>Create link</SubmitButton>
           </form>
         )}
       </section>
@@ -440,9 +434,7 @@ export default async function GroupPage({ params, searchParams }: Props) {
                 autoComplete="off"
                 className={`min-w-0 flex-1 ${INPUT_INLINE}`}
               />
-              <button type="submit" className={PRIMARY}>
-                Save name
-              </button>
+              <SubmitButton className={PRIMARY}>Save name</SubmitButton>
               <Link href={`/groups/${group.id}`} className={SECONDARY}>
                 Cancel
               </Link>

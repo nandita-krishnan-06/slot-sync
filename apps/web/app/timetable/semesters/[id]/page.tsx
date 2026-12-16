@@ -7,6 +7,7 @@ import { getSemester, normalizeSemesterId, weekdayIn } from "@/lib/timetable";
 import { deleteSemesterAction } from "../../actions";
 import { Readiness, readDay, readView, TimetableViews } from "../../ui";
 import { HEADING, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Past semester · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -111,9 +112,9 @@ export default async function PastSemesterPage({
               can&apos;t be undone.
             </p>
             <div className="flex gap-3">
-              <button type="submit" className={DANGER}>
+              <SubmitButton className={DANGER}>
                 Yes, delete semester
-              </button>
+              </SubmitButton>
               <Link href={basePath} className={LINK}>
                 Cancel
               </Link>

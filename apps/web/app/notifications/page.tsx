@@ -27,6 +27,7 @@ import {
   openNotificationAction,
 } from "./actions";
 import { Callout, HEADING, HINT, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Notifications · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -81,21 +82,19 @@ function Item({ item }: { item: Notification }) {
           <form action={openNotificationAction}>
             <input type="hidden" name="id" value={item.id} />
             <input type="hidden" name="href" value={href} />
-            <button type="submit" className={SECONDARY}>
+            <SubmitButton className={SECONDARY}>
               {item.link === "group"
                 ? "Open group"
                 : item.link === "requests"
                   ? "See requests"
                   : "View profile"}
-            </button>
+            </SubmitButton>
           </form>
         )}
         {!item.read && !item.respond && (
           <form action={markReadAction}>
             <input type="hidden" name="id" value={item.id} />
-            <button type="submit" className={SECONDARY}>
-              Mark as read
-            </button>
+            <SubmitButton className={SECONDARY}>Mark as read</SubmitButton>
           </form>
         )}
       </div>
@@ -164,9 +163,9 @@ export default async function NotificationsPage({
               {items.some((n) => !n.read) && (
                 <form action={markAllReadAction}>
                   <input type="hidden" name="up_to" value={items[0].id} />
-                  <button type="submit" className={SECONDARY}>
+                  <SubmitButton className={SECONDARY}>
                     Mark all as read
-                  </button>
+                  </SubmitButton>
                 </form>
               )}
             </div>

@@ -1,0 +1,47 @@
+# Keeps the production API awake (Task 036g). Render's free plan puts a
+# service to sleep after 15 minutes without traffic, and the next visitor
+# then waits about a minute for it to wake. A ping every 10 minutes stops
+# that. One always-on free service uses about 744 of the 750 free instance
+# hours Render gives each workspace a month, so this stays free as long as
+# it is the only free service in the workspace.
+#
+# GitHub may start scheduled runs late, or skip them when it is busy, so an
+# occasional cold start can still happen. The health check does not touch
+# the database. The URL is the public API address (not a secret); it is
+# written here because the API_URL variable belongs to the `production`
+# environment, which requires approval for every run.
+name: Keep API awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Forks and copies of the repository don't ping our API.
+    if: github.repository == 'nandita-krishnan-06/slot-sync'
+    env:
+      API_URL: https://slotsync-api-7s65.onrender.com
+    steps:
+      - name: Ping the API health check
+        run: |
+          for attempt in 1 2 3; do
+            # The time shows whether the API was asleep (tens of seconds)
+            # or awake (well under a second).
+            if curl -fsS --max-time 90 -o /dev/null \
+              -w "Answered HTTP %{http_code} in %{time_total}s\n" \
+              "$API_URL/api/v1/health"; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::warning::The API did not answer after 3 tries."

@@ -40,6 +40,7 @@ import {
   TimetableViews,
 } from "./ui";
 import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Timetable · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -266,9 +267,7 @@ export default async function TimetablePage({
                 label="Time zone of your classes"
               />
             </div>
-            <button type="submit" className={PRIMARY}>
-              Start semester
-            </button>
+            <SubmitButton className={PRIMARY}>Start semester</SubmitButton>
           </form>
         </section>
         <PastSemesters semesters={allSemesters} />
@@ -315,11 +314,11 @@ export default async function TimetablePage({
                 this semester.
               </p>
             )}
-            <button type="submit" className={PRIMARY}>
+            <SubmitButton className={PRIMARY}>
               {classes.length === 0
                 ? "Confirm I have no classes"
                 : "Confirm my timetable is complete"}
-            </button>
+            </SubmitButton>
           </form>
         )}
       </section>
@@ -383,9 +382,7 @@ export default async function TimetablePage({
             value={semester.timezone}
             label="Time zone"
           />
-          <button type="submit" className={SECONDARY}>
-            Save time zone
-          </button>
+          <SubmitButton className={SECONDARY}>Save time zone</SubmitButton>
         </form>
         <p className={HINT}>
           Classes keep their times when the zone changes, and your timetable
@@ -405,9 +402,9 @@ export default async function TimetablePage({
             <input type="hidden" name="end_current" value="1" />
             <input type="hidden" name="timezone" value={semester.timezone} />
             <NumberFields suggested={nextNumber(semester)} />
-            <button type="submit" className={SECONDARY}>
+            <SubmitButton className={SECONDARY}>
               Start next semester
-            </button>
+            </SubmitButton>
           </form>
         </div>
 
@@ -431,9 +428,9 @@ export default async function TimetablePage({
                 </p>
               )}
               <div className="flex gap-3">
-                <button type="submit" className={DANGER}>
+                <SubmitButton className={DANGER}>
                   Yes, end semester
-                </button>
+                </SubmitButton>
                 <Link href="/timetable" className={LINK}>
                   Cancel
                 </Link>
@@ -447,9 +444,9 @@ export default async function TimetablePage({
                 can&apos;t be undone.
               </p>
               <div className="flex gap-3">
-                <button type="submit" className={DANGER}>
+                <SubmitButton className={DANGER}>
                   Yes, delete semester
-                </button>
+                </SubmitButton>
                 <Link href="/timetable" className={LINK}>
                   Cancel
                 </Link>

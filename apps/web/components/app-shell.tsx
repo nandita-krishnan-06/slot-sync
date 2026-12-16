@@ -9,6 +9,7 @@ import { ThemeSwitch } from "@/components/theme-switch";
 import { publicEnv } from "@/lib/env";
 import { getUnreadCount } from "@/lib/notifications";
 import { getViewer } from "@/lib/session";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 const SECONDARY =
   "inline-flex min-h-11 items-center rounded-control px-2 text-ink-quiet underline-offset-4 transition-colors duration-(--duration-quick) hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -83,9 +84,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
               </li>
               <li>
                 <form action={signOut}>
-                  <button type="submit" className={SECONDARY}>
-                    Sign out
-                  </button>
+                  <SubmitButton className={SECONDARY}>Sign out</SubmitButton>
                 </form>
               </li>
             </ul>

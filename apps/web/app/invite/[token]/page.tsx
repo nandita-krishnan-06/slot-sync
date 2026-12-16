@@ -18,6 +18,7 @@ import {
 import { getViewer } from "@/lib/session";
 import { acceptInviteAction } from "../actions";
 import { TITLE } from "@/components/ui";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Invitation · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -87,9 +88,9 @@ function PersonalInvite({
             </p>
             <form action={acceptInviteAction}>
               <input type="hidden" name="token" value={token} />
-              <button type="submit" className={PRIMARY}>
+              <SubmitButton className={PRIMARY}>
                 Send friend request
-              </button>
+              </SubmitButton>
             </form>
           </>
         )}
@@ -241,9 +242,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
             <p>You&apos;re already a member.</p>
             <form action={acceptInviteAction}>
               <input type="hidden" name="token" value={token} />
-              <button type="submit" className={SECONDARY}>
-                Open the group
-              </button>
+              <SubmitButton className={SECONDARY}>Open the group</SubmitButton>
             </form>
           </div>
         ) : (
@@ -261,9 +260,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
             </p>
             <form action={acceptInviteAction}>
               <input type="hidden" name="token" value={token} />
-              <button type="submit" className={PRIMARY}>
-                Join group
-              </button>
+              <SubmitButton className={PRIMARY}>Join group</SubmitButton>
             </form>
           </>
         )}
