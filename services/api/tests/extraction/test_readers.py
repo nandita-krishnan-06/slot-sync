@@ -129,3 +129,46 @@ def test_text_that_is_not_a_timetable_is_not_recognised():
 def test_text_length_is_limited():
     with pytest.raises(ValueError):
         extract_text("x" * (MAX_CHARS + 1))
+
+
+# A master grid of slot codes copied from a portal table: cells that span
+# rows (the day, THEORY beside Start/End) are dropped from the clipboard, so
+# a row names only what changes. Codes are made up; the shape is real.
+SLOT_GRID = "\n".join(
+    "\t".join(row)
+    for row in [
+        ["THEORY", "Start", "08:00", "09:00", "-", "Lunch", "14:00", "15:00"],
+        ["End", "08:50", "09:50", "-", "Lunch", "14:50", "15:50"],
+        ["LAB", "Start", "08:00", "08:51", "09:51", "Lunch", "14:00", "14:51"],
+        ["End", "08:50", "09:40", "10:40", "Lunch", "14:50", "15:40"],
+        ["MON", "THEORY", "A1-CRSE101L-TH-RM101-ALL", "B1", "-", "Lunch", "C2", "D2"],
+        ["LAB", "L1", "L2-CRSE102P-LO-LB202-ALL", "L3", "Lunch", "L31", "L32"],
+        ["TUE", "THEORY", "E1", "F1", "-", "Lunch", "G2-CRSE103L-ETH-RM303-ALL", "H2"],
+        ["LAB", "L7", "L8", "L9", "Lunch", "L37", "L38"],
+    ]
+)
+
+
+def test_pasted_slot_grid_uses_the_timings_of_each_kind():
+    proposal = extract_text(SLOT_GRID)
+    got = [
+        (c.weekday, c.start, c.end, c.subject, c.classroom) for c in proposal.classes
+    ]
+    assert got == [
+        (1, 480, 530, "CRSE101L-TH", "RM101"),
+        (1, 531, 580, "CRSE102P-LO", "LB202"),  # lab timings, not theory
+        (2, 840, 890, "CRSE103L-ETH", "RM303"),
+    ]
+    # the bare slot codes are not classes
+    assert all(c.subject and "-" in c.subject for c in proposal.classes)
+
+
+def test_pasted_slot_grid_with_empty_cells_for_spanned_labels():
+    lines = SLOT_GRID.split("\n")
+    lines = [("\t" + ln) if ln.startswith(("End", "LAB\tL")) else ln for ln in lines]
+    proposal = extract_text("\n".join(lines))
+    assert [(c.weekday, c.start) for c in proposal.classes] == [
+        (1, 480),
+        (1, 531),
+        (2, 840),
+    ]
