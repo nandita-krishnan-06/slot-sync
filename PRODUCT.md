@@ -67,7 +67,7 @@ The authoritative scope is [PRODUCT_DESIGN.md](PRODUCT_DESIGN.md), and decisions
 
 - The product name is SlotSync.
 - The visual direction is Common Ground, recorded in [DESIGN.md](DESIGN.md), including the Soft Join wordmark.
-- Voice: **open decision**. The current copy is plain and direct, and honest about uncertainty: it says when something is unknown or stale instead of guessing. No personality words have been confirmed yet.
+- Voice: between plain and friendly (owner decision, 16 December 2026). Copy is clear and direct first, with a light warmth: friendly phrasing is welcome, but no jokes, slang, emoji or exclamation-heavy cheer. It stays honest about uncertainty and says when something is unknown or stale instead of guessing.
 
 ## Evidence on Hand
 
