@@ -88,6 +88,36 @@ export async function signInWithGoogle(): Promise<void> {
   redirect(data.url);
 }
 
+export type IdTokenResult = { ok: true; next: string } | { ok: false };
+
+/**
+ * Finishes Google's own sign-in button (google-button.tsx): Google hands the
+ * browser a signed ID token, and Supabase checks its signature, audience
+ * and nonce before starting a session. `nonce` is the raw value whose hash
+ * Google put in the token, so a token copied from elsewhere is refused.
+ */
+export async function signInWithGoogleIdToken(
+  credential: unknown,
+  nonce: unknown,
+  next: unknown,
+): Promise<IdTokenResult> {
+  if (typeof credential !== "string" || typeof nonce !== "string") {
+    return { ok: false };
+  }
+  if (credential.length > 8192 || nonce.length > 128) return { ok: false };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithIdToken({
+    provider: "google",
+    token: credential,
+    nonce,
+  });
+  if (error) {
+    console.warn("google id token sign-in failed", { code: error.code });
+    return { ok: false };
+  }
+  return { ok: true, next: safeNextPath(next) };
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();

@@ -48,7 +48,7 @@ class SemesterCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     year: int = Field(ge=1, le=6)
-    term: int = Field(ge=1, le=3)
+    term: int = Field(ge=1, le=4)
     timezone: TimeZoneName = DEFAULT_TIMEZONE
     # Start the next semester: end the active one in the same transaction.
     end_current: bool = False

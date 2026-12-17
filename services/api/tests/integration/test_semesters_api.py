@@ -71,7 +71,7 @@ def test_create_with_another_zone(client, make_person):
     "body",
     [
         {"year": 0, "term": 1},
-        {"year": 1, "term": 4},
+        {"year": 1, "term": 5},
         {"year": 1, "term": 1, "timezone": "Asia/Mumbai"},
         {"year": 1, "term": 1, "starts_on": "2027-01-10"},
     ],

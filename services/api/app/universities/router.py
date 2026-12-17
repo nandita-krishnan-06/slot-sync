@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
-from sqlalchemy import case, select
+from sqlalchemy import case, func, or_, select
 
 from app.auth.dependencies import CurrentUser
 from app.db.session import DbSession
@@ -21,9 +21,11 @@ def search_universities(
     _user: CurrentUser,
     db: DbSession,
     q: Annotated[str, Query(max_length=100)] = "",
-    limit: Annotated[int, Query(ge=1, le=20)] = 10,
+    limit: Annotated[int, Query(ge=1, le=500)] = 10,
 ) -> list[University]:
-    """Case-insensitive search of the university list, prefix matches first.
+    """Case-insensitive search of the university list and its short names,
+    prefix matches first. With no query and a large limit it returns the
+    whole list, which the web app filters as the student types (036a).
 
     Signed-in users only: onboarding is the only caller, and requiring a token
     keeps the surface area of anonymous endpoints minimal.
@@ -32,7 +34,13 @@ def search_universities(
     term = q.strip()
     if term:
         pattern = _escape_like(term)
-        query = query.where(University.name.ilike(f"%{pattern}%", escape="\\"))
+        aliases = func.array_to_string(University.aliases, " | ")
+        query = query.where(
+            or_(
+                University.name.ilike(f"%{pattern}%", escape="\\"),
+                aliases.ilike(f"%{pattern}%", escape="\\"),
+            )
+        )
         starts = case((University.name.ilike(f"{pattern}%", escape="\\"), 0), else_=1)
         query = query.order_by(starts, University.name)
     else:

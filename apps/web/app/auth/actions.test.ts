@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const supabase = vi.hoisted(() => ({
-  auth: { signUp: vi.fn(), signInWithPassword: vi.fn() },
+  auth: {
+    signUp: vi.fn(),
+    signInWithPassword: vi.fn(),
+    signInWithIdToken: vi.fn(),
+  },
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => supabase,
@@ -15,7 +19,7 @@ vi.mock("@/lib/env", () => ({
   publicEnv: () => ({ siteUrl: "http://localhost:3000" }),
 }));
 
-import { signIn, signUp } from "./actions";
+import { signIn, signInWithGoogleIdToken, signUp } from "./actions";
 
 function form(email: string, password: string) {
   const data = new FormData();
@@ -73,5 +77,34 @@ describe("signIn", () => {
     const result = await signIn({}, form("a@example.test", "wrong"));
     expect(result.error).toMatch(/incorrect, or the email is not confirmed/);
     expect(result.error).toMatch(/Continue with Google/);
+  });
+});
+
+describe("signInWithGoogleIdToken", () => {
+  it("passes the token and raw nonce to Supabase and keeps next same-origin", async () => {
+    supabase.auth.signInWithIdToken.mockResolvedValueOnce({ error: null });
+    const result = await signInWithGoogleIdToken(
+      "jwt",
+      "raw-nonce",
+      "//evil.example",
+    );
+    expect(supabase.auth.signInWithIdToken).toHaveBeenCalledWith({
+      provider: "google",
+      token: "jwt",
+      nonce: "raw-nonce",
+    });
+    expect(result).toEqual({ ok: true, next: "/home" });
+  });
+
+  it("refuses bad input and reports Supabase failures without detail", async () => {
+    expect(await signInWithGoogleIdToken(42, "n", "/home")).toEqual({
+      ok: false,
+    });
+    supabase.auth.signInWithIdToken.mockResolvedValueOnce({
+      error: { code: "bad_jwt", status: 400 },
+    });
+    expect(await signInWithGoogleIdToken("jwt", "n", "/people")).toEqual({
+      ok: false,
+    });
   });
 });

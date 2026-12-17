@@ -236,6 +236,22 @@ def test_university_search(client, new_user):
     # Prefix matches come first.
     assert names[0].lower().startswith("delhi")
 
+    # Short names and branch campuses (Task 036a).
+    vit = client.get(
+        "/api/v1/universities", params={"q": "vit chennai"}, headers=headers
+    ).json()
+    assert [u["name"] for u in vit] == ["Vellore Institute of Technology, Chennai"]
+    assert vit[0]["aliases"] == ["VIT Chennai"]
+    everything = client.get(
+        "/api/v1/universities", params={"limit": 500}, headers=headers
+    ).json()
+    assert len(everything) > 180
+    assert "BITS Pilani" in next(
+        u["aliases"]
+        for u in everything
+        if u["name"] == "Birla Institute of Technology and Science, Pilani"
+    )
+
     assert (
         client.get("/api/v1/universities", params={"q": "%"}, headers=headers).json()
         == []
@@ -250,7 +266,7 @@ def test_university_search(client, new_user):
     )
     assert (
         client.get(
-            "/api/v1/universities", params={"limit": 21}, headers=headers
+            "/api/v1/universities", params={"limit": 501}, headers=headers
         ).status_code
         == 422
     )

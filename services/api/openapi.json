@@ -2821,7 +2821,7 @@
             "type": "boolean"
           },
           "term": {
-            "maximum": 3.0,
+            "maximum": 4.0,
             "minimum": 1.0,
             "title": "Term",
             "type": "integer"
@@ -3114,6 +3114,13 @@
       },
       "UniversityOut": {
         "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
           "city": {
             "anyOf": [
               {
@@ -3150,7 +3157,8 @@
           "id",
           "name",
           "city",
-          "state"
+          "state",
+          "aliases"
         ],
         "title": "UniversityOut",
         "type": "object"
@@ -7644,7 +7652,7 @@
     },
     "/api/v1/universities": {
       "get": {
-        "description": "Case-insensitive search of the university list, prefix matches first.\n\nSigned-in users only: onboarding is the only caller, and requiring a token\nkeeps the surface area of anonymous endpoints minimal.",
+        "description": "Case-insensitive search of the university list and its short names,\nprefix matches first. With no query and a large limit it returns the\nwhole list, which the web app filters as the student types (036a).\n\nSigned-in users only: onboarding is the only caller, and requiring a token\nkeeps the surface area of anonymous endpoints minimal.",
         "operationId": "search_universities_api_v1_universities_get",
         "parameters": [
           {
@@ -7664,7 +7672,7 @@
             "required": false,
             "schema": {
               "default": 10,
-              "maximum": 20,
+              "maximum": 500,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"

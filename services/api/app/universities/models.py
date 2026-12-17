@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Text, Uuid
+from sqlalchemy import ARRAY, Text, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -20,3 +20,7 @@ class University(Base):
     name: Mapped[str] = mapped_column(Text, unique=True)
     city: Mapped[str | None] = mapped_column(Text)
     state: Mapped[str | None] = mapped_column(Text)
+    # Short forms people search by ("VIT", "IIT Bombay"), Task 036a.
+    aliases: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )

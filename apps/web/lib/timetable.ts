@@ -25,7 +25,7 @@ export const SUBJECT_MAX = 80;
 export const CLASSROOM_MAX = 60;
 export const MAX_CLASSES = 100;
 export const YEARS = [1, 2, 3, 4, 5, 6] as const;
-export const TERMS = [1, 2, 3] as const;
+export const TERMS = [1, 2, 3, 4] as const;
 export const DEFAULT_TIMEZONE = "Asia/Kolkata";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
