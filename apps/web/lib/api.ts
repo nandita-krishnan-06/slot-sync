@@ -253,3 +253,39 @@ export async function updateProfile(
   const profile = parseProfile(json);
   return profile ? { ok: true, profile } : { ok: false, reason: "unavailable" };
 }
+
+export type AccountLookup = "exists" | "missing" | "unknown";
+
+/**
+ * Whether a SlotSync account uses this email (POST /api/v1/accounts/lookup).
+ * No sign-in needed. Any failure, including a sleeping API or the rate
+ * limit, gives "unknown" so callers fall back to their generic message.
+ */
+export async function lookupAccount(
+  apiBaseUrl: string,
+  email: string,
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = 8000,
+): Promise<AccountLookup> {
+  try {
+    const response = await fetchImpl(
+      new URL("/api/v1/accounts/lookup", apiBaseUrl),
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+    );
+    if (!response.ok) return "unknown";
+    const body: unknown = await response.json().catch(() => null);
+    if (!isRecord(body) || typeof body.exists !== "boolean") return "unknown";
+    return body.exists ? "exists" : "missing";
+  } catch {
+    return "unknown";
+  }
+}

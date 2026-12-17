@@ -16,8 +16,13 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 vi.mock("@/lib/env", () => ({
-  publicEnv: () => ({ siteUrl: "http://localhost:3000" }),
+  publicEnv: () => ({
+    siteUrl: "http://localhost:3000",
+    apiBaseUrl: "http://api.test",
+  }),
 }));
+const lookup = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api", () => ({ lookupAccount: lookup }));
 
 import { signIn, signInWithGoogleIdToken, signUp } from "./actions";
 
@@ -36,17 +41,32 @@ beforeEach(() => {
 });
 
 describe("signUp", () => {
-  it("gives the same notice for a new and an existing address", async () => {
-    supabase.auth.signUp.mockResolvedValueOnce({ error: null });
-    const created = await signUp({}, form("new@example.test", PASSWORD));
-
+  it("asks a new address to confirm its email", async () => {
     supabase.auth.signUp.mockResolvedValueOnce({
+      data: { user: { identities: [{ provider: "email" }] } },
+      error: null,
+    });
+    const created = await signUp({}, form("new@example.test", PASSWORD));
+    expect(created.notice).toMatch(/Check your email/);
+    expect(created.error).toBeUndefined();
+  });
+
+  it("says when an account already uses the address", async () => {
+    // With confirmation on, Supabase returns a user with no identities.
+    supabase.auth.signUp.mockResolvedValueOnce({
+      data: { user: { identities: [] } },
+      error: null,
+    });
+    const hidden = await signUp({}, form("taken@example.test", PASSWORD));
+    supabase.auth.signUp.mockResolvedValueOnce({
+      data: { user: null },
       error: { code: "user_already_exists", status: 422 },
     });
-    const existing = await signUp({}, form("taken@example.test", PASSWORD));
-
-    expect(created.notice).toMatch(/Check your email/);
-    expect(existing).toEqual(created);
+    const explicit = await signUp({}, form("taken@example.test", PASSWORD));
+    for (const result of [hidden, explicit]) {
+      expect(result.error).toMatch(/already uses this email/);
+      expect(result.link).toEqual({ href: "/sign-in", label: "Sign in" });
+    }
   });
 
   it("reports rate limits and other failures without details", async () => {
@@ -70,13 +90,43 @@ describe("signUp", () => {
 });
 
 describe("signIn", () => {
-  it("uses one message for every failure and mentions Google", async () => {
+  beforeEach(() => {
     supabase.auth.signInWithPassword.mockResolvedValue({
       error: { code: "invalid_credentials", status: 400 },
     });
+  });
+
+  it("says when no account uses the email and links to sign-up", async () => {
+    lookup.mockResolvedValueOnce("missing");
+    const result = await signIn({}, form(" A@Example.test ", "wrong"));
+    expect(lookup).toHaveBeenCalledWith("http://api.test", "A@Example.test");
+    expect(result.error).toMatch(/couldn't find a SlotSync account/);
+    expect(result.link).toEqual({
+      href: "/sign-up",
+      label: "Create an account",
+    });
+  });
+
+  it("says the password is wrong when the account exists", async () => {
+    lookup.mockResolvedValueOnce("exists");
+    const result = await signIn({}, form("a@example.test", "wrong"));
+    expect(result.error).toMatch(/password is incorrect/);
+    expect(result.error).toMatch(/Continue with Google/);
+  });
+
+  it("keeps the general message when the lookup cannot answer", async () => {
+    lookup.mockResolvedValueOnce("unknown");
     const result = await signIn({}, form("a@example.test", "wrong"));
     expect(result.error).toMatch(/incorrect, or the email is not confirmed/);
-    expect(result.error).toMatch(/Continue with Google/);
+  });
+
+  it("does not look up the email for other failures", async () => {
+    supabase.auth.signInWithPassword.mockResolvedValueOnce({
+      error: { code: "email_not_confirmed", status: 400 },
+    });
+    const result = await signIn({}, form("a@example.test", "pw"));
+    expect(lookup).not.toHaveBeenCalled();
+    expect(result.error).toMatch(/not confirmed/);
   });
 });
 

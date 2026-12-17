@@ -1,4 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  GOOGLE_INTENT_COOKIE,
+  NEW_GOOGLE_ACCOUNT_PATH,
+  isJustCreated,
+} from "@/lib/new-account";
 import { RESUME_COOKIE, resumePath } from "@/lib/resume";
 import { DEFAULT_AFTER_SIGN_IN, safeNextPath } from "@/lib/safe-redirect";
 import { createClient } from "@/lib/supabase/server";
@@ -17,9 +22,23 @@ export async function GET(request: NextRequest) {
 
   if (code) {
     const supabase = await createClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(new URL(next, request.nextUrl.origin));
+      // Google sign-in from the sign-in page that made a brand-new account:
+      // tell the person in onboarding that no account was found.
+      const fromSignIn =
+        request.cookies.get(GOOGLE_INTENT_COOKIE)?.value === "sign-in";
+      if (fromSignIn && isJustCreated(data?.user))
+        next = NEW_GOOGLE_ACCOUNT_PATH;
+      const response = NextResponse.redirect(
+        new URL(next, request.nextUrl.origin),
+      );
+      if (fromSignIn)
+        response.cookies.delete({
+          name: GOOGLE_INTENT_COOKIE,
+          path: "/auth/callback",
+        });
+      return response;
     }
   }
   return NextResponse.redirect(

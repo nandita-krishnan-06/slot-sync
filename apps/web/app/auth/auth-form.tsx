@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import type { AuthFormState } from "./actions";
-import { BUTTON, HINT, INPUT, LABEL } from "@/components/ui";
+import { BUTTON, HINT, INPUT, LABEL, LINK } from "@/components/ui";
 
 type Props = {
   action: (state: AuthFormState, formData: FormData) => Promise<AuthFormState>;
@@ -61,6 +62,13 @@ export function AuthForm({
       </div>
       <div aria-live="polite" role="status" className="min-h-6">
         {state.error ? <p className="text-danger">{state.error}</p> : null}
+        {state.link ? (
+          <p>
+            <Link href={state.link.href} className={LINK}>
+              {state.link.label}
+            </Link>
+          </p>
+        ) : null}
         {state.notice ? <p className="text-success">{state.notice}</p> : null}
       </div>
       <button type="submit" disabled={pending} className={BUTTON}>
