@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Uuid, func
+from sqlalchemy import DateTime, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -23,3 +23,6 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    # SHA-256 of the lower-cased email from the last verified token, for
+    # "no account uses this email" at sign-in (app/accounts/lookup.py).
+    email_hash: Mapped[str | None] = mapped_column(Text, index=True)

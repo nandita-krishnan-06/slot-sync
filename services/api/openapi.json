@@ -1475,6 +1475,35 @@
         "title": "InviteToken",
         "type": "object"
       },
+      "LookupRequest": {
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "pattern": "^[^\\s@]+@[^\\s@]+$",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "LookupRequest",
+        "type": "object"
+      },
+      "LookupResponse": {
+        "properties": {
+          "exists": {
+            "title": "Exists",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exists"
+        ],
+        "title": "LookupResponse",
+        "type": "object"
+      },
       "MeResponse": {
         "properties": {
           "created_at": {
@@ -3286,6 +3315,51 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/accounts/lookup": {
+      "post": {
+        "description": "Whether a SlotSync account uses this email. No sign-in needed.",
+        "operationId": "lookup_account_api_v1_accounts_lookup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LookupResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "rate_limited, with Retry-After in seconds"
+          }
+        },
+        "summary": "Lookup Account",
+        "tags": [
+          "accounts"
+        ]
+      }
+    },
     "/api/v1/availability/now": {
       "get": {
         "description": "Friends known free right now, each with when that ends and why, and\nwhen to look again. Only accepted friends count, never group-only\nco-members; Busy and Unknown friends are counted but not listed.",

@@ -34,7 +34,11 @@ export default async function SignInPage({
             {message}
           </p>
         ) : null}
-        <GoogleButton clientId={googleClientId()} next={safeNextPath(next)} />
+        <GoogleButton
+          clientId={googleClientId()}
+          next={safeNextPath(next)}
+          intent="sign-in"
+        />
         <p className="text-center text-sm text-ink-quiet">or use your email</p>
         <AuthForm
           action={signIn}

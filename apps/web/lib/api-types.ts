@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  "/api/v1/accounts/lookup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Lookup Account
+     * @description Whether a SlotSync account uses this email. No sign-in needed.
+     */
+    post: operations["lookup_account_api_v1_accounts_lookup_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/availability/now": {
     parameters: {
       query?: never;
@@ -2011,6 +2031,16 @@ export interface components {
       /** Token */
       token: string;
     };
+    /** LookupRequest */
+    LookupRequest: {
+      /** Email */
+      email: string;
+    };
+    /** LookupResponse */
+    LookupResponse: {
+      /** Exists */
+      exists: boolean;
+    };
     /** MeResponse */
     MeResponse: {
       /**
@@ -2733,6 +2763,46 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  lookup_account_api_v1_accounts_lookup_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LookupRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LookupResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description rate_limited, with Retry-After in seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   free_now_api_v1_availability_now_get: {
     parameters: {
       query?: never;

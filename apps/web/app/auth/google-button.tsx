@@ -29,9 +29,10 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 /** The redirect flow through Supabase: used when Google's button can't be. */
-function RedirectButton() {
+function RedirectButton({ intent }: { intent?: "sign-in" }) {
   return (
     <form action={signInWithGoogle}>
+      {intent ? <input type="hidden" name="intent" value={intent} /> : null}
       <SubmitButton className={`${BUTTON_SECONDARY} w-full`}>
         Continue with Google
       </SubmitButton>
@@ -50,9 +51,12 @@ function RedirectButton() {
 export function GoogleButton({
   clientId,
   next,
+  intent,
 }: {
   clientId?: string;
   next?: string;
+  /** "sign-in" makes a brand-new account land on a "no account found" note. */
+  intent?: "sign-in";
 }) {
   const router = useRouter();
   const target = useRef<HTMLDivElement>(null);
@@ -74,7 +78,12 @@ export function GoogleButton({
       use_fedcm_for_button: true,
       callback: async ({ credential }: { credential: string }) => {
         setState("busy");
-        const result = await signInWithGoogleIdToken(credential, raw, next);
+        const result = await signInWithGoogleIdToken(
+          credential,
+          raw,
+          next,
+          intent,
+        );
         if (result.ok) {
           router.replace(result.next);
           router.refresh();
@@ -92,14 +101,14 @@ export function GoogleButton({
       width: target.current.clientWidth || 320,
     });
     setState("ready");
-  }, [clientId, next, router]);
+  }, [clientId, next, intent, router]);
 
   useEffect(() => {
     // The script may already be on the page after client navigation.
     if (window.google?.accounts.id) void setup();
   }, [setup]);
 
-  if (!clientId) return <RedirectButton />;
+  if (!clientId) return <RedirectButton intent={intent} />;
 
   return (
     <div className="space-y-2">
@@ -114,7 +123,7 @@ export function GoogleButton({
           <p role="alert" className="text-sm text-danger">
             Google sign-in didn&apos;t work. Try again with the button below.
           </p>
-          <RedirectButton />
+          <RedirectButton intent={intent} />
         </>
       ) : null}
       <div

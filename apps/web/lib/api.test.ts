@@ -3,6 +3,7 @@ import {
   createProfile,
   fetchMe,
   fieldErrorsFrom,
+  lookupAccount,
   searchUniversities,
 } from "./api";
 
@@ -162,6 +163,51 @@ describe("searchUniversities", () => {
     const [url] = fetchImpl.mock.calls[0];
     expect(String(url)).toBe(
       "http://127.0.0.1:8000/api/v1/universities?q=delhi&limit=10",
+    );
+  });
+});
+
+describe("lookupAccount", () => {
+  const reply = (status: number, body: unknown) =>
+    vi.fn(async () => new Response(JSON.stringify(body), { status }));
+
+  it("posts the email without a token and reads the answer", async () => {
+    const fetchImpl = reply(200, { exists: false });
+    expect(
+      await lookupAccount("http://api.test", "a@example.test", fetchImpl),
+    ).toBe("missing");
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    expect(String(url)).toBe("http://api.test/api/v1/accounts/lookup");
+    expect(init.body).toBe(JSON.stringify({ email: "a@example.test" }));
+    expect(JSON.stringify(init.headers)).not.toContain("Authorization");
+    expect(
+      await lookupAccount(
+        "http://api.test",
+        "a@x.test",
+        reply(200, { exists: true }),
+      ),
+    ).toBe("exists");
+  });
+
+  it("gives unknown for rate limits, bad bodies and network errors", async () => {
+    expect(
+      await lookupAccount("http://api.test", "a@x.test", reply(429, {})),
+    ).toBe("unknown");
+    expect(
+      await lookupAccount(
+        "http://api.test",
+        "a@x.test",
+        reply(200, { exists: "no" }),
+      ),
+    ).toBe("unknown");
+    const failing = vi.fn(async () => {
+      throw new TypeError("network");
+    });
+    expect(await lookupAccount("http://api.test", "a@x.test", failing)).toBe(
+      "unknown",
     );
   });
 });
