@@ -21,6 +21,16 @@ export function imageImportEnabled(): boolean {
   return process.env.TIMETABLE_IMAGE_IMPORT !== "off";
 }
 
+/**
+ * The Google OAuth web client id for Google's own sign-in button (Task
+ * 036, 2026-12-17). With it, the Google screen names SlotSync's address
+ * instead of the Supabase project's. Public by design. Unset (local
+ * development, CI) the button falls back to the Supabase redirect flow.
+ */
+export function googleClientId(): string | undefined {
+  return process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || undefined;
+}
+
 export function publicEnv() {
   return {
     supabaseUrl: required(
