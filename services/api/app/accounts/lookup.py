@@ -16,7 +16,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
 from app.core.rate_limit import RateLimiter
@@ -40,6 +40,12 @@ class LookupRequest(BaseModel):
     email: Annotated[
         str, Field(min_length=3, max_length=320, pattern=r"^[^\s@]+@[^\s@]+$")
     ]
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _strip(cls, value: object) -> object:
+        # Pasted addresses often carry spaces; the hash ignores them anyway.
+        return value.strip() if isinstance(value, str) else value
 
 
 class LookupResponse(BaseModel):
