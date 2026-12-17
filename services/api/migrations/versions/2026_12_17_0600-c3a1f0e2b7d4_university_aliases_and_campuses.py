@@ -180,21 +180,22 @@ def upgrade() -> None:
                 sa.text("UPDATE app.universities SET aliases = :a WHERE name = :n"),
                 {"a": aliases, "n": name},
             )
-    for name, city, state, aliases in CAMPUSES:
-        conn.execute(
-            sa.text(
-                "INSERT INTO app.universities (id, name, city, state, aliases) "
-                "VALUES (:id, :name, :city, :state, :aliases) "
-                "ON CONFLICT (name) DO NOTHING"
-            ),
-            {
-                "id": _id(name),
-                "name": name,
-                "city": city,
-                "state": state,
-                "aliases": aliases,
-            },
-        )
+    universities = sa.table(
+        "universities",
+        sa.column("id", sa.Uuid()),
+        sa.column("name", sa.Text()),
+        sa.column("city", sa.Text()),
+        sa.column("state", sa.Text()),
+        sa.column("aliases", postgresql.ARRAY(sa.Text())),
+        schema="app",
+    )
+    op.bulk_insert(
+        universities,
+        [
+            {"id": _id(n), "name": n, "city": c, "state": st, "aliases": a}
+            for n, c, st, a in CAMPUSES
+        ],
+    )
 
 
 def downgrade() -> None:
