@@ -99,8 +99,12 @@ export async function searchUniversities(
   accessToken: string,
   query: string,
   fetchImpl: typeof fetch = fetch,
+  limit = 10,
 ): Promise<UniversitiesResult> {
-  const params = new URLSearchParams({ q: query.slice(0, 100), limit: "10" });
+  const params = new URLSearchParams({
+    q: query.slice(0, 100),
+    limit: String(limit),
+  });
   let response: Response;
   try {
     response = await request(

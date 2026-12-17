@@ -17,17 +17,18 @@ export type UniversitySearch =
   | { ok: true; universities: University[] }
   | { ok: false };
 
-/** Searches the university list for the wizard. Runs on the server, so the
- *  access token never has to be handed to browser code. */
-export async function findUniversities(
-  query: unknown,
-): Promise<UniversitySearch> {
+/** The whole university list (about 200 rows) for the picker, which
+ *  filters it in the browser as the student types (Task 036a). Runs on the
+ *  server, so the access token never has to be handed to browser code. */
+export async function findUniversities(): Promise<UniversitySearch> {
   const viewer = await getViewer();
   if (viewer.state !== "ready") return { ok: false };
   const result = await searchUniversities(
     publicEnv().apiBaseUrl,
     viewer.accessToken,
-    typeof query === "string" ? query : "",
+    "",
+    fetch,
+    500,
   );
   return result.ok
     ? { ok: true, universities: result.universities }

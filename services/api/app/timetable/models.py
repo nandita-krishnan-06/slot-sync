@@ -66,7 +66,7 @@ class Semester(Base):
     __tablename__ = "semesters"
     __table_args__ = (
         CheckConstraint("year BETWEEN 1 AND 6", name="year_range"),
-        CheckConstraint("term BETWEEN 1 AND 3", name="term_range"),
+        CheckConstraint("term BETWEEN 1 AND 4", name="term_range"),
         # Shape only. The API checks the name against the tz database, which
         # PostgreSQL cannot do in an immutable CHECK.
         CheckConstraint(

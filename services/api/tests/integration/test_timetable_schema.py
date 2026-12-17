@@ -133,7 +133,7 @@ def test_semester_number_is_unique_per_person(app_conn, owner, make_person):
     semester(app_conn, user_id(app_conn, make_person()), 2, 1)
 
 
-@pytest.mark.parametrize(("year", "term"), [(0, 1), (7, 1), (1, 0), (1, 4)])
+@pytest.mark.parametrize(("year", "term"), [(0, 1), (7, 1), (1, 0), (1, 5)])
 def test_semester_number_range(app_conn, owner, year, term):
     with pytest.raises(psycopg.errors.CheckViolation):
         semester(app_conn, owner, year, term)

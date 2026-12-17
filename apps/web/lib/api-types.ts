@@ -1269,7 +1269,9 @@ export interface paths {
     };
     /**
      * Search Universities
-     * @description Case-insensitive search of the university list, prefix matches first.
+     * @description Case-insensitive search of the university list and its short names,
+     *     prefix matches first. With no query and a large limit it returns the
+     *     whole list, which the web app filters as the student types (036a).
      *
      *     Signed-in users only: onboarding is the only caller, and requiring a token
      *     keeps the surface area of anonymous endpoints minimal.
@@ -2659,6 +2661,8 @@ export interface components {
     };
     /** UniversityOut */
     UniversityOut: {
+      /** Aliases */
+      aliases: string[];
       /** City */
       city: string | null;
       /**

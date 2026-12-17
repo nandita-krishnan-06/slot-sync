@@ -49,8 +49,8 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   ).toBeFocused();
   await page.getByLabel("Search for your university").fill("bombay");
   await page
-    .getByRole("radio", { name: /Indian Institute of Technology Bombay/ })
-    .check();
+    .getByRole("option", { name: /Indian Institute of Technology Bombay/ })
+    .click();
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel(/Expected graduation year/).fill("2027");
   await page.getByRole("button", { name: "Next" }).click();

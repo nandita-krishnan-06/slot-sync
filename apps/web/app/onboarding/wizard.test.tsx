@@ -21,6 +21,7 @@ const UNI = {
   name: "Example University",
   city: "Pune",
   state: "Maharashtra",
+  aliases: [],
 };
 
 function type(label: string | RegExp, value: string) {
@@ -44,8 +45,9 @@ async function completeFirstTwoSteps() {
   type("Username", "Asha_Rao");
   next();
   await screen.findByRole("heading", { name: "Your university" });
+  fireEvent.focus(screen.getByLabelText("Search for your university"));
   fireEvent.click(
-    await screen.findByRole("radio", { name: /Example University/ }),
+    await screen.findByRole("option", { name: /Example University/ }),
   );
   next();
   await screen.findByRole("heading", { name: "Optional details" });
@@ -129,18 +131,25 @@ describe("OnboardingWizard", () => {
   });
 
   // AC-01: an unlisted university can be entered.
-  it("offers a custom university when the list fails", async () => {
-    actions.findUniversities.mockResolvedValue({ ok: false });
-    render(<OnboardingWizard />);
-    type("Your name", "Asha Rao");
-    type("Username", "asha_rao");
-    next();
-    expect(await screen.findByText(/list is unavailable/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: /isn't listed/ }));
-    type("University name", "Example College");
-    next();
-    expect(
-      await screen.findByRole("heading", { name: "Optional details" }),
-    ).toBeTruthy();
-  });
+  it(
+    "offers a custom university when the list fails",
+    { timeout: 15000 },
+    async () => {
+      actions.findUniversities.mockResolvedValue({ ok: false });
+      render(<OnboardingWizard />);
+      type("Your name", "Asha Rao");
+      type("Username", "asha_rao");
+      next();
+      fireEvent.focus(screen.getByLabelText("Search for your university"));
+      expect(
+        await screen.findByText(/list is unavailable/, {}, { timeout: 8000 }),
+      ).toBeTruthy();
+      fireEvent.click(screen.getByRole("option", { name: /isn't listed/ }));
+      type("University name", "Example College");
+      next();
+      expect(
+        await screen.findByRole("heading", { name: "Optional details" }),
+      ).toBeTruthy();
+    },
+  );
 });

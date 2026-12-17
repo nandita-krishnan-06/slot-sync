@@ -77,8 +77,8 @@ export async function completeOnboarding(
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Search for your university").fill("bombay");
   await page
-    .getByRole("radio", { name: /Indian Institute of Technology Bombay/ })
-    .check();
+    .getByRole("option", { name: /Indian Institute of Technology Bombay/ })
+    .click();
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Finish" }).click();

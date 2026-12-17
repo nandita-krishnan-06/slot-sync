@@ -436,25 +436,17 @@ GitHub Actions runs the same checks on every pull request and on pushes to `main
 
 Starlette [recommends HTTPX2 for `TestClient`](https://starlette.dev/testclient/). The API keeps its locked HTTPX test dependency until HTTPX2 can be installed, resolved into `uv.lock`, and verified against the existing pytest suite. The upstream warning remains visible.
 
-Vitest replaces `fetch` to exercise the UI under controlled responses. Pytest uses FastAPI's in-process `TestClient` to check the JSON and CORS headers. For a real integration check, start both services and follow these steps.
-
-1. Open the web URL, then open DevTools → Network and filter for `health`. Confirm the page is idle and the list is empty.
-2. Tab to **Check backend connection** and press Enter. Check for HTTP `200`, the JSON body `{"status":"ok"}`, and `Access-Control-Allow-Origin: http://localhost:3000` on the request to the API liveness URL. The UI should report that it connected.
-3. Stop Uvicorn with Ctrl+C and click again. The page should report a connection failure. Restart Uvicorn and click again to confirm retry recovery.
-4. Open the API documentation URL and switch DevTools to a narrow mobile viewport on the web page to check the layout.
+Pytest uses FastAPI's in-process `TestClient` to check the JSON and CORS headers. For a real check, start the API and run `curl -i http://127.0.0.1:8000/api/v1/health`: expect HTTP `200` and `{"status":"ok",...}`. Add `-H "Origin: http://localhost:3000"` to see the `Access-Control-Allow-Origin` header. The home page no longer has a connection check button (Task 036f).
 
 ## Read the code in request order
 
 | File | What to look at |
 | --- | --- |
 | [`app/layout.tsx`](apps/web/app/layout.tsx) | The root layout supplies the document language, title, and global styles. The App Router renders the current page inside `children`. |
-| [`app/page.tsx`](apps/web/app/page.tsx) | This filename maps to `/`. The page renders the shell and mounts the interactive health check. |
-| [`app/backend-status.tsx`](apps/web/app/backend-status.tsx) | Start at `checkConnection`, then read the rendered status and button. The `activeRequest` ref blocks duplicate requests immediately and holds the controller and timeout so effect cleanup can cancel them on unmount. |
+| [`app/page.tsx`](apps/web/app/page.tsx) | This filename maps to `/`. Signed-in visitors go straight to Home; everyone else sees a short welcome with sign-in links. |
 | [`app/main.py`](services/api/app/main.py) | The `@app.get` decorator registers the method and path. Uvicorn forwards the request to FastAPI, which calls `health` and serializes its return value to JSON with HTTP 200. |
-| [`backend-status.test.tsx`](apps/web/app/backend-status.test.tsx) and [`test_health.py`](services/api/tests/test_health.py) | The component tests control response timing and failures. The API tests check the route contract and show that the CORS response header depends on the origin. |
+| [`test_health.py`](services/api/tests/test_health.py) | The API tests check the route contract and show that the CORS response header depends on the origin. |
 | [`package.json`](apps/web/package.json) and [`pyproject.toml`](services/api/pyproject.toml) | The npm manifest defines dependencies and scripts. The Python manifest defines the interpreter range, runtime and dev dependencies, and test and lint settings. `package-lock.json` and `uv.lock` record the resolved dependencies, including transitive versions. `uv sync` creates an isolated `.venv` using Python 3.13 and `uv run` executes inside it. |
-
-Clicking starts `fetch` asynchronously so the browser can render the loading state while it waits. Fetch resolves even for HTTP errors such as `404` or `503`, so the component checks `response.ok` before parsing the body. Parsing can fail on malformed JSON, and parsed JSON still needs a `status` field equal to `"ok"`. The abort timer covers both the request and the body read and is cleared when the check finishes.
 
 Since the web and API ports differ, the browser waits for FastAPI to grant the web origin access to the response through CORS. CORS is a browser access policy. Authentication and authorization require their own server-side checks. The health check sends no credentials and reports process liveness only.
 

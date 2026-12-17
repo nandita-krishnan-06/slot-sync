@@ -79,7 +79,7 @@ def test_semester_create_defaults_and_limits():
     body = SemesterCreate(year=1, term=1)
     assert body.timezone == "Asia/Kolkata"
     assert body.end_current is False
-    for bad in ({"year": 0, "term": 1}, {"year": 7, "term": 1}, {"year": 1, "term": 4}):
+    for bad in ({"year": 0, "term": 1}, {"year": 7, "term": 1}, {"year": 1, "term": 5}):
         with pytest.raises(ValidationError):
             SemesterCreate(**bad)
     with pytest.raises(ValidationError):
@@ -94,3 +94,10 @@ def test_semester_update_needs_a_valid_zone_and_revision():
         SemesterUpdate(timezone="Nowhere", base_version=0)
     with pytest.raises(ValidationError):
         SemesterUpdate(timezone="UTC", base_version=-1)
+
+
+def test_fourth_term_is_allowed():
+    # Some universities run four terms a year (Task 036c).
+    from app.timetable.schemas import SemesterCreate
+
+    assert SemesterCreate(year=1, term=4).term == 4

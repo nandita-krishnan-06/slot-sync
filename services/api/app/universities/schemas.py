@@ -8,3 +8,4 @@ class UniversityOut(BaseModel):
     name: str
     city: str | None
     state: str | None
+    aliases: list[str]

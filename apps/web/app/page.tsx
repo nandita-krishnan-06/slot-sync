@@ -1,32 +1,44 @@
 import Link from "next/link";
-import { BackendStatus } from "./backend-status";
-import { HEADING, LINK, SECTION } from "@/components/ui";
+import { redirect } from "next/navigation";
+import { BrandMark, Wordmark } from "@/components/brand";
+import { BUTTON, BUTTON_SECONDARY } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
 
-export default function HomePage() {
+/**
+ * The front page (Task 036f). Signed-in visitors go straight to Home.
+ * Everyone else sees what SlotSync does and the two ways in. This checks
+ * the session cookie only (no API call), so it loads without waiting for
+ * the API. The full landing design comes with the redesign (Task 037).
+ */
+export default async function FrontPage() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (data?.claims?.sub) redirect("/home");
+
   return (
-    <main className="min-h-dvh bg-paper px-5 py-12 text-ink sm:py-20">
-      <div className="mx-auto max-w-lg space-y-6">
-        <header className="space-y-2">
-          <h1 className="text-4xl font-semibold">SlotSync</h1>
-          <p className="text-ink-quiet">Engineering foundation milestone</p>
-        </header>
-        <nav aria-label="Account" className="flex gap-4">
-          <Link href="/sign-in" className={LINK}>
-            Sign in
-          </Link>
-          <Link href="/sign-up" className={LINK}>
+    <main className="grid min-h-dvh place-items-center bg-paper px-5 py-12 text-ink">
+      <div className="w-full max-w-md space-y-8 text-center">
+        <div className="flex items-center justify-center gap-3 text-5xl">
+          <BrandMark size={48} tone="colour" />
+          <h1>
+            <Wordmark />
+          </h1>
+        </div>
+        <p className="text-lg text-ink-quiet">
+          See when your friends are free between classes, and find a time that
+          works for everyone.
+        </p>
+        <nav
+          aria-label="Account"
+          className="flex flex-col gap-3 sm:flex-row sm:justify-center"
+        >
+          <Link href="/sign-up" className={BUTTON}>
             Create an account
           </Link>
+          <Link href="/sign-in" className={BUTTON_SECONDARY}>
+            Sign in
+          </Link>
         </nav>
-        <section
-          aria-labelledby="backend-status-heading"
-          className={`space-y-3 ${SECTION}`}
-        >
-          <h2 id="backend-status-heading" className={HEADING}>
-            Backend connection
-          </h2>
-          <BackendStatus />
-        </section>
       </div>
     </main>
   );
