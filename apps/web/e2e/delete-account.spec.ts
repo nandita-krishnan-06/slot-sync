@@ -52,7 +52,7 @@ test("a student deletes their account and can no longer sign in", async ({
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "We couldn't find a SlotSync account for this email.",
-  );
+  await expect(
+    page.getByText("We couldn't find a SlotSync account for this email."),
+  ).toBeVisible();
 });
