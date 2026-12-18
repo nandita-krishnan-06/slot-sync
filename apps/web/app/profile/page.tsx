@@ -168,6 +168,19 @@ export default async function ProfilePage({
                 pendingLabel="Saving…"
               />
             </section>
+            <section
+              aria-labelledby="account-heading"
+              className={`space-y-3 ${SECTION}`}
+            >
+              <h2 id="account-heading" className={HEADING}>
+                Account
+              </h2>
+              <p>
+                <Link href="/settings/account" className={LINK}>
+                  Delete your account
+                </Link>
+              </p>
+            </section>
           </>
         )}
       </div>

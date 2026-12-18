@@ -112,6 +112,16 @@ def _delete_quietly(storage: photo_storage.PhotoStorage, path: str) -> None:
         logger.warning("old photo not deleted: %s", exc)
 
 
+def delete_file_quietly(path: str) -> None:
+    """Best-effort removal of a file no row points to any more, such as a
+    deleted account's photo (Task 039). The sweep catches any failure."""
+    try:
+        storage = photo_storage.get_storage(get_settings())
+    except photo_storage.StorageUnavailable:
+        return
+    _delete_quietly(storage, path)
+
+
 def upload(db: Session, me: uuid.UUID, data: bytes) -> None:
     """Replace the caller's photo with the processed upload. Raises
     ImageRejected for a bad image and 503 when Storage is unavailable."""
@@ -182,6 +192,7 @@ def sweep(
 __all__ = [
     "ImageRejected",
     "PhotoAudience",
+    "delete_file_quietly",
     "may_see_photo",
     "own_photo_url",
     "photo_audience",

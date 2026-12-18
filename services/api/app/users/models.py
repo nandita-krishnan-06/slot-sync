@@ -26,3 +26,19 @@ class User(Base):
     # SHA-256 of the lower-cased email from the last verified token, for
     # "no account uses this email" at sign-in (app/accounts/lookup.py).
     email_hash: Mapped[str | None] = mapped_column(Text, index=True)
+
+
+class DeletedAccount(Base):
+    """An account deleted in the last day (Task 039).
+
+    Written only by the `remember_deleted_account` trigger on app.users. The
+    API refuses to recreate these ids, because an access token issued before
+    the deletion keeps verifying until it expires.
+    """
+
+    __tablename__ = "deleted_accounts"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    deleted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

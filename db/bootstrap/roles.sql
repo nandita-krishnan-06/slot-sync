@@ -90,7 +90,7 @@ DO $$
 DECLARE
     t text;
 BEGIN
-    FOREACH t IN ARRAY ARRAY['app.universities'] LOOP
+    FOREACH t IN ARRAY ARRAY['app.universities', 'app.deleted_accounts'] LOOP
         IF to_regclass(t) IS NOT NULL THEN
             EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON %s FROM slotsync_app', t);
         END IF;

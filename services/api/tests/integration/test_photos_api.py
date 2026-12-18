@@ -333,3 +333,32 @@ def test_account_deletion_leaves_a_file_the_sweep_removes(
         session.close()
     assert any(o.startswith(f"{me}/") for o in orphans)
     assert files_of(storage, me) == []
+
+
+def test_deleting_the_account_deletes_the_photo_file(
+    client, make_person, storage, app_conn, admin
+):
+    """Task 039 plan D5: the file goes at once, not only at the next sweep."""
+    from app.accounts import deletion
+
+    asha = make_person()
+    me = user_id(app_conn, asha)
+    assert upload(client, asha, png()).status_code == 200
+    assert len(files_of(storage, me)) == 1
+
+    class Fake:
+        def delete_user(self, uid) -> None:
+            admin.execute("DELETE FROM app.users WHERE id = %s", (uid,))
+
+    client.app.dependency_overrides[deletion._auth_admin] = Fake
+    try:
+        deleted = client.request(
+            "DELETE",
+            "/api/v1/me",
+            headers=asha.headers,
+            json={"confirm_username": asha.username},
+        )
+    finally:
+        client.app.dependency_overrides.pop(deletion._auth_admin, None)
+    assert deleted.status_code == 204, deleted.text
+    assert files_of(storage, me) == []

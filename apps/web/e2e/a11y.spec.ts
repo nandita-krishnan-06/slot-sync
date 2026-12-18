@@ -86,6 +86,7 @@ test("signed-in pages pass axe in both themes", async ({
     "/profile",
     "/settings/privacy",
     "/settings/notifications",
+    "/settings/account",
   ];
   const problems = [];
   for (const theme of THEMES) {

@@ -113,3 +113,38 @@ def test_deleting_account_through_auth_api_deletes_app_row(admin, auth_user):
         "SELECT count(*) FROM app.users WHERE id = %s", (user_id,)
     ).fetchone()
     assert rows == (0,)
+
+
+def test_delete_my_account_removes_the_real_auth_user(admin, auth_user):
+    """Task 039: DELETE /api/v1/me with the API's own Auth admin client."""
+    user_id, token = auth_user
+    headers = {"Authorization": f"Bearer {token}"}
+    username = f"u{uuid.uuid4().hex[:12]}"
+    with TestClient(app) as client:
+        created = client.post(
+            "/api/v1/me/profile",
+            headers=headers,
+            json={
+                "display_name": "Deletion Test",
+                "username": username,
+                "custom_university": "Example Institute of Testing",
+            },
+        )
+        assert created.status_code == 201, created.text
+        deleted = client.request(
+            "DELETE", "/api/v1/me", headers=headers, json={"confirm_username": username}
+        )
+        assert deleted.status_code == 204, deleted.text
+        # The token still verifies, but the account cannot come back.
+        assert client.get("/api/v1/me", headers=headers).status_code == 401
+
+    gone = httpx.get(
+        f"{env('SUPABASE_URL')}/auth/v1/admin/users/{user_id}",
+        headers=admin_headers(),
+        timeout=10,
+    )
+    assert gone.status_code == 404, gone.text
+    rows = admin.execute(
+        "SELECT count(*) FROM app.users WHERE id = %s", (user_id,)
+    ).fetchone()
+    assert rows == (0,)

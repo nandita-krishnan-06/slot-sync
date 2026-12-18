@@ -153,6 +153,8 @@ Every failure returns the same `401 {"detail":"Not authenticated"}`, so callers 
 | `GET /api/v1/me` | The caller's account, with `profile` set to `null` until onboarding finishes. |
 | `POST /api/v1/me/profile` | Create the caller's profile once. `409 username_taken` or `409 profile_exists`, `422` for invalid fields. |
 | `PATCH /api/v1/me/profile` | Edit your own profile. Sending `username` is a `422`: usernames are permanent. |
+| `GET /api/v1/me/deletion` | What deleting your account would do: each group you own and who inherits it (`heir: null` means the group is deleted). |
+| `DELETE /api/v1/me` | Delete your account at once and for good. The body `{"confirm_username": ...}` must be your username (`422 confirmation_mismatch`). Needs `SUPABASE_SECRET_KEY` (`503 deletion_unavailable` without it). |
 | `GET /api/v1/universities?q=` | Search the seeded university list, prefix matches first, at most 20 results. |
 
 None of these takes a user id. The caller is always the verified token's subject, so nobody can read or change someone else's profile through them. The database enforces the same rules as the API (see [`app/profiles/models.py`](services/api/app/profiles/models.py)), and its unique constraint decides username races. The university list is seeded by the migration and is read-only for `slotsync_app`.
@@ -377,6 +379,7 @@ The web app signs students in with Supabase Auth and keeps the session in HTTP c
 | `/home` | Protected and needs a profile. The page verifies the session with `getClaims()`, sends the access token to `GET /api/v1/me` as a Bearer header, and is never cached. Shows the profile, setup progress (including exams still to confirm) and today's schedule. |
 | `/people` | Protected and needs a profile. Find someone by exact username, answer requests, see your friends and blocked list, and share your personal invitation link and QR code. |
 | `/people/{username}` | A person's page: their details if you are friends, friend-request actions, Remove friend and Block, each behind a confirmation step. |
+| `/settings/account` | Protected and needs a profile. Delete your account: lists what is deleted and who inherits each group you own, and asks you to type your username. Afterwards you are signed out and land on Sign in. |
 | `/settings/privacy` | Who sees your photo, your default visibility, a setting for each group, and a setting for each friend or group co-member, each with a plain explanation of what they see. |
 | `/groups` | Your groups and a form to create one. |
 | `/groups/{id}` | Members only: the roster, invitation links to copy, what this group sees of you, and for the owner rename, links, transfer, remove and delete, each risky step behind a confirmation. |

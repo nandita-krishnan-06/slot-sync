@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import unauthorized
 from app.photos.service import own_photo_url
 from app.profiles.models import Profile
 from app.profiles.schemas import (
@@ -18,7 +19,7 @@ from app.profiles.schemas import (
     UniversityRef,
 )
 from app.universities.models import University
-from app.users.models import User
+from app.users.models import DeletedAccount, User
 
 USERNAME_UNIQUE = "uq_profiles_username"
 PROFILE_PK = "pk_profiles"
@@ -32,6 +33,14 @@ def error(status_code: int, code: str, field: str | None = None) -> HTTPExceptio
 
 
 def ensure_user(db: Session, user_id: uuid.UUID) -> None:
+    """Create the caller's app.users row on first use.
+
+    An account deleted in the last day is never recreated: its access token
+    still verifies until it expires, so it is refused like a bad token
+    (Task 039).
+    """
+    if db.get(DeletedAccount, user_id) is not None:
+        raise unauthorized()
     db.execute(
         insert(User).values(id=user_id).on_conflict_do_nothing(index_elements=[User.id])
     )
