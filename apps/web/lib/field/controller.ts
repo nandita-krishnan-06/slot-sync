@@ -6,10 +6,12 @@
  * Work happens only while something moves: after a change of who is
  * picked, or while a fine pointer leans on the shapes. The loop stops when
  * the field settles, while the page is hidden or the field is offscreen,
- * and when it is disposed. Under reduced motion, or while Pause motion is
- * on (Task 034h), the field jumps straight to its settled shape and the
- * pointer has no effect.
+ * and when it is disposed. When the Motion setting says still (Off, or
+ * Match device on a device that asks for reduced motion; Task 037a, plan
+ * D4), the field jumps straight to its settled shape and the pointer has
+ * no effect. Motion On moves it even under reduced motion.
  */
+import { motionAllowed, REDUCED_MOTION_QUERY, type Motion } from "../motion";
 import { createFrameLoop } from "./frame-loop";
 import type { Theme } from "./materials";
 import { mountRenderer } from "./renderer";
@@ -35,21 +37,21 @@ export function mountField(
   svg: SVGSVGElement,
   initial: number[],
   initialTheme: Theme,
-  initialPaused = false,
+  initialMotion: Motion = "system",
   env: FieldEnvironment = browser(),
 ) {
   const simulation = new Simulation(initial, COMMON_GROUND);
   const view = mountRenderer(svg);
   const fine = env.matchMedia("(hover: hover) and (pointer: fine)");
-  const preference = env.matchMedia("(prefers-reduced-motion: reduce)");
+  const preference = env.matchMedia(REDUCED_MOTION_QUERY);
   let committed = initial;
   let theme = initialTheme;
   let visible = true;
-  let paused = initialPaused;
+  let motion = initialMotion;
   let pointer: { x: number; y: number } | null = null;
   let recentBounds: DOMRect | null = null;
 
-  const reduced = () => paused || preference.matches;
+  const reduced = () => !motionAllowed(motion, preference.matches);
   const onscreen = () => visible && !document.hidden;
 
   function draw() {
@@ -162,10 +164,10 @@ export function mountField(
       simulation.setSelection(ids);
       wake();
     },
-    /** Pause motion on or off (Task 034h). */
-    setPaused(next: boolean) {
-      if (paused === next) return;
-      paused = next;
+    /** The Motion setting: Match device, On or Off (Task 037a, plan D4). */
+    setMotion(next: Motion) {
+      if (motion === next) return;
+      motion = next;
       changePreference();
     },
     setTheme(next: Theme) {

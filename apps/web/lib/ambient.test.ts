@@ -1,5 +1,5 @@
-// AC-26: the ambient layer stops when hidden, offscreen, paused or under
-// reduced motion (Task 034h, plan D9).
+// AC-26: the ambient layer stops when hidden, offscreen, with Motion off,
+// or under reduced motion unless Motion is on (Task 034h, Task 037a D4).
 import { beforeEach, describe, expect, it } from "vitest";
 import { watchAmbient, type AmbientEnvironment } from "./ambient";
 
@@ -51,8 +51,8 @@ function setup({ reduced = false } = {}) {
         {} as IntersectionObserver,
       );
     },
-    pause(paused: boolean) {
-      root.dataset.motion = paused ? "paused" : "on";
+    choose(motion: "system" | "on" | "off") {
+      root.dataset.motion = motion;
       mutate([], {} as MutationObserver);
     },
   };
@@ -79,19 +79,26 @@ describe("watchAmbient", () => {
     expect(a.element.dataset.ambient).toBe("running");
   });
 
-  it("stops while Pause motion is on", () => {
+  it("stops while Motion is off", () => {
     const a = setup();
     a.show();
-    a.pause(true);
+    a.choose("off");
     expect(a.element.dataset.ambient).toBe("stopped");
-    a.pause(false);
+    a.choose("system");
     expect(a.element.dataset.ambient).toBe("running");
   });
 
-  it("never runs under reduced motion", () => {
+  it("stays still under reduced motion when matching the device", () => {
     const a = setup({ reduced: true });
     a.show();
     expect(a.element.dataset.ambient).toBe("stopped");
+  });
+
+  it("runs under reduced motion once Motion is on", () => {
+    const a = setup({ reduced: true });
+    a.show();
+    a.choose("on");
+    expect(a.element.dataset.ambient).toBe("running");
   });
 
   it("stops for good when unmounted", () => {

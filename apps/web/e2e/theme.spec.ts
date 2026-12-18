@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { onboardedPerson } from "./helpers";
+import { onboardedPerson, openAccountMenu } from "./helpers";
 
 const PAPER_LIGHT = "rgb(246, 243, 235)";
 const PAPER_DARK = "rgb(37, 38, 43)";
@@ -22,7 +22,9 @@ test("the theme follows the device until a choice is saved", async ({
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/home");
   await expect(html).toHaveAttribute("data-theme", "system");
-  const theme = page.getByRole("group", { name: "Theme" });
+  // Theme lives in the account menu since Task 037a (plan D8).
+  const account = await openAccountMenu(page);
+  const theme = account.getByRole("group", { name: "Theme" });
   await expect(
     theme.getByRole("button", { name: "Match device" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -30,13 +32,16 @@ test("the theme follows the device until a choice is saved", async ({
   await page.emulateMedia({ colorScheme: "light" });
   expect(await paper()).toBe(PAPER_LIGHT);
 
-  // Choosing Dark overrides the device, and survives a reload.
+  // Choosing Dark overrides the device, and survives a reload. The page
+  // turns dark at once; the choice is saved once the ink has spilled.
+  const saved = page.waitForRequest((r) => r.method() === "POST");
   await theme.getByRole("button", { name: "Dark" }).click();
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(theme.getByRole("button", { name: "Dark" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  await (await saved).response();
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "dark");
   expect(await paper()).toBe(PAPER_DARK);
@@ -47,41 +52,64 @@ test("the theme follows the device until a choice is saved", async ({
 
   // Light, by keyboard.
   await page.goto("/home");
+  await openAccountMenu(page);
   await theme.getByRole("button", { name: "Light" }).focus();
   await page.keyboard.press("Enter");
   await expect(html).toHaveAttribute("data-theme", "light");
   expect(await paper()).toBe(PAPER_LIGHT);
 });
 
-// AC-26. Task 034h, plan D9: Pause motion is saved like the theme and stops every
-// animation, including the Home engraving's ambient breathing.
-test("Pause motion stops animation and is remembered", async ({
+// AC-26. Task 034h, then Task 037a plan D4: the Motion setting is saved like
+// the theme. Off stops every animation; Match device follows the device;
+// On keeps things moving even when the device asks for reduced motion.
+test("the Motion setting is remembered and can override the device", async ({
   browser,
   request,
 }) => {
   const asha = await onboardedPerson(browser, request, "Asha Rao");
   const page = asha.page;
   const html = page.locator("html");
-  const pause = page.getByRole("button", { name: "Pause motion" });
+  const transition = () =>
+    page.getByRole("button", { name: "Account menu" }).evaluate((el) =>
+      // The initials inside grow a little on hover, with the snap spring.
+      parseFloat(getComputedStyle(el.firstElementChild!).transitionDuration),
+    );
 
+  // The device asks for reduced motion and nothing is chosen yet.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/home");
-  await expect(html).toHaveAttribute("data-motion", "on");
-  await expect(pause).toHaveAttribute("aria-pressed", "false");
-
-  await pause.click();
-  await expect(html).toHaveAttribute("data-motion", "paused");
-  await expect(pause).toHaveAttribute("aria-pressed", "true");
+  await expect(html).toHaveAttribute("data-motion", "system");
+  const account = await openAccountMenu(page);
+  const motion = account.getByRole("group", { name: "Motion" });
+  await expect(
+    motion.getByRole("button", { name: "Match device" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    motion.getByText("Your device asks for less motion"),
+  ).toBeVisible();
   // The global rule cuts every transition to (almost) nothing.
-  const duration = await pause.evaluate(
-    (el) => getComputedStyle(el).transitionDuration,
-  );
-  expect(parseFloat(duration)).toBeLessThan(0.001);
+  expect(await transition()).toBeLessThan(0.001);
 
-  await page.reload();
-  await expect(html).toHaveAttribute("data-motion", "paused");
-
-  // Pressing it again resumes motion.
-  await pause.click();
+  // On overrides the device, and survives a reload.
+  await motion.getByRole("button", { name: "On" }).click();
   await expect(html).toHaveAttribute("data-motion", "on");
-  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await expect(
+    motion.getByText("Your device asks for less motion"),
+  ).toBeHidden();
+  expect(await transition()).toBeGreaterThan(0.1);
+  await page.reload();
+  await expect(html).toHaveAttribute("data-motion", "on");
+
+  // Off stops it again even on a device that allows motion.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openAccountMenu(page);
+  await motion.getByRole("button", { name: "Off" }).click();
+  await expect(html).toHaveAttribute("data-motion", "off");
+  expect(await transition()).toBeLessThan(0.001);
+  await page.reload();
+  await expect(html).toHaveAttribute("data-motion", "off");
+  await expect(page.getByTestId("ambient")).toHaveAttribute(
+    "data-ambient",
+    "stopped",
+  );
 });

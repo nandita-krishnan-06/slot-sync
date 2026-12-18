@@ -3,10 +3,14 @@
  *
  * Ambient motion is continuous motion nobody asked for, so it runs only
  * when all of these hold: the page is visible, the element is on screen,
- * the device doesn't ask for reduced motion, and Pause motion is off.
+ * and the Motion setting allows it (Task 037a, plan D4: Off never moves,
+ * On always does, Match device follows the device's reduced-motion
+ * setting).
  * Otherwise it stops. The state is written to data-ambient on the element
  * ("running" or "stopped"), and CSS runs or pauses the animation from it.
  */
+
+import { motionAllowed, motionChoice, REDUCED_MOTION_QUERY } from "./motion";
 
 export type AmbientEnvironment = {
   root: HTMLElement;
@@ -26,15 +30,14 @@ export function watchAmbient(
   element: HTMLElement,
   env: AmbientEnvironment = browser(),
 ) {
-  const reduced = env.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = env.matchMedia(REDUCED_MOTION_QUERY);
   let onscreen = false;
 
   function update() {
     const running =
       onscreen &&
       !document.hidden &&
-      !reduced.matches &&
-      env.root.dataset.motion !== "paused";
+      motionAllowed(motionChoice(env.root), reduced.matches);
     element.dataset.ambient = running ? "running" : "stopped";
   }
 

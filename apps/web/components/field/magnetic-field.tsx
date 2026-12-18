@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { mountField } from "@/lib/field/controller";
 import type { Theme } from "@/lib/field/materials";
-import { motionPaused } from "@/lib/motion";
+import { motionChoice } from "@/lib/motion";
 import { height, width } from "@/lib/field/simulation";
 import "./magnetic-field.css";
 
@@ -40,13 +40,13 @@ export function MagneticField({ ids }: { ids: number[] }) {
       svg,
       initial.current,
       currentTheme(),
-      motionPaused(root),
+      motionChoice(root),
     );
     field.current = f;
-    // Follow the theme and Pause motion switches, and the device.
+    // Follow the theme and Motion settings, and the device.
     const sync = () => {
       f.setTheme(currentTheme());
-      f.setPaused(motionPaused(root));
+      f.setMotion(motionChoice(root));
     };
     const observer = new MutationObserver(sync);
     observer.observe(root, {

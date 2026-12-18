@@ -166,6 +166,128 @@
   --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
   --duration-quick: 140ms;
   --duration-settle: 320ms;
+
+  /*
+   * Springs from the approved Motion kit (Task 037a), sampled into CSS
+   * linear() curves so plain CSS can bounce without a library. Each is
+   * paired with the duration it takes to settle. Snap is for small things
+   * you press (chips, toggles), soft for sheets and panels, field for the
+   * Magnetic Field's frozen tuning (stiffness 130, damping 14, mass 1.65).
+   */
+  --ease-snap: linear(
+    0,
+    0.067,
+    0.205,
+    0.377,
+    0.557,
+    0.725,
+    0.867,
+    0.978,
+    1.056,
+    1.105,
+    1.129,
+    1.131,
+    1.119,
+    1.099,
+    1.076,
+    1.052,
+    1.031,
+    1.013,
+    1,
+    0.991,
+    0.985,
+    0.983,
+    0.983,
+    0.985,
+    0.988,
+    0.991,
+    0.994,
+    0.997,
+    0.999,
+    1,
+    1.002,
+    1.002,
+    1.002,
+    1.001,
+    1
+  );
+  --duration-snap: 580ms;
+  --ease-soft: linear(
+    0,
+    0.038,
+    0.119,
+    0.224,
+    0.341,
+    0.459,
+    0.57,
+    0.672,
+    0.76,
+    0.835,
+    0.895,
+    0.943,
+    0.979,
+    1.005,
+    1.024,
+    1.035,
+    1.04,
+    1.041,
+    1.04,
+    1.036,
+    1.032,
+    1.027,
+    1.022,
+    1.018,
+    1.014,
+    1.01,
+    1.007,
+    1.004,
+    1.002,
+    1.001,
+    1
+  );
+  --duration-soft: 740ms;
+  --ease-field: linear(
+    0,
+    0.054,
+    0.186,
+    0.361,
+    0.551,
+    0.724,
+    0.882,
+    1.007,
+    1.097,
+    1.15,
+    1.176,
+    1.178,
+    1.161,
+    1.133,
+    1.102,
+    1.068,
+    1.037,
+    1.011,
+    0.992,
+    0.978,
+    0.97,
+    0.968,
+    0.969,
+    0.973,
+    0.978,
+    0.984,
+    0.99,
+    0.995,
+    1,
+    1.003,
+    1.005,
+    1.006,
+    1.006,
+    1.005,
+    1.004,
+    1.003,
+    1.002,
+    1.001,
+    1
+  );
+  --duration-field: 1520ms;
 }
 
 @layer base {
@@ -191,41 +313,105 @@
 }
 
 /*
- * Every transition and animation stops for people who ask for less motion,
- * on the device or with Pause motion in the shell (data-motion, Task 034h).
+ * The Motion setting (Task 037a, plan D4, lib/motion.ts). Every
+ * transition and animation stops when Motion is Off, and under Match
+ * device when the device asks for reduced motion. Motion On keeps
+ * everything moving even then. Tailwind's motion-safe: and motion-reduce:
+ * variants only see the device, so components rely on this rule instead.
  */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion="on"]) *,
+  :root:not([data-motion="on"]) *::before,
+  :root:not([data-motion="on"]) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  :root:not([data-motion="on"])::view-transition-group(*),
+  :root:not([data-motion="on"])::view-transition-old(*),
+  :root:not([data-motion="on"])::view-transition-new(*) {
     animation: none !important;
   }
 }
-[data-motion="paused"] *,
-[data-motion="paused"] *::before,
-[data-motion="paused"] *::after {
+[data-motion="off"] *,
+[data-motion="off"] *::before,
+[data-motion="off"] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
-[data-motion="paused"]::view-transition-group(*),
-[data-motion="paused"]::view-transition-old(*),
-[data-motion="paused"]::view-transition-new(*) {
+[data-motion="off"]::view-transition-group(*),
+[data-motion="off"]::view-transition-old(*),
+[data-motion="off"]::view-transition-new(*) {
   animation: none !important;
 }
 
-/* Page cross-fade on navigation, short and quiet. */
-::view-transition-old(*),
+/*
+ * Page changes (Task 037a, from the Motion kit): the new page rises into
+ * place behind a rounded mask, out of a soft blur, instead of a plain
+ * cross-fade. The old page fades out quickly underneath. Only the page
+ * content (the app shell's <ViewTransition>) moves; the rest of the
+ * screen, the root, stays put.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(*) {
+  animation: 180ms cubic-bezier(0.4, 0, 1, 1) both page-out;
+}
 ::view-transition-new(*) {
-  animation-duration: 320ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation: 600ms cubic-bezier(0.65, 0, 0.25, 1) both page-in;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    clip-path: inset(0 0 100% 0 round 24px);
+    transform: translateY(24px);
+    filter: blur(4px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0);
+    transform: none;
+    filter: none;
+  }
+}
+
+/*
+ * The theme switch's ink splash (Task 037a, approved in the Motion kit on
+ * 18 Dec): the new theme spills out from the button like ink, with ragged
+ * edges and droplets flying ahead, not a smooth circle. The splat is an
+ * SVG mask that grows from the press (--ink-x, --ink-y, set by
+ * components/theme-switch-ink.tsx). It runs only inside the view
+ * transition that data-ink marks, so page changes keep their own motion.
+ */
+@property --ink-r {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+:root[data-ink]::view-transition-old(root) {
+  animation: none;
+}
+:root[data-ink]::view-transition-new(root) {
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -100 200 200'><path d='M65.6 -2.8Q67.0 0.0 67.2 3.0Q67.5 5.9 67.1 8.8Q66.7 11.8 62.0 13.6Q57.4 15.4 61.0 19.4Q64.6 23.5 57.7 23.6Q50.8 23.7 52.2 27.3Q53.6 31.0 52.3 33.3Q50.9 35.7 49.7 38.1Q48.4 40.6 44.9 41.0Q41.3 41.3 38.9 42.4Q36.5 43.4 35.0 45.7Q33.6 48.0 31.9 50.2Q30.2 52.3 28.5 55.0Q26.9 57.7 22.3 53.0Q17.6 48.4 15.3 48.6Q13.1 48.8 11.0 49.6Q8.9 50.4 6.9 53.3Q4.9 56.1 2.5 60.2Q0.0 64.3 -2.7 62.5Q-5.3 60.7 -8.2 61.7Q-11.0 62.6 -13.3 60.4Q-15.6 58.1 -19.8 62.0Q-23.9 65.8 -25.4 61.7Q-26.8 57.6 -29.7 57.0Q-32.6 56.4 -33.2 52.3Q-33.8 48.3 -35.9 46.8Q-38.1 45.4 -41.0 44.7Q-43.9 43.9 -47.2 43.1Q-50.4 42.3 -53.9 41.2Q-57.3 40.1 -57.2 36.6Q-57.2 33.0 -60.6 31.4Q-64.1 29.9 -60.2 25.2Q-56.3 20.5 -55.7 17.6Q-55.2 14.8 -55.3 12.3Q-55.4 9.8 -55.5 7.3Q-55.6 4.9 -53.8 2.4Q-51.9 0.0 -50.6 -2.2Q-49.3 -4.3 -51.5 -6.9Q-53.7 -9.5 -55.5 -12.4Q-57.4 -15.4 -63.3 -20.3Q-69.2 -25.2 -62.7 -25.7Q-56.1 -26.2 -54.0 -28.1Q-52.0 -30.0 -49.2 -31.2Q-46.4 -32.5 -44.4 -34.1Q-42.4 -35.6 -43.1 -39.7Q-43.7 -43.7 -40.9 -44.6Q-38.1 -45.5 -36.5 -47.6Q-34.8 -49.7 -33.0 -51.9Q-31.3 -54.1 -31.4 -60.8Q-31.5 -67.5 -27.2 -65.1Q-22.9 -62.8 -20.8 -66.4Q-18.8 -70.1 -15.5 -69.8Q-12.2 -69.5 -8.9 -66.4Q-5.5 -63.3 -2.8 -61.6Q-0.0 -59.9 2.4 -57.8Q4.9 -55.7 7.6 -57.0Q10.3 -58.3 12.8 -57.7Q15.3 -57.2 19.5 -61.1Q23.7 -65.0 23.9 -58.4Q24.2 -51.9 26.8 -51.3Q29.3 -50.8 31.7 -49.7Q34.1 -48.6 36.9 -48.0Q39.8 -47.4 39.9 -43.7Q39.9 -39.9 40.8 -37.5Q41.8 -35.1 41.8 -32.2Q41.8 -29.3 44.4 -28.2Q47.0 -27.1 54.6 -28.1Q62.2 -29.0 59.5 -24.8Q56.8 -20.7 59.0 -18.5Q61.2 -16.4 60.3 -13.4Q59.5 -10.5 61.8 -8.1Q64.1 -5.6 65.6 -2.8Z'/><circle cx='36.7' cy='64.9' r='2.2'/><circle cx='8.6' cy='-74.4' r='2.9'/><circle cx='-70.6' cy='57.7' r='2.3'/><circle cx='-79.8' cy='26.4' r='5.1'/><circle cx='38.4' cy='-82.5' r='3.0'/><circle cx='-68.8' cy='40.5' r='5.1'/><circle cx='72.7' cy='-19.8' r='2.6'/><circle cx='8.7' cy='76.6' r='3.7'/><circle cx='-65.9' cy='-41.3' r='2.0'/><circle cx='-70.0' cy='39.1' r='4.0'/><circle cx='83.4' cy='-25.3' r='3.8'/></svg>");
+  mask-repeat: no-repeat;
+  mask-size: calc(var(--ink-r) * 2) calc(var(--ink-r) * 2);
+  mask-position: calc(var(--ink-x, 50vw) - var(--ink-r))
+    calc(var(--ink-y, 0px) - var(--ink-r));
+  animation: 1.9s cubic-bezier(0.55, 0.05, 0.35, 1) both ink-spill;
+}
+@keyframes ink-spill {
+  from {
+    --ink-r: 0px;
+  }
+  to {
+    --ink-r: 260vmax;
+  }
 }
