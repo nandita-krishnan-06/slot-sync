@@ -6,7 +6,9 @@ import { watchAmbient } from "@/lib/ambient";
 import { useMotionAllowed } from "@/lib/use-motion";
 import "./ambient.css";
 
-// WebGL, so it is downloaded only on devices that will show it.
+// WebGL, so it is downloaded only on devices that will show it. It draws
+// at one pixel per CSS pixel (dpr 1): soft lines need no more, and it is
+// four times less work on high-density screens.
 const CursorGrid = dynamic(() => import("@/components/react-bits/CursorGrid"), {
   ssr: false,
 });
@@ -126,6 +128,7 @@ export function AmbientBackdrop() {
           edgeFade={0}
           clickPulse={false}
           intro={false}
+          dpr={1}
         />
       ) : null}
     </div>

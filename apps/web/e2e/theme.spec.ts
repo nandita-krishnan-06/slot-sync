@@ -19,7 +19,11 @@ test("the theme follows the device until a choice is saved", async ({
     );
 
   // No choice yet: Match device, which follows prefers-color-scheme.
-  await page.emulateMedia({ colorScheme: "dark" });
+  // Motion allowed, so the switch to Dark spills in like ink first.
+  await page.emulateMedia({
+    colorScheme: "dark",
+    reducedMotion: "no-preference",
+  });
   await page.goto("/home");
   await expect(html).toHaveAttribute("data-theme", "system");
   // Theme lives in the account menu since Task 037a (plan D8).

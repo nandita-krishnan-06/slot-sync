@@ -350,8 +350,9 @@
 
 /*
  * Page changes (Task 037a, from the Motion kit): the new page rises into
- * place behind a rounded mask, out of a soft blur, instead of a plain
- * cross-fade. The old page fades out quickly underneath. Only the page
+ * place behind a rounded mask instead of a plain cross-fade. No blur: a
+ * filter on a whole-page snapshot is costly on devices without a fast
+ * graphics chip. The old page fades out quickly underneath. Only the page
  * content (the app shell's <ViewTransition>) moves; the rest of the
  * screen, the root, stays put.
  */
@@ -363,7 +364,7 @@
   animation: 180ms cubic-bezier(0.4, 0, 1, 1) both page-out;
 }
 ::view-transition-new(*) {
-  animation: 600ms cubic-bezier(0.65, 0, 0.25, 1) both page-in;
+  animation: 450ms cubic-bezier(0.65, 0, 0.25, 1) both page-in;
 }
 @keyframes page-out {
   to {
@@ -374,12 +375,10 @@
   from {
     clip-path: inset(0 0 100% 0 round 24px);
     transform: translateY(24px);
-    filter: blur(4px);
   }
   to {
     clip-path: inset(0 0 0 0 round 0);
     transform: none;
-    filter: none;
   }
 }
 
