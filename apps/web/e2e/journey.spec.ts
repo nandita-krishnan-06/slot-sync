@@ -156,7 +156,8 @@ test("three students use SlotSync end to end with real accounts", async ({
     asha.page.getByRole("checkbox", { name: /Meera Das/ }),
   ).toBeChecked();
   await asha.page.getByRole("checkbox", { name: /Ravi Kumar/ }).check();
-  await asha.page.getByLabel("Dates").selectOption("custom");
+  await asha.page.getByText("More options").click();
+  await asha.page.getByRole("radio", { name: "Choose dates" }).check();
   await asha.page.getByLabel("From", { exact: true }).fill(nextMonday());
   await asha.page.getByLabel("To", { exact: true }).fill(nextMonday());
   await asha.page
@@ -165,26 +166,28 @@ test("three students use SlotSync end to end with real accounts", async ({
   await asha.page
     .getByLabel("End time (optional)", { exact: true })
     .fill("12:00");
-  await asha.page.getByLabel("At least").selectOption("30");
-  await asha.page.getByRole("button", { name: "Find times" }).click();
+  await asha.page.getByRole("radio", { name: "30 minutes" }).check();
+  await expect(asha.page).toHaveURL(/min=30/);
 
-  const results = asha.page.getByRole("region", { name: /everyone is free/ });
-  await expect(
-    asha.page.getByRole("heading", { name: "2 times when everyone is free" }),
-  ).toBeVisible();
-  await expect(results.getByRole("listitem")).toHaveText([
-    /09:30 to 10:00/,
-    /11:00 to 12:00/,
+  const times = asha.page.getByRole("region", { name: /times? work/ });
+  await expect(times.getByRole("heading")).toHaveText(/: 2 times work$/);
+  await expect(times.locator(".find-row-time")).toHaveText([
+    "09:30–10:00",
+    "11:00–12:00",
   ]);
   // Class details never reach other people's results.
   await expect(asha.page.getByText("Linear algebra")).toHaveCount(0);
 
-  // 8. Sharing: the text carries the times and no names by default.
-  const share = asha.page.getByRole("region", { name: "Share these times" });
-  const shared = share.getByRole("textbox", { name: "Text to share" });
-  await expect(shared).toHaveValue(/09:30 to 10:00/);
-  await expect(shared).toHaveValue(/11:00 to 12:00/);
-  await expect(shared).not.toHaveValue(/Ravi|Meera|Asha|chemistry|algebra/);
+  // 8. Sharing: the message carries the time and no names by default.
+  await times.getByRole("button", { name: /^Share .*09:30 to 10:00/ }).click();
+  const sheet = asha.page.getByRole("dialog", { name: "Share this time" });
+  await expect(sheet.locator(".find-sheet-text")).toContainText(
+    "09:30 to 10:00",
+  );
+  await expect(sheet.locator(".find-sheet-text")).not.toContainText(
+    /Ravi|Meera|Asha|chemistry|algebra/,
+  );
+  await sheet.getByRole("button", { name: "Close" }).click();
 
   // 9. Free Right Now: Ravi's empty week makes him free. Coverage starts at
   //    the first whole minute after his semester started (decision 082), so

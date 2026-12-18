@@ -270,7 +270,7 @@ Milestone 13 adds common availability search. It needs a finished profile and an
 
 The web page is `/find`, linked from Home, every group page and the page of anyone whose timetable you can see. The search lives in the page address, so reloading repeats it. Results come as a list or a list and calendar, earliest or longest first.
 
-Read it in request order: [`app/discovery/router.py`](services/api/app/discovery/router.py), [`query.py`](services/api/app/discovery/query.py) (dates to instants), [`service.py`](services/api/app/discovery/service.py) (the snapshot, `decide_many`, loading and the engine), then [`apps/web/app/find/page.tsx`](apps/web/app/find/page.tsx), [`lib/find.ts`](apps/web/lib/find.ts) and [`lib/calendar.ts`](apps/web/lib/calendar.ts).
+Read it in request order: [`app/discovery/router.py`](services/api/app/discovery/router.py), [`query.py`](services/api/app/discovery/query.py) (dates to instants), [`service.py`](services/api/app/discovery/service.py) (the snapshot, `decide_many`, loading and the engine), then [`apps/web/app/find/page.tsx`](apps/web/app/find/page.tsx), [`lib/find.ts`](apps/web/lib/find.ts) and [`lib/find-days.ts`](apps/web/lib/find-days.ts).
 
 ```powershell
 cd D:\Projects\SlotSync\services\api

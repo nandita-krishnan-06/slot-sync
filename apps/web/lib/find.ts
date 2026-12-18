@@ -6,21 +6,26 @@ import { call } from "@/lib/people";
  *
  * The page address is the single source of truth for a search (plan D11):
  * the people picked, the range, the duration, the filter, the zone and the
- * sort all live in the query string. The server renders the result for
- * exactly that address, so a reload repeats the search, and an older
- * response can never be shown under a newer selection.
+ * chosen day all live in the query string. The server renders the result
+ * for exactly that address, so a reload repeats the search, and an older
+ * response can never be shown under a newer selection. Since Task 037b the
+ * page changes the address as you pick (live search), and a plain submit
+ * button keeps it working without JavaScript.
  */
 
 export type SearchBody = ApiSchemas["SearchIn"];
 export type SearchResult = ApiSchemas["SearchOut"];
 export type SearchWindow = ApiSchemas["WindowOut"];
 export type SearchPeople = ApiSchemas["SearchPeopleOut"];
+export type Lane = ApiSchemas["LaneOut"];
 export type Outcome = SearchResult["outcome"];
 export type Preset = NonNullable<SearchBody["preset"]>;
 export type Sort = "earliest" | "longest";
-export type View = "list" | "calendar";
 
+/** The default: every day from today to the end of next month (Task 037b). */
+export const DEFAULT_PRESET: Preset = "through_next_month";
 export const PRESETS: readonly { value: Preset; label: string }[] = [
+  { value: "through_next_month", label: "Today to the end of next month" },
   { value: "today", label: "Today" },
   { value: "tomorrow", label: "Tomorrow" },
   { value: "next_7_days", label: "Next 7 days" },
@@ -61,11 +66,11 @@ export type FindQuery = {
   filterStart: string | null;
   filterEnd: string | null;
   timezone: string | null;
+  /** The order of the full list of times (FIND-04). */
   sort: Sort;
-  view: View;
-  /** Which week of a longer range the calendar shows, from 0. */
-  week: number;
-  /** The form was submitted: run the search. A fresh visit only shows it. */
+  /** The day whose ribbons and times are shown, in the display zone. */
+  day: string | null;
+  /** The form was submitted, so "me" counts only when ticked. */
   run: boolean;
 };
 
@@ -92,7 +97,7 @@ export function parseFindQuery(params: Params): FindQuery {
   }
   const preset = PRESETS.some((p) => p.value === one(params.range))
     ? (one(params.range) as Preset)
-    : "next_7_days";
+    : DEFAULT_PRESET;
   // A custom duration, when given, wins over the preset list.
   const custom = Number.parseInt(one(params.minc) ?? "", 10);
   const minimum = Number.isInteger(custom)
@@ -117,16 +122,20 @@ export function parseFindQuery(params: Params): FindQuery {
     filterEnd: match(one(params.fe), TIME),
     timezone: match(one(params.tz), ZONE),
     sort: one(params.sort) === "longest" ? "longest" : "earliest",
-    view: one(params.view) === "calendar" ? "calendar" : "list",
-    week: Math.min(
-      Math.max(Number.parseInt(one(params.week) ?? "", 10) || 0, 0),
-      5,
-    ),
+    day: match(one(params.day), DATE),
     run,
   };
 }
 
-export function toSearchBody(query: FindQuery): SearchBody {
+/** Anyone to search? You alone counts (AC-28). */
+export function hasSelection(query: FindQuery): boolean {
+  return query.includeMe || query.people.length > 0;
+}
+
+export function toSearchBody(
+  query: FindQuery,
+  lanesDay: string | null = null,
+): SearchBody {
   const custom = query.preset === "custom";
   const filter =
     query.filterStart && query.filterEnd
@@ -143,10 +152,11 @@ export function toSearchBody(query: FindQuery): SearchBody {
     timezone: query.timezone,
     minimum_minutes: query.minimum,
     time_filter: filter,
+    lanes_day: lanesDay,
   };
 }
 
-/** The address for a query, for links that change one thing (sort, removals). */
+/** The address for a query, for links that change one thing (a day, removals). */
 export function toSearchParams(query: FindQuery): URLSearchParams {
   const params = new URLSearchParams();
   for (const person of query.people) params.append("with", person);
@@ -165,8 +175,7 @@ export function toSearchParams(query: FindQuery): URLSearchParams {
   }
   if (query.timezone) params.set("tz", query.timezone);
   if (query.sort !== "earliest") params.set("sort", query.sort);
-  if (query.view !== "list") params.set("view", query.view);
-  if (query.week > 0) params.set("week", String(query.week));
+  if (query.day) params.set("day", query.day);
   if (query.run) params.set("run", "1");
   return params;
 }
@@ -195,6 +204,20 @@ function parseWindows(value: unknown): SearchWindow[] | null {
 const isStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((v) => typeof v === "string");
 
+function parseLanes(value: unknown): Lane[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return null;
+  const lanes: Lane[] = [];
+  for (const lane of value) {
+    if (!isRecord(lane) || typeof lane.username !== "string") return null;
+    const free = parseWindows(lane.free);
+    const unknown = parseWindows(lane.unknown);
+    if (!free || !unknown) return null;
+    lanes.push({ username: lane.username, free, unknown });
+  }
+  return lanes;
+}
+
 export function parseSearchResult(value: unknown): SearchResult | null {
   if (!isRecord(value)) return null;
   const outcome = value.outcome as Outcome;
@@ -202,7 +225,8 @@ export function parseSearchResult(value: unknown): SearchResult | null {
   const windows = parseWindows(value.windows);
   const spans = parseWindows(value.unknown_spans);
   const searched = parseWindow(value.searched);
-  if (!windows || !spans || !searched) return null;
+  const lanes = parseLanes(value.lanes);
+  if (!windows || !spans || !searched || !lanes) return null;
   if (!Array.isArray(value.participants)) return null;
   const participants = value.participants.filter(
     (p): p is SearchResult["participants"][number] =>
@@ -234,6 +258,11 @@ export function parseSearchResult(value: unknown): SearchResult | null {
       ? (value.time_filter as SearchResult["time_filter"])
       : [],
     generated_at: value.generated_at,
+    lanes_day:
+      typeof value.lanes_day === "string" && DATE.test(value.lanes_day)
+        ? value.lanes_day
+        : null,
+    lanes,
   };
 }
 
@@ -350,7 +379,7 @@ export function getSearchPeople(
 export const INVALID_MESSAGES: Record<string, string> = {
   empty_selection: "Pick at least one person, or include yourself.",
   range_in_past: "Those dates have already passed. Pick dates from today on.",
-  range_too_long: "Search at most 31 days at a time.",
+  range_too_long: "Search at most 62 days at a time.",
   invalid_range:
     "Choose a start date and an end date, with the end after the start.",
   invalid_timezone: "Choose a time zone from the list.",

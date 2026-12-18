@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { SearchResult } from "./find";
-import { buildShareText, MAX_SHARED_WINDOWS, whatsAppHref } from "./share";
+import {
+  buildShareText,
+  buildWindowShareText,
+  MAX_SHARED_WINDOWS,
+  whatsAppHref,
+  zoneName,
+} from "./share";
 
 const BASE: SearchResult = {
   outcome: "windows_with_incomplete_coverage",
@@ -22,6 +28,7 @@ const BASE: SearchResult = {
   minimum_minutes: 60,
   time_filter: [],
   generated_at: "2027-01-10T10:00:00Z",
+  lanes: [],
 };
 
 describe("buildShareText", () => {
@@ -102,6 +109,57 @@ describe("buildShareText", () => {
     // Clocks went forward at 01:00 UTC: 00:30 GMT to 03:30 BST.
     expect(text).toContain("Sun, 28 Mar, 00:30 to 03:30");
     expect(text).toContain("Sun, 28 Mar to Mon, 29 Mar");
+  });
+});
+
+describe("buildWindowShareText", () => {
+  const window = { start: "2027-01-11T04:30:00Z", end: "2027-01-11T05:30:00Z" };
+  const three: SearchResult = {
+    ...BASE,
+    participants: [
+      { username: "asha_k", display_name: "Asha", me: true },
+      { username: "meera_d", display_name: "Meera", me: false },
+      { username: "rohan_i", display_name: "Rohan", me: false },
+    ],
+  };
+
+  it("names everyone, with I for you, only when asked (requirement 4)", () => {
+    expect(buildWindowShareText(three, window, { includeNames: true })).toBe(
+      "Meera, Rohan and I are all free on Mon, 11 Jan, 10:00 to 11:00 (India Standard Time).\n" +
+        "Found with SlotSync at Sun, 10 Jan, 15:30. Schedules may change. Just a time, not an invitation.",
+    );
+    const plain = buildWindowShareText(three, window, { includeNames: false });
+    expect(plain.split("\n")[0]).toBe(
+      "3 of us are all free on Mon, 11 Jan, 10:00 to 11:00 (India Standard Time).",
+    );
+    for (const hidden of ["Meera", "Rohan", "asha_k", "meera_d"]) {
+      expect(plain).not.toContain(hidden);
+    }
+  });
+
+  it("says both for two, and never a username", () => {
+    const text = buildWindowShareText(BASE, window, { includeNames: true });
+    expect(text).toMatch(/^Riya and I are both free on /);
+    expect(text).not.toContain("riya_s");
+  });
+
+  it("speaks for people without you when you are not picked", () => {
+    const others = { ...three, participants: three.participants.slice(1) };
+    expect(
+      buildWindowShareText(others, window, { includeNames: true }),
+    ).toMatch(/^Meera and Rohan are both free/);
+    expect(
+      buildWindowShareText(others, window, { includeNames: false }),
+    ).toMatch(/^2 people are both free/);
+    const alone = { ...three, participants: three.participants.slice(0, 1) };
+    expect(
+      buildWindowShareText(alone, window, { includeNames: false }),
+    ).toMatch(/^I am free on/);
+  });
+
+  it("falls back to the zone's name when it has no long name", () => {
+    expect(zoneName("Asia/Kolkata", window.start)).toBe("India Standard Time");
+    expect(zoneName("Etc/UTC", window.start)).toMatch(/UTC|Coordinated/);
   });
 });
 

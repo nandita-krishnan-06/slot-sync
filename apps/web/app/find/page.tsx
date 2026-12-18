@@ -1,26 +1,35 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CARD, LINK, PRIMARY } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import {
-  DURATIONS,
   findHref,
+  hasSelection,
   INVALID_MESSAGES,
   listNames,
   parseFindQuery,
-  PRESETS,
   searchAvailability,
   getSearchPeople,
   toSearchBody,
   type FindQuery,
   type SearchOutcome,
 } from "@/lib/find";
+import {
+  addDays,
+  chosenDay,
+  dayTitle,
+  soonest,
+  stripDays,
+  timeRange,
+  todayIn,
+} from "@/lib/find-days";
 import { normalizeGroupId } from "@/lib/groups";
 import { requireProfile } from "@/lib/session";
 import { listTimezones } from "@/lib/timetable";
-import { Picker } from "./picker";
-import { Results } from "./results";
-import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
+import { LINK, TITLE } from "@/components/ui";
+import { FindControls } from "./controls";
+import { AllTimes, DayRibbons, DayTimes, Explanation } from "./day-view";
+import { FindLive } from "./live";
+import "./find.css";
 
 export const metadata = { title: "Find a time · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -28,18 +37,20 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-const INPUT = INPUT_INLINE;
-
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({
+  children,
+  aside,
+}: {
+  children: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
   return (
-    <main className="px-5 py-10 sm:py-14">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <p>
-          <Link href="/home" className={LINK}>
-            Back to Home
-          </Link>
-        </p>
-        <h1 className={TITLE}>Find a time</h1>
+    <main className="px-5 py-8 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-5xl space-y-7">
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+          <h1 className={TITLE}>Find a time</h1>
+          {aside}
+        </div>
         {children}
       </div>
     </main>
@@ -140,17 +151,13 @@ export default async function FindPage({
     );
   }
 
+  // "Find a time with this group" links pick the group's members now, as
+  // if the group button had been pressed.
+  const groupId = normalizeGroupId(
+    Array.isArray(params.group) ? params.group[0] : params.group,
+  );
   const api = publicEnv().apiBaseUrl;
-  const [people, zones, outcome] = await Promise.all([
-    getSearchPeople(api, gate.accessToken),
-    listTimezones(api, gate.accessToken),
-    query.run
-      ? searchAvailability(api, gate.accessToken, toSearchBody(query))
-      : Promise.resolve(null),
-  ]);
-  if (outcome && !outcome.ok && outcome.reason === "unauthorized") {
-    redirect(`/sign-in?next=${encodeURIComponent(findHref(query))}`);
-  }
+  const people = await getSearchPeople(api, gate.accessToken);
   if (!people.ok) {
     return (
       <Shell>
@@ -163,191 +170,118 @@ export default async function FindPage({
       </Shell>
     );
   }
-
-  // "Find a time with this group" links pick the group's members now, as
-  // if the group button had been pressed.
-  let selected = query.people;
-  const groupId = normalizeGroupId(
-    Array.isArray(params.group) ? params.group[0] : params.group,
-  );
   const group = people.value.groups.find((g) => g.id === groupId);
-  if (group && !query.run) {
-    selected = [...new Set([...selected, ...group.members])];
+  const picked: FindQuery =
+    group && !query.run
+      ? {
+          ...query,
+          people: [...new Set([...query.people, ...group.members])],
+        }
+      : query;
+
+  // The search runs for whoever is picked, you alone included (AC-28), and
+  // carries ribbons for the chosen day; with no day yet, today's.
+  const zone = picked.timezone ?? people.value.timezone;
+  const lanesDay = picked.day ?? todayIn(zone);
+  const [zones, outcome] = await Promise.all([
+    listTimezones(api, gate.accessToken),
+    hasSelection(picked)
+      ? searchAvailability(
+          api,
+          gate.accessToken,
+          toSearchBody(picked, lanesDay),
+        )
+      : Promise.resolve(null),
+  ]);
+  if (outcome && !outcome.ok && outcome.reason === "unauthorized") {
+    redirect(`/sign-in?next=${encodeURIComponent(findHref(query))}`);
   }
-  const timezone =
-    query.timezone ??
-    (outcome?.ok ? outcome.value.timezone : people.value.timezone);
+
+  let result = outcome?.ok ? outcome.value : null;
+  const timezone = picked.timezone ?? result?.timezone ?? people.value.timezone;
   const zoneNames = zones.ok ? zones.value : [timezone];
-  const customMinimum = !DURATIONS.some((d) => d.value === query.minimum);
+  const days = result ? stripDays(result) : [];
+  const day = chosenDay(days, picked.day);
+  // The day asked for was not searched (the dates changed): show the first
+  // day instead, which needs its ribbons from one more search.
+  if (result && result.lanes_day !== day && day) {
+    const again = await searchAvailability(
+      api,
+      gate.accessToken,
+      toSearchBody(picked, day),
+    );
+    if (again.ok) result = again.value;
+  }
+  const today = days[0]?.date ?? todayIn(timezone);
+  // Ribbons are for the day asked for; another day needs another search.
+  const ribbonsReady = result !== null && result.lanes_day === day;
+  const first = result ? soonest(result) : null;
 
   return (
-    <Shell>
-      <p className="text-ink-quiet">
-        Pick people and a range. SlotSync shows the times when everyone picked
-        is confirmed free. A missing part of anyone&apos;s timetable is never
-        counted as free.
-      </p>
-
-      <form method="get" action="/find" className={`${CARD} space-y-6`}>
-        <input type="hidden" name="run" value="1" />
-        {query.sort !== "earliest" && (
-          <input type="hidden" name="sort" value={query.sort} />
-        )}
-        {query.view !== "list" && (
-          <input type="hidden" name="view" value={query.view} />
-        )}
-        <Picker
-          // A new key resets the ticks whenever the address changes them.
-          key={`${selected.join(",")}|${query.includeMe}`}
+    <Shell
+      aside={
+        first &&
+        result &&
+        result.participants.length > 1 && (
+          <p className="find-soonest">
+            <Link
+              href={findHref({ ...picked, run: true, day: first.date })}
+              scroll={false}
+              className="rounded-sm"
+            >
+              Next time you&apos;re all free:{" "}
+              {first.date === today
+                ? "today"
+                : first.date === addDays(today, 1)
+                  ? "tomorrow"
+                  : dayTitle(first.date, today)}
+              , {timeRange(first.window, result.timezone)}
+            </Link>
+          </p>
+        )
+      }
+    >
+      <FindLive>
+        <FindControls
           data={people.value}
-          selected={selected}
-          includeMe={query.includeMe}
+          query={picked}
+          days={days}
+          day={day}
+          zoneNames={zoneNames}
+          timezone={timezone}
           unavailable={
             outcome && !outcome.ok && outcome.reason === "denied"
               ? outcome.usernames
               : []
           }
         />
-
-        <fieldset className="space-y-3">
-          <legend className={HEADING}>When</legend>
-          <label className="flex flex-col gap-1">
-            <span className="font-medium">Dates</span>
-            <select name="range" defaultValue={query.preset} className={INPUT}>
-              {PRESETS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-4">
-            <label className="flex flex-col">
-              <span className="font-medium">From</span>
-              <input
-                type="date"
-                name="from"
-                defaultValue={query.startDate ?? undefined}
-                className={INPUT}
+        <div className="find-results">
+          {!hasSelection(picked) && (
+            <p className="find-empty">
+              Pick someone, or yourself, to see when you&apos;re free.
+            </p>
+          )}
+          {outcome && !outcome.ok && (
+            <SearchProblem outcome={outcome} query={picked} />
+          )}
+          {result && (
+            <>
+              {ribbonsReady && (
+                <DayRibbons result={result} data={people.value} date={day} />
+              )}
+              <Explanation result={result} />
+              <DayTimes
+                result={result}
+                days={days}
+                date={day}
+                today={today}
+                query={picked}
               />
-            </label>
-            <label className="flex flex-col">
-              <span className="font-medium">To</span>
-              <input
-                type="date"
-                name="to"
-                defaultValue={query.endDate ?? undefined}
-                className={INPUT}
-              />
-            </label>
-            <label className="flex flex-col">
-              <span className="font-medium">Start time (optional)</span>
-              <input
-                type="time"
-                name="start"
-                step={60}
-                defaultValue={query.startTime ?? undefined}
-                className={INPUT}
-              />
-            </label>
-            <label className="flex flex-col">
-              <span className="font-medium">End time (optional)</span>
-              <input
-                type="time"
-                name="end"
-                step={60}
-                defaultValue={query.endTime ?? undefined}
-                className={INPUT}
-              />
-            </label>
-          </div>
-          <p className={HINT}>
-            From, To and the times apply to Choose dates. Searches cover at most
-            31 days, and never time that has already passed.
-          </p>
-        </fieldset>
-
-        <fieldset className="space-y-3">
-          <legend className={HEADING}>How long</legend>
-          <div className="flex flex-wrap gap-4">
-            <label className="flex flex-col">
-              <span className="font-medium">At least</span>
-              <select
-                name="min"
-                defaultValue={customMinimum ? 60 : query.minimum}
-                className={INPUT}
-              >
-                {DURATIONS.map((d) => (
-                  <option key={d.value} value={d.value}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex flex-col">
-              <span className="font-medium">Or minutes (5 to 1440)</span>
-              <input
-                type="number"
-                name="minc"
-                min={5}
-                max={1440}
-                step={1}
-                defaultValue={customMinimum ? query.minimum : undefined}
-                className={INPUT}
-              />
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset className="space-y-3">
-          <legend className={HEADING}>Time of day (optional)</legend>
-          <div className="flex flex-wrap gap-4">
-            <label className="flex flex-col">
-              <span className="font-medium">Between</span>
-              <input
-                type="time"
-                name="fs"
-                step={60}
-                defaultValue={query.filterStart ?? undefined}
-                className={INPUT}
-              />
-            </label>
-            <label className="flex flex-col">
-              <span className="font-medium">And</span>
-              <input
-                type="time"
-                name="fe"
-                step={60}
-                defaultValue={query.filterEnd ?? undefined}
-                className={INPUT}
-              />
-            </label>
-            <label className="flex flex-col">
-              <span className="font-medium">Time zone</span>
-              <select name="tz" defaultValue={timezone} className={INPUT}>
-                {zoneNames.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <p className={HINT}>
-            Leave the times empty to search the whole day. An end before the
-            start runs past midnight, such as 22:00 to 02:00.
-          </p>
-        </fieldset>
-
-        <button type="submit" className={PRIMARY}>
-          Find times
-        </button>
-      </form>
-
-      {outcome && !outcome.ok && (
-        <SearchProblem outcome={outcome} query={query} />
-      )}
-      {outcome?.ok && <Results result={outcome.value} query={query} />}
+              <AllTimes result={result} query={picked} />
+            </>
+          )}
+        </div>
+      </FindLive>
     </Shell>
   );
 }
