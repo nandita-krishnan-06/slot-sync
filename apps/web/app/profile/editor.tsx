@@ -3,7 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { Profile } from "@/lib/api";
-import { Field, PRIMARY, UniversityStep } from "@/app/onboarding/fields";
+import {
+  Field,
+  PRIMARY,
+  SuggestField,
+  UniversityStep,
+} from "@/app/onboarding/fields";
+import { DEGREES, DEPARTMENTS } from "@/lib/study-options";
 import {
   draftFromProfile,
   graduationYearRange,
@@ -90,8 +96,11 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
         inputProps={{ autoComplete: "name", maxLength: 60 }}
       />
       <UniversityStep draft={draft} update={update} error={errors.university} />
-      <Field
+      <SuggestField
         id="degree"
+        options={DEGREES}
+        listLabel="Degrees"
+        hint="Pick one or type your own."
         label="Degree or programme"
         optional
         value={draft.degree}
@@ -99,8 +108,11 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
         error={errors.degree}
         inputProps={{ maxLength: 80 }}
       />
-      <Field
+      <SuggestField
         id="department"
+        options={DEPARTMENTS}
+        listLabel="Departments"
+        hint="Pick one or type your own."
         label="Department"
         optional
         value={draft.department}

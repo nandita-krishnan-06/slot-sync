@@ -2,7 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { finishOnboarding } from "./actions";
-import { Field, PRIMARY, SECONDARY, UniversityStep } from "./fields";
+import {
+  Field,
+  PRIMARY,
+  SECONDARY,
+  SuggestField,
+  UniversityStep,
+} from "./fields";
+import { DEGREES, DEPARTMENTS } from "@/lib/study-options";
 import {
   EMPTY_DRAFT,
   STEPS,
@@ -155,8 +162,11 @@ export function OnboardingWizard() {
             <p className="text-ink-quiet">
               These help friends recognise you. Skip any of them.
             </p>
-            <Field
+            <SuggestField
               id="degree"
+              options={DEGREES}
+              listLabel="Degrees"
+              hint="Pick one or type your own."
               label="Degree or programme"
               optional
               value={draft.degree}
@@ -164,8 +174,11 @@ export function OnboardingWizard() {
               error={errors.degree}
               inputProps={{ maxLength: 80 }}
             />
-            <Field
+            <SuggestField
               id="department"
+              options={DEPARTMENTS}
+              listLabel="Departments"
+              hint="Pick one or type your own."
               label="Department"
               optional
               value={draft.department}
