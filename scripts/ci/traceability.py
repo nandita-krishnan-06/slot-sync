@@ -132,8 +132,8 @@ def render() -> tuple[str, list[str]]:
         rows.append(
             f"| AC-{number:02d} | {requirements} | {status} | {links} | {note} |"
         )
-    if len(acs) != 36:
-        problems.append(f"expected 36 criteria in PRODUCT_DESIGN.md, found {len(acs)}")
+    if len(acs) != 37:
+        problems.append(f"expected 37 criteria in PRODUCT_DESIGN.md, found {len(acs)}")
     return HEADER + "\n".join(rows) + "\n", problems
 
 

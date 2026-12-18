@@ -495,7 +495,11 @@ export interface paths {
     get: operations["read_me_api_v1_me_get"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete My Account
+     * @description Delete the caller's account and all their data, immediately and for good.
+     */
+    delete: operations["delete_my_account_api_v1_me_delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -565,6 +569,26 @@ export interface paths {
      *     active semester's zone. Owner-only.
      */
     get: operations["read_my_day_api_v1_me_day_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/deletion": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview Deletion
+     * @description What deleting the caller's account would do to the groups they own.
+     */
+    get: operations["preview_deletion_api_v1_me_deletion_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1522,6 +1546,21 @@ export interface components {
       title: string | null;
     };
     /**
+     * DeleteAccount
+     * @description Body of DELETE /api/v1/me.
+     */
+    DeleteAccount: {
+      /** Confirm Username */
+      confirm_username: string;
+    };
+    /** DeletionPreview */
+    DeletionPreview: {
+      /** Owned Groups */
+      owned_groups: components["schemas"]["OwnedGroup"][];
+      /** Username */
+      username: string;
+    };
+    /**
      * ExamIn
      * @description One exam in a save. Send `id` to keep an existing exam.
      */
@@ -1946,6 +1985,13 @@ export interface components {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
     };
+    /** Heir */
+    Heir: {
+      /** Display Name */
+      display_name: string;
+      /** Username */
+      username: string;
+    };
     /**
      * HolidayIn
      * @description Body of POST and PUT for a personal academic holiday: inclusive dates,
@@ -2140,6 +2186,21 @@ export interface components {
     /** OverrideUpdate */
     OverrideUpdate: {
       visibility: components["schemas"]["Visibility"];
+    };
+    /**
+     * OwnedGroup
+     * @description A group the caller owns. `heir` is null when nobody else is in it, so
+     *     deleting the account deletes the group.
+     */
+    OwnedGroup: {
+      heir: components["schemas"]["Heir"] | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
     };
     /**
      * OwnershipTransfer
@@ -4114,6 +4175,56 @@ export interface operations {
       };
     };
   };
+  delete_my_account_api_v1_me_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeleteAccount"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description confirmation_mismatch: not the caller's username */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description deletion_unavailable: try again later */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   list_busy_blocks_api_v1_me_busy_blocks_get: {
     parameters: {
       query?: never;
@@ -4346,6 +4457,40 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+    };
+  };
+  preview_deletion_api_v1_me_deletion_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeletionPreview"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

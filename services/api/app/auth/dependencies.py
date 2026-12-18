@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def _unauthorized() -> HTTPException:
+def unauthorized() -> HTTPException:
     # One response for every failure, so callers learn nothing about which
     # check failed.
     return HTTPException(
@@ -33,14 +33,14 @@ def get_current_user(
     """
     if credentials is None or credentials.scheme.lower() != "bearer":
         logger.debug("rejected request: missing bearer credentials")
-        raise _unauthorized()
+        raise unauthorized()
     verifier: TokenVerifier = request.app.state.token_verifier
     try:
         return verifier.verify(credentials.credentials)
     except AuthenticationError as exc:
         # The reason never includes the token itself.
         logger.debug("rejected token: %s", exc.reason)
-        raise _unauthorized() from None
+        raise unauthorized() from None
 
 
 CurrentUser = Annotated[AuthenticatedUser, Depends(get_current_user)]

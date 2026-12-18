@@ -63,6 +63,7 @@ These representative personas describe expected use cases. Student testing will 
 | AUTH-01 | Use Supabase Auth for Google authentication and email/password. Registration does not require an institutional email address. |
 | AUTH-02 | Required profile fields are display name, unique username, and university. Provide a searchable university list with custom entry for unlisted institutions. Degree, department, batch, and profile picture are optional. University affiliation does not restrict friendships or group membership. |
 | AUTH-03 | Provide flexible guided onboarding. Required profile setup unlocks the application. Users can add friends, join and browse groups, and explore before completing their timetable. Show onboarding progress on Home. |
+| AUTH-04 | A signed-in student can permanently delete their own account from Settings > Account after typing their username. Deletion is immediate, removes all their data and frees their username; groups they own pass to the longest-standing member, or are deleted when nobody else is in them. |
 
 ### Friendships, groups, and invitations
 
@@ -216,6 +217,7 @@ These scenarios use synthetic schedules and identities. Where exact policy remai
 | AC-34 | REL-02, REL-03, REL-04, PRIV-03 | The current owner cannot leave while still owner. Transfer to another eligible member succeeds and gives that member administrative authority. The former owner is denied privileged actions, then can leave. A current owner can explicitly delete the group, including when the sole remaining member. Deletion ends group-derived access. |
 | AC-35 | REL-01, REL-04, PRIV-01, PRIV-03 | Either friend ends the friendship without approval. With no other valid relationship, both lose schedule access. With a shared group, permitted group-derived access survives under the current privacy settings. A block overrides that remaining access in both directions. |
 | AC-36 | TIME-02, TT-03, FIND-02, FIND-03, NFR-01 | Given explicit search bounds of 23:45 to 00:30 the next day with no time filter, all selected people are known free throughout. At a 45-minute minimum return exactly one window spanning those instants in both views. End one person's confirmed coverage at midnight with no replacement coverage. The same search returns no confirmed window. |
+| AC-37 | AUTH-04, REL-03, PRIV-03 | A student who owns a group shared with others and a group with no other members opens Settings > Account, which names the heir of the shared group and says the other will be deleted. Typing anything other than their username deletes nothing. Typing it deletes the Auth account and all application data at once, hands the shared group to its longest-standing member with a notification, deletes the other group, frees the username and signs the student out; signing in again reports that no account uses the email, and an access token issued before the deletion cannot recreate the account. |
 
 ## 12. Edge cases and failure states
 

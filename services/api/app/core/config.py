@@ -13,8 +13,10 @@ class Settings(BaseSettings):
     The API only ever receives the least-privileged runtime database URL.
     Migration credentials live in .env.migrations and are read by Alembic alone.
     Tokens are verified with public keys. The Supabase secret key is used only
-    to read and write the private profile photo bucket (Task 033 decision D1);
-    without it the API runs, and photo uploads answer 503.
+    to read and write the private profile photo bucket (Task 033 decision D1)
+    and to delete a person's Auth user when they delete their account (Task
+    039); without it the API runs, and photo uploads and account deletion
+    answer 503.
     """
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")

@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.accounts.deletion import router as deletion_router
 from app.accounts.lookup import router as accounts_router
 from app.auth.jwt import JwksKeyResolver, TokenVerifier
 from app.busy_blocks.router import private_validation_errors
@@ -56,6 +57,7 @@ app.add_middleware(
 
 app.include_router(users_router)
 app.include_router(accounts_router)
+app.include_router(deletion_router)
 app.include_router(profiles_router)
 app.include_router(universities_router)
 app.include_router(relationships_router)

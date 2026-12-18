@@ -449,6 +449,43 @@
         "title": "DayItem",
         "type": "object"
       },
+      "DeleteAccount": {
+        "additionalProperties": false,
+        "description": "Body of DELETE /api/v1/me.",
+        "properties": {
+          "confirm_username": {
+            "maxLength": 64,
+            "title": "Confirm Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm_username"
+        ],
+        "title": "DeleteAccount",
+        "type": "object"
+      },
+      "DeletionPreview": {
+        "properties": {
+          "owned_groups": {
+            "items": {
+              "$ref": "#/components/schemas/OwnedGroup"
+            },
+            "title": "Owned Groups",
+            "type": "array"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "owned_groups"
+        ],
+        "title": "DeletionPreview",
+        "type": "object"
+      },
       "ExamIn": {
         "additionalProperties": false,
         "description": "One exam in a save. Send `id` to keep an existing exam.",
@@ -1296,6 +1333,24 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "Heir": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name"
+        ],
+        "title": "Heir",
+        "type": "object"
+      },
       "HolidayIn": {
         "additionalProperties": false,
         "description": "Body of POST and PUT for a personal academic holiday: inclusive dates,\nat most 60 days, and an optional label only the owner sees.",
@@ -1751,6 +1806,37 @@
           "visibility"
         ],
         "title": "OverrideUpdate",
+        "type": "object"
+      },
+      "OwnedGroup": {
+        "description": "A group the caller owns. `heir` is null when nobody else is in it, so\ndeleting the account deletes the group.",
+        "properties": {
+          "heir": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Heir"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "heir"
+        ],
+        "title": "OwnedGroup",
         "type": "object"
       },
       "OwnershipTransfer": {
@@ -4704,6 +4790,46 @@
       }
     },
     "/api/v1/me": {
+      "delete": {
+        "description": "Delete the caller's account and all their data, immediately and for good.",
+        "operationId": "delete_my_account_api_v1_me_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "422": {
+            "description": "confirmation_mismatch: not the caller's username"
+          },
+          "503": {
+            "description": "deletion_unavailable: try again later"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete My Account",
+        "tags": [
+          "account"
+        ]
+      },
       "get": {
         "description": "Return the caller's account and profile, creating the account on first use.\n\n`profile` is null until onboarding finishes; the web app uses that to\ndecide between onboarding and Home.",
         "operationId": "read_me_api_v1_me_get",
@@ -4983,6 +5109,39 @@
         "summary": "Read My Day",
         "tags": [
           "timetable"
+        ]
+      }
+    },
+    "/api/v1/me/deletion": {
+      "get": {
+        "description": "What deleting the caller's account would do to the groups they own.",
+        "operationId": "preview_deletion_api_v1_me_deletion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Deletion",
+        "tags": [
+          "account"
         ]
       }
     },

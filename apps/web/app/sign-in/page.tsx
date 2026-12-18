@@ -4,7 +4,7 @@ import { signIn } from "@/app/auth/actions";
 import { GoogleButton } from "@/app/auth/google-button";
 import { googleClientId } from "@/lib/env";
 import { safeNextPath } from "@/lib/safe-redirect";
-import { LINK, TITLE } from "@/components/ui";
+import { Callout, LINK, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Sign in · SlotSync" };
 
@@ -17,15 +17,20 @@ const MESSAGES: Record<string, string> = {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; error?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; deleted?: string }>;
 }) {
-  const { next, error } = await searchParams;
+  const { next, error, deleted } = await searchParams;
   const message = error ? MESSAGES[error] : undefined;
 
   return (
     <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-sm space-y-6">
         <h1 className={TITLE}>Sign in</h1>
+        {deleted === "1" ? (
+          <Callout tone="success" testId="notice">
+            Your account and all its data were deleted.
+          </Callout>
+        ) : null}
         {message ? (
           <p
             role="alert"
