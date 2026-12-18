@@ -182,6 +182,22 @@ describe("FindControls", () => {
     ).toBe(true);
   });
 
+  it("starts a fresh search on today to the end of next month, the whole day (AC-18)", () => {
+    show();
+    const range = (name: string) =>
+      screen.getByRole("radio", { name }) as HTMLInputElement;
+    expect(range("Today to the end of next month").checked).toBe(true);
+    for (const other of ["Today", "Tomorrow", "Next 7 days", "Choose dates"]) {
+      expect(range(other).checked).toBe(false);
+    }
+    expect((screen.getByLabelText("Between") as HTMLInputElement).value).toBe(
+      "",
+    );
+    expect((screen.getByLabelText("And") as HTMLInputElement).value).toBe("");
+    expect(range("1 hour").checked).toBe(true);
+    expect(range("30 minutes").checked).toBe(false);
+  });
+
   it("changes the day at once and keeps it in the address", () => {
     show({ with: "meera" });
     fireEvent.click(

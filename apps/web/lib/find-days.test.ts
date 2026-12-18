@@ -59,7 +59,7 @@ const RESULT: SearchResult = {
 };
 
 describe("dates in the display zone", () => {
-  it("finds the local date and local midnight, across a zone change", () => {
+  it("finds the local date and local midnight, across a zone change (AC-36)", () => {
     expect(localDate("2027-01-13T18:45:00Z", "Asia/Kolkata")).toBe(
       "2027-01-14",
     );
@@ -102,7 +102,7 @@ describe("stripDays", () => {
 });
 
 describe("the chosen day", () => {
-  it("lists a window crossing midnight once, on the day it starts", () => {
+  it("lists a window crossing midnight once, on the day it starts (AC-36)", () => {
     expect(windowsOn(RESULT, "2027-01-13")).toHaveLength(1);
     expect(windowsOn(RESULT, "2027-01-14")).toHaveLength(0);
     expect(timeRange(RESULT.windows[2], "Asia/Kolkata")).toBe(
