@@ -92,7 +92,7 @@ describe("mountField", () => {
   it("draws the picked people at rest without running a loop", () => {
     const f = fakes();
     const svg = stage();
-    mountField(svg, [1, 2, 3], "light", false, f.env);
+    mountField(svg, [1, 2, 3], "light", "system", f.env);
     expect(svg.dataset.lobes).toBe("3");
     expect(svg.dataset.active).toBe("false");
     expect(f.frames.size).toBe(0);
@@ -101,7 +101,7 @@ describe("mountField", () => {
   it("animates after a change and stops by itself once settled", () => {
     const f = fakes();
     const svg = stage();
-    const field = mountField(svg, [1], "light", false, f.env);
+    const field = mountField(svg, [1], "light", "system", f.env);
     field.select([1, 2]);
     expect(svg.dataset.active).toBe("true");
     f.runToRest();
@@ -113,7 +113,7 @@ describe("mountField", () => {
   it("stops while the page is hidden and settles straight away", () => {
     const f = fakes();
     const svg = stage();
-    const field = mountField(svg, [1], "light", false, f.env);
+    const field = mountField(svg, [1], "light", "system", f.env);
     field.select([1, 2, 3]);
     expect(f.frames.size).toBe(1);
     hidden = true;
@@ -129,7 +129,7 @@ describe("mountField", () => {
   it("stops while offscreen", () => {
     const f = fakes();
     const svg = stage();
-    const field = mountField(svg, [1], "light", false, f.env);
+    const field = mountField(svg, [1], "light", "system", f.env);
     field.select([1, 2]);
     f.intersect(false);
     expect(f.frames.size).toBe(0);
@@ -142,25 +142,33 @@ describe("mountField", () => {
   it("jumps to the settled shape under reduced motion", () => {
     const f = fakes(true);
     const svg = stage();
-    const field = mountField(svg, [1], "light", false, f.env);
+    const field = mountField(svg, [1], "light", "system", f.env);
     field.select([1, 2, 3, 4]);
     expect(f.frames.size).toBe(0);
     expect(svg.dataset.lobes).toBe("4");
     expect(svg.dataset.active).toBe("false");
   });
 
-  it("jumps to the settled shape while Pause motion is on", () => {
-    const f = fakes();
+  it("moves under reduced motion once Motion is on", () => {
+    const f = fakes(true);
     const svg = stage();
-    const field = mountField(svg, [1], "light", false, f.env);
+    const field = mountField(svg, [1], "light", "on", f.env);
     field.select([1, 2]);
     expect(f.frames.size).toBe(1);
-    field.setPaused(true);
+  });
+
+  it("jumps to the settled shape while Motion is off", () => {
+    const f = fakes();
+    const svg = stage();
+    const field = mountField(svg, [1], "light", "system", f.env);
+    field.select([1, 2]);
+    expect(f.frames.size).toBe(1);
+    field.setMotion("off");
     expect(f.frames.size).toBe(0);
     field.select([1, 2, 3]);
     expect(f.frames.size).toBe(0);
     expect(svg.dataset.lobes).toBe("3");
-    field.setPaused(false);
+    field.setMotion("system");
     field.select([1]);
     expect(f.frames.size).toBe(1);
   });
@@ -168,7 +176,7 @@ describe("mountField", () => {
   it("cancels its frame and removes what it drew when disposed", () => {
     const f = fakes();
     const svg = stage();
-    const field = mountField(svg, [1], "light", false, f.env);
+    const field = mountField(svg, [1], "light", "system", f.env);
     field.select([1, 2]);
     field.dispose();
     expect(f.frames.size).toBe(0);
@@ -179,7 +187,7 @@ describe("mountField", () => {
   it("never draws more than six people, however many are picked", () => {
     const f = fakes();
     const svg = stage();
-    const field = mountField(svg, [], "dark", false, f.env);
+    const field = mountField(svg, [], "dark", "system", f.env);
     field.select(Array.from({ length: 20 }, (_, i) => i + 1));
     f.runToRest();
     expect(svg.dataset.lobes).toBe("6");

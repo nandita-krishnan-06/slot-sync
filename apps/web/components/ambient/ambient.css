@@ -1,0 +1,90 @@
+/*
+ * The ambient layer behind every signed-in page (Task 037a, approved in the
+ * mock-ups on 18 Dec): three soft colour orbs that drift slowly, and lean
+ * a little away from the cursor. They sit behind the content (z-index -1
+ * inside the shell's isolated stacking context) and never take a pointer
+ * event. Radial gradients, not blur filters, so moving them costs only a
+ * compositor transform.
+ */
+.ambient {
+  --ambient-opacity: 0.42;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-theme="dark"] .ambient {
+  --ambient-opacity: 0.22;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] .ambient {
+    --ambient-opacity: 0.22;
+  }
+}
+
+.ambient-orbs {
+  position: absolute;
+  inset: 0;
+  opacity: var(--ambient-opacity);
+  transform: translate(
+    calc((var(--ambient-x, 50vw) - 50vw) * -0.05),
+    calc((var(--ambient-y, 50vh) - 50vh) * -0.05)
+  );
+  transition: transform 0.9s var(--ease-fluid);
+}
+
+.ambient-orbs i {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.ambient-orbs i:nth-child(1) {
+  width: 520px;
+  height: 520px;
+  top: -140px;
+  right: -120px;
+  background: radial-gradient(circle, var(--cg-coral) 0%, transparent 68%);
+  animation: ambient-drift-a 26s ease-in-out infinite alternate;
+}
+.ambient-orbs i:nth-child(2) {
+  width: 460px;
+  height: 460px;
+  bottom: -160px;
+  left: 8%;
+  background: radial-gradient(circle, var(--cg-blue) 0%, transparent 68%);
+  animation: ambient-drift-b 33s ease-in-out infinite alternate;
+}
+.ambient-orbs i:nth-child(3) {
+  width: 380px;
+  height: 380px;
+  top: 34%;
+  left: 46%;
+  background: radial-gradient(circle, var(--cg-lavender) 0%, transparent 68%);
+  animation: ambient-drift-c 39s ease-in-out infinite alternate;
+}
+@keyframes ambient-drift-a {
+  to {
+    transform: translate(-160px, 120px) scale(1.12);
+  }
+}
+@keyframes ambient-drift-b {
+  to {
+    transform: translate(180px, -140px) scale(0.9);
+  }
+}
+@keyframes ambient-drift-c {
+  to {
+    transform: translate(-200px, -90px) scale(1.15);
+  }
+}
+
+/* Offscreen, hidden tab, or the Motion setting says still (lib/ambient.ts). */
+.ambient[data-ambient="stopped"] .ambient-orbs i {
+  animation-play-state: paused;
+}
+
+.ambient-grid {
+  position: absolute;
+  inset: 0;
+}

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { onboardedPerson } from "./helpers";
+import { onboardedPerson, openAccountMenu, signOut } from "./helpers";
 
 const DESTINATIONS = ["Home", "Timetable", "Find a Slot", "People"];
 
@@ -72,10 +72,13 @@ test("primary navigation on desktop, by keyboard (NAV-01, Task 033c)", async ({
     "page",
   );
 
-  // Secondary destinations sit in the account bar.
-  const account = page.getByRole("navigation", { name: "Account" });
+  // Secondary destinations sit in the account menu (Task 037a, plan D8),
+  // which closes once a link is followed.
+  const account = await openAccountMenu(page);
   await account.getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings\/privacy$/);
+  await expect(account.getByRole("link", { name: "Profile" })).toBeHidden();
+  await openAccountMenu(page);
   await account.getByRole("link", { name: "Profile" }).click();
   await expect(page).toHaveURL(/\/profile$/);
   await expect(main.getByRole("link", { name: "Home" })).not.toHaveAttribute(
@@ -110,10 +113,7 @@ test("bottom navigation on a phone, and none before sign-in", async ({
     expect(link && link.height).toBeGreaterThanOrEqual(44);
   }
   // Signing out leaves no navigation on the public pages.
-  await page
-    .getByRole("navigation", { name: "Account" })
-    .getByRole("button", { name: "Sign out" })
-    .click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
 });

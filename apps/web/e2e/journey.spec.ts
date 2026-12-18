@@ -2,7 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   completeOnboarding,
   onboardedPerson,
+  openAccountMenu,
   PASSWORD,
+  signOut,
   signUpAndConfirm,
 } from "./helpers";
 
@@ -130,8 +132,7 @@ test("three students use SlotSync end to end with real accounts", async ({
   );
 
   // 6. Asha adds a photo; Ravi, now a friend, sees it (default: Friends).
-  await asha.page
-    .getByRole("navigation", { name: "Account" })
+  await (await openAccountMenu(asha.page))
     .getByRole("link", { name: "Profile" })
     .click();
   await asha.page.getByLabel("Choose a photo").setInputFiles({
@@ -199,10 +200,7 @@ test("three students use SlotSync end to end with real accounts", async ({
 
   // 10. Everything persists: Asha signs out and back in with her password.
   const email = `e2e-${asha.username.slice("e2e_".length)}@example.test`;
-  await asha.page
-    .getByRole("navigation", { name: "Account" })
-    .getByRole("button", { name: "Sign out" })
-    .click();
+  await signOut(asha.page);
   await expect(asha.page).toHaveURL(/\/sign-in$/);
   await asha.page.getByLabel("Email").fill(email);
   await asha.page.getByLabel("Password").fill(PASSWORD);

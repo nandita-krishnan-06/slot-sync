@@ -12,6 +12,11 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     trace: "off",
+    // The journeys check behaviour, not motion. CI browsers have no graphics
+    // chip, so the ambient layer, sparks and page wipes (Task 037a) made
+    // every click wait on animation and tests ran 3 to 5 times slower.
+    // Tests about motion turn it back on (e2e/theme.spec.ts).
+    reducedMotion: "reduce",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

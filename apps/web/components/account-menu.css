@@ -1,0 +1,49 @@
+/*
+ * The account menu (Task 037a, plan D8). It is an HTML popover, so it
+ * opens, closes on Escape or an outside click, and keeps keyboard focus
+ * sensible without any JavaScript. It grows out of the avatar button that
+ * opened it (the Motion kit's origin-aware menu) with the snap spring.
+ */
+.account-button {
+  anchor-name: --account-button;
+}
+.account-initials::before {
+  content: attr(data-initials);
+}
+
+.account-menu {
+  position: fixed;
+  inset: auto;
+  top: 4.25rem;
+  right: 1rem;
+  margin: 0;
+  width: min(20rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 5.5rem);
+  overflow-y: auto;
+  transform-origin: top right;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 160ms ease-out,
+    transform var(--duration-snap) var(--ease-snap),
+    overlay var(--duration-snap) allow-discrete,
+    display var(--duration-snap) allow-discrete;
+}
+@supports (position-anchor: --account-button) {
+  .account-menu {
+    position-anchor: --account-button;
+    top: calc(anchor(bottom) + 0.5rem);
+    right: max(1rem, calc(anchor(right) - 0.25rem));
+  }
+}
+.account-menu:not(:popover-open) {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.92);
+  transition-duration: 120ms;
+}
+@starting-style {
+  .account-menu:popover-open {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+}

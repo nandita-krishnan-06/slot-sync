@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmationLink, PASSWORD } from "./helpers";
+import { confirmationLink, PASSWORD, signOut } from "./helpers";
 
 // AC-01 for email and password sign-up (Google sign-in cannot be automated
 // and is verified by hand). Duplicate usernames and unlisted universities
@@ -67,7 +67,7 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await expect(page).toHaveURL(/\/home$/);
 
   // Sign out, and Home is protected again.
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/home");
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fhome$/);
@@ -101,7 +101,7 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await passwordSection.getByRole("button", { name: "Save password" }).click();
   await expect(passwordSection.getByText("Password saved.")).toBeVisible();
   await page.goto("/home");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(changed);
@@ -109,7 +109,7 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await expect(page).toHaveURL(/\/home$/);
 
   // Forgot password: the emailed link opens a page to choose a new one.
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByRole("link", { name: "Forgot your password?" }).click();
   // Wait for the client-side navigation, or the fill lands on sign-in's field.
@@ -129,7 +129,7 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await page.getByLabel("Confirm new password").fill(reset);
   await page.getByRole("button", { name: "Save password" }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOut(page);
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(reset);

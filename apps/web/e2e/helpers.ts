@@ -125,3 +125,19 @@ export async function befriend(sender: Person, receiver: Person) {
     `You and @${sender.username} are now friends.`,
   );
 }
+
+/**
+ * Opens the account menu (Task 037a, plan D8) and returns the Account
+ * navigation, which holds the bell, the menu button and the menu itself.
+ */
+export async function openAccountMenu(page: Page) {
+  const account = page.getByRole("navigation", { name: "Account" });
+  await account.getByRole("button", { name: "Account menu" }).click();
+  return account;
+}
+
+/** Signs out through the account menu. */
+export async function signOut(page: Page) {
+  const account = await openAccountMenu(page);
+  await account.getByRole("button", { name: "Sign out" }).click();
+}

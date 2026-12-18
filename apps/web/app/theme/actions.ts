@@ -23,8 +23,9 @@ export async function setTheme(formData: FormData): Promise<void> {
 }
 
 /**
- * Pauses or resumes motion on this device (Task 034h, plan D9), stored
- * like the theme. A plain form post, so it works without JavaScript.
+ * Saves the Motion setting, Match device, On or Off (Task 037a, plan D4),
+ * on this device, stored like the theme. A plain form post, so it works
+ * without JavaScript.
  */
 export async function setMotion(formData: FormData): Promise<void> {
   const motion = parseMotion(String(formData.get("motion") ?? ""));
