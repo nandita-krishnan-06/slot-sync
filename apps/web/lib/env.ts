@@ -28,8 +28,16 @@ export function imageImportEnabled(): boolean {
  * development, CI) the button falls back to the Supabase redirect flow.
  */
 export function googleClientId(): string | undefined {
-  return process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || undefined;
+  // Pasted values often carry spaces, quotes or a newline, which Google
+  // rejects as "invalid_client". Anything that isn't a web client id falls
+  // back to the redirect flow instead of a broken button.
+  const value = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  return GOOGLE_CLIENT_ID.test(value) ? value : undefined;
 }
+
+const GOOGLE_CLIENT_ID = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
 
 export function publicEnv() {
   return {
