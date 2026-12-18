@@ -336,7 +336,7 @@ def test_account_deletion_leaves_a_file_the_sweep_removes(
 
 
 def test_deleting_the_account_deletes_the_photo_file(
-    client, make_person, storage, app_conn, admin
+    client, make_person, storage, app_conn
 ):
     """Task 039 plan D5: the file goes at once, not only at the next sweep."""
     from app.accounts import deletion
@@ -348,7 +348,8 @@ def test_deleting_the_account_deletes_the_photo_file(
 
     class Fake:
         def delete_user(self, uid) -> None:
-            admin.execute("DELETE FROM app.users WHERE id = %s", (uid,))
+            # What 052's trigger does when Auth deletes the user.
+            app_conn.execute("DELETE FROM app.users WHERE id = %s", (uid,))
 
     client.app.dependency_overrides[deletion._auth_admin] = Fake
     try:

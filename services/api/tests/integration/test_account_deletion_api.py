@@ -237,9 +237,10 @@ def test_the_app_role_cannot_write_the_deleted_accounts_list(app_conn):
         app_conn.execute("DELETE FROM app.deleted_accounts")
 
 
-def test_old_entries_are_pruned_on_the_next_deletion(admin, app_conn):
+def test_old_entries_are_pruned_on_the_next_deletion(migrator_conn, app_conn):
     old, fresh = uuid.uuid4(), uuid.uuid4()
-    admin.execute(
+    # On Supabase only the owner (the migrator) may write this table.
+    migrator_conn.execute(
         "INSERT INTO app.deleted_accounts (user_id, deleted_at) "
         "VALUES (%s, now() - interval '2 days')",
         (old,),
