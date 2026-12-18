@@ -1530,6 +1530,36 @@
         "title": "InviteToken",
         "type": "object"
       },
+      "LaneOut": {
+        "description": "One participant's day: Free and Unknown spans; the rest is Busy.",
+        "properties": {
+          "free": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "title": "Free",
+            "type": "array"
+          },
+          "unknown": {
+            "items": {
+              "$ref": "#/components/schemas/WindowOut"
+            },
+            "title": "Unknown",
+            "type": "array"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "free",
+          "unknown"
+        ],
+        "title": "LaneOut",
+        "type": "object"
+      },
       "LookupRequest": {
         "properties": {
           "email": {
@@ -2731,6 +2761,18 @@
             "title": "Include Me",
             "type": "boolean"
           },
+          "lanes_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lanes Day"
+          },
           "minimum_minutes": {
             "default": 60,
             "maximum": 1440.0,
@@ -2755,6 +2797,7 @@
               "today",
               "tomorrow",
               "next_7_days",
+              "through_next_month",
               "custom"
             ],
             "title": "Preset",
@@ -2814,6 +2857,26 @@
             "format": "date-time",
             "title": "Generated At",
             "type": "string"
+          },
+          "lanes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LaneOut"
+            },
+            "title": "Lanes",
+            "type": "array"
+          },
+          "lanes_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lanes Day"
           },
           "minimum_minutes": {
             "title": "Minimum Minutes",

@@ -2077,6 +2077,18 @@ export interface components {
       /** Token */
       token: string;
     };
+    /**
+     * LaneOut
+     * @description One participant's day: Free and Unknown spans; the rest is Busy.
+     */
+    LaneOut: {
+      /** Free */
+      free: components["schemas"]["WindowOut"][];
+      /** Unknown */
+      unknown: components["schemas"]["WindowOut"][];
+      /** Username */
+      username: string;
+    };
     /** LookupRequest */
     LookupRequest: {
       /** Email */
@@ -2551,6 +2563,8 @@ export interface components {
        * @default true
        */
       include_me: boolean;
+      /** Lanes Day */
+      lanes_day?: string | null;
       /**
        * Minimum Minutes
        * @default 60
@@ -2566,7 +2580,12 @@ export interface components {
        * @default next_7_days
        * @enum {string}
        */
-      preset: "today" | "tomorrow" | "next_7_days" | "custom";
+      preset:
+        | "today"
+        | "tomorrow"
+        | "next_7_days"
+        | "through_next_month"
+        | "custom";
       /** Start Date */
       start_date?: string | null;
       /** Start Time */
@@ -2586,6 +2605,13 @@ export interface components {
        * Format: date-time
        */
       generated_at: string;
+      /**
+       * Lanes
+       * @default []
+       */
+      lanes: components["schemas"]["LaneOut"][];
+      /** Lanes Day */
+      lanes_day?: string | null;
       /** Minimum Minutes */
       minimum_minutes: number;
       /**
