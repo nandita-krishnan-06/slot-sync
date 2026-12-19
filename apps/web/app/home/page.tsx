@@ -27,7 +27,7 @@ const LINK =
   "text-link underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /**
- * Home (Task 037c, milestone 19 mock-up): one sentence about right now and
+ * Home (Task 037c, milestone 19 approved design): one sentence about right now and
  * the Find a time button, what needs you, today as a picture with the list
  * folded under it, then who's free now and your groups side by side.
  */
