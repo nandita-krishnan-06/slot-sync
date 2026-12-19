@@ -8,7 +8,7 @@ import { NotificationsLink } from "@/components/notifications-link";
 import { PrimaryNav } from "@/components/primary-nav";
 import { publicEnv } from "@/lib/env";
 import { getUnreadCount } from "@/lib/notifications";
-import { getViewer } from "@/lib/session";
+import { getAccessToken, getViewer } from "@/lib/session";
 
 const SECONDARY =
   "inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-ink-quiet transition-colors duration-(--duration-quick) hover:bg-sheet hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -28,12 +28,14 @@ const SECONDARY =
  * onboarding and invitation previews never show it.
  */
 export async function AppShell({ children }: { children: ReactNode }) {
+  // The unread count starts alongside /me rather than after it (036g).
+  const token = await getAccessToken();
+  const counting = token ? getUnreadCount(publicEnv().apiBaseUrl, token) : null;
+  counting?.catch(() => undefined);
   const viewer = await getViewer();
-  if (viewer.state !== "ready" || !viewer.me.profile) return <>{children}</>;
-  const unread = await getUnreadCount(
-    publicEnv().apiBaseUrl,
-    viewer.accessToken,
-  );
+  if (viewer.state !== "ready" || !viewer.me.profile || counting === null)
+    return <>{children}</>;
+  const unread = await counting;
 
   const profile = viewer.me.profile;
   return (

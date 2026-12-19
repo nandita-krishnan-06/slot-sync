@@ -4,7 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { publicEnv } from "@/lib/env";
 import { photoUrl } from "@/lib/photos";
 import { lookupPerson, normalizeUsername } from "@/lib/people";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import {
   displayClasses,
   getPersonTimetable,
@@ -51,11 +51,15 @@ function Shell({ children }: { children: React.ReactNode }) {
 export default async function PersonPage({ params, searchParams }: Props) {
   const { username: raw } = await params;
   const username = normalizeUsername(decodeURIComponent(raw));
-  const gate = await requireProfile(`/people/${encodeURIComponent(raw)}`);
+  const loaded = await requireProfileAnd(
+    `/people/${encodeURIComponent(raw)}`,
+    async (token) =>
+      username ? lookupPerson(publicEnv().apiBaseUrl, token, username) : null,
+  );
   if (!username) notFound();
   const query = await searchParams;
 
-  if (gate.state === "unavailable") {
+  if (loaded.state === "unavailable") {
     return (
       <Shell>
         <p role="alert">
@@ -68,11 +72,8 @@ export default async function PersonPage({ params, searchParams }: Props) {
     );
   }
 
-  const result = await lookupPerson(
-    publicEnv().apiBaseUrl,
-    gate.accessToken,
-    username,
-  );
+  const { gate, data: result } = loaded;
+  if (result === null) notFound();
   if (!result.ok) {
     // Not found and not allowed look the same, so the page reveals nothing.
     const missing = result.reason === "rejected" && result.status === 404;

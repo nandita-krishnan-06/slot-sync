@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import { changePassword } from "@/app/auth/password-actions";
 import { PasswordForm } from "@/app/auth/password-form";
 import { first } from "@/app/people/ui";
@@ -34,20 +34,18 @@ export default async function ProfilePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const gate = await requireProfile("/profile");
+  const env = publicEnv();
+  const { gate, data: privacy } = await requireProfileAnd("/profile", (token) =>
+    getPrivacy(env.apiBaseUrl, token),
+  );
   const code = first((await searchParams).photo);
   const notice =
     code && Object.hasOwn(PHOTO_NOTICES, code)
       ? PHOTO_NOTICES[code as keyof typeof PHOTO_NOTICES]
       : null;
-  const env = publicEnv();
   const ownPhoto =
     gate.state === "ready"
       ? photoUrl(gate.profile.photo_url, env.supabaseUrl)
-      : null;
-  const privacy =
-    gate.state === "ready"
-      ? await getPrivacy(env.apiBaseUrl, gate.accessToken)
       : null;
   const audience = privacy?.ok ? privacy.value.photo_visibility : null;
 

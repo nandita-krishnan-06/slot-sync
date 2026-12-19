@@ -12,7 +12,7 @@ import {
   listHolidays,
   todayIn,
 } from "@/lib/schedule-changes";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import {
   DEFAULT_TIMEZONE,
   getMyTimetable,
@@ -202,10 +202,17 @@ export default async function TimetablePage({
 }: {
   searchParams: SearchParams;
 }) {
-  const gate = await requireProfile("/timetable");
+  const api = publicEnv().apiBaseUrl;
+  const loaded = await requireProfileAnd("/timetable", (token) =>
+    Promise.all([
+      getMyTimetable(api, token),
+      listSemesters(api, token),
+      listTimezones(api, token),
+    ]),
+  );
   const params = await searchParams;
 
-  if (gate.state === "unavailable") {
+  if (loaded.state === "unavailable") {
     return (
       <Shell>
         <p role="alert">
@@ -218,12 +225,8 @@ export default async function TimetablePage({
     );
   }
 
-  const api = publicEnv().apiBaseUrl;
-  const [mine, semesters, zones] = await Promise.all([
-    getMyTimetable(api, gate.accessToken),
-    listSemesters(api, gate.accessToken),
-    listTimezones(api, gate.accessToken),
-  ]);
+  const { gate } = loaded;
+  const [mine, semesters, zones] = loaded.data;
   const notice = <TimetableNotice code={first(params.notice)} />;
 
   if (!mine.ok) {

@@ -23,7 +23,7 @@ import {
   todayIn,
 } from "@/lib/find-days";
 import { normalizeGroupId } from "@/lib/groups";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import { listTimezones } from "@/lib/timetable";
 import { LINK, TITLE } from "@/components/ui";
 import { FindControls } from "./controls";
@@ -137,8 +137,11 @@ export default async function FindPage({
 }) {
   const params = await searchParams;
   const query = parseFindQuery(params);
-  const gate = await requireProfile(findHref(query));
-  if (gate.state === "unavailable") {
+  const api = publicEnv().apiBaseUrl;
+  const loaded = await requireProfileAnd(findHref(query), (token) =>
+    Promise.all([getSearchPeople(api, token), listTimezones(api, token)]),
+  );
+  if (loaded.state === "unavailable") {
     return (
       <Shell>
         <p role="alert">
@@ -156,8 +159,8 @@ export default async function FindPage({
   const groupId = normalizeGroupId(
     Array.isArray(params.group) ? params.group[0] : params.group,
   );
-  const api = publicEnv().apiBaseUrl;
-  const people = await getSearchPeople(api, gate.accessToken);
+  const { gate } = loaded;
+  const [people, zones] = loaded.data;
   if (!people.ok) {
     return (
       <Shell>
@@ -183,16 +186,13 @@ export default async function FindPage({
   // carries ribbons for the chosen day; with no day yet, today's.
   const zone = picked.timezone ?? people.value.timezone;
   const lanesDay = picked.day ?? todayIn(zone);
-  const [zones, outcome] = await Promise.all([
-    listTimezones(api, gate.accessToken),
-    hasSelection(picked)
-      ? searchAvailability(
-          api,
-          gate.accessToken,
-          toSearchBody(picked, lanesDay),
-        )
-      : Promise.resolve(null),
-  ]);
+  const outcome = hasSelection(picked)
+    ? await searchAvailability(
+        api,
+        gate.accessToken,
+        toSearchBody(picked, lanesDay),
+      )
+    : null;
   if (outcome && !outcome.ok && outcome.reason === "unauthorized") {
     redirect(`/sign-in?next=${encodeURIComponent(findHref(query))}`);
   }

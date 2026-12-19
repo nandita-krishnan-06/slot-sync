@@ -201,7 +201,8 @@
   position: absolute;
   inset-inline-start: 0;
   transform: translateY(-50%);
-  background: #c4553a;
+  /* #c4553a gave white text 4.46:1, under AA; this is 4.96:1. */
+  background: #b85033;
   color: #fff;
   border-radius: 999px;
   padding: 0 0.3rem;

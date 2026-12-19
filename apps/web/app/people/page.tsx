@@ -15,7 +15,7 @@ import {
   normalizeUsername,
   type PersonCard,
 } from "@/lib/people";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import {
   acceptRequestAction,
   cancelRequestAction,
@@ -60,12 +60,23 @@ export default async function PeoplePage({
 }: {
   searchParams: SearchParams;
 }) {
-  const gate = await requireProfile("/people");
   const params = await searchParams;
   const query = first(params.u)?.trim() ?? "";
+  const env = publicEnv();
+  const api = env.apiBaseUrl;
+  const username = query ? normalizeUsername(query) : null;
+  const loaded = await requireProfileAnd("/people", (token) =>
+    Promise.all([
+      username ? lookupPerson(api, token, username) : null,
+      listFriendRequests(api, token),
+      listFriends(api, token),
+      listBlocked(api, token),
+      getPersonalLink(api, token),
+    ]),
+  );
   const who = normalizeUsername(first(params.who)) ?? "";
 
-  if (gate.state === "unavailable") {
+  if (loaded.state === "unavailable") {
     return (
       <main className="px-5 py-10 sm:py-14">
         <div className="mx-auto max-w-lg space-y-6">
@@ -81,16 +92,7 @@ export default async function PeoplePage({
     );
   }
 
-  const env = publicEnv();
-  const api = env.apiBaseUrl;
-  const username = query ? normalizeUsername(query) : null;
-  const [lookup, requests, friends, blocked, personal] = await Promise.all([
-    username ? lookupPerson(api, gate.accessToken, username) : null,
-    listFriendRequests(api, gate.accessToken),
-    listFriends(api, gate.accessToken),
-    listBlocked(api, gate.accessToken),
-    getPersonalLink(api, gate.accessToken),
-  ]);
+  const [lookup, requests, friends, blocked, personal] = loaded.data;
   const myLink =
     personal.ok && personal.value.link
       ? inviteUrl(env.siteUrl, personal.value.link.token)

@@ -5,7 +5,7 @@ import { publicEnv } from "@/lib/env";
 import { photoUrl } from "@/lib/photos";
 import { listGroups } from "@/lib/groups";
 import { listFriendRequests } from "@/lib/people";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import { getMyDay, listExamPeriods, periodsNeedingExams } from "@/lib/exams";
 import { todayIn } from "@/lib/schedule-changes";
 import { getFreeNow } from "@/lib/free-now";
@@ -32,20 +32,25 @@ const LINK =
  * folded under it, then who's free now and your groups side by side.
  */
 export default async function HomePage() {
-  const gate = await requireProfile("/home");
   // Waiting friend requests get a card of their own; if the count cannot
   // be loaded the People destination in the navigation still works.
   const api = publicEnv().apiBaseUrl;
-  const [requests, groups, timetable, day, freeNow] =
-    gate.state === "ready"
-      ? await Promise.all([
-          listFriendRequests(api, gate.accessToken),
-          listGroups(api, gate.accessToken),
-          getMyTimetable(api, gate.accessToken),
-          getMyDay(api, gate.accessToken),
-          getFreeNow(api, gate.accessToken),
-        ])
-      : [null, null, null, null, null];
+  const { gate, data } = await requireProfileAnd("/home", (token) =>
+    Promise.all([
+      listFriendRequests(api, token),
+      listGroups(api, token),
+      getMyTimetable(api, token),
+      getMyDay(api, token),
+      getFreeNow(api, token),
+    ]),
+  );
+  const [requests, groups, timetable, day, freeNow] = data ?? [
+    null,
+    null,
+    null,
+    null,
+    null,
+  ];
   const waiting = requests?.ok ? requests.value.incoming.length : 0;
   const semester = timetable?.ok ? timetable.value.semester : null;
   const readiness = readinessOf(semester);
