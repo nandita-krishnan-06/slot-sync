@@ -13,7 +13,12 @@ export type Hue = (typeof HUES)[number];
 export function hueFor(username: string, data: SearchPeople): Hue {
   if (username === data.me.username) return HUES[0];
   const index = data.people.findIndex((p) => p.username === username);
-  return HUES[(Math.max(index, 0) + 1) % HUES.length];
+  return friendHue(Math.max(index, 0));
+}
+
+/** The hue of the friend at `index` in a list where you are not shown. */
+export function friendHue(index: number): Hue {
+  return HUES[(index + 1) % HUES.length];
 }
 
 /** "Meera Das" gives "MD"; "rohan" gives "RO". */

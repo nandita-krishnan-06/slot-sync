@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { DayItem, MyDay } from "@/lib/exams";
-import { describeItem, Today } from "./today";
+import { DayNotes, describeItem, Today } from "./today";
 
 afterEach(cleanup);
 
@@ -50,14 +50,16 @@ describe("Today", () => {
   });
 
   it("shows the weekday, a holiday and an exam-period prompt", () => {
+    const today = day({
+      holiday: { id: "h", label: "Pongal" },
+      exam_period: { id: "p", ready: false },
+      items: [item({ status: "holiday" })],
+    });
     render(
-      <Today
-        day={day({
-          holiday: { id: "h", label: "Pongal" },
-          exam_period: { id: "p", ready: false },
-          items: [item({ status: "holiday" })],
-        })}
-      />,
+      <>
+        <DayNotes day={today} />
+        <Today day={today} />
+      </>,
     );
     expect(screen.getByRole("heading").textContent).toBe("Today, Monday");
     expect(screen.getByTestId("today-holiday").textContent).toContain(
@@ -72,6 +74,11 @@ describe("Today", () => {
     expect(
       screen.getByText("Nothing is happening today after all."),
     ).not.toBeNull();
+  });
+
+  it("leaves the notes out on an ordinary day", () => {
+    const { container } = render(<DayNotes day={day()} />);
+    expect(container.textContent).toBe("");
   });
 
   it("has an empty state", () => {

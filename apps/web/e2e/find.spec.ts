@@ -71,7 +71,9 @@ test("friends find exact common times, and lost access shows nothing", async ({
 
   // Asha starts from Home and picks Ravi by tapping his avatar.
   await asha.page.goto("/home");
-  await asha.page.getByRole("link", { name: "Find a time" }).click();
+  await asha.page
+    .getByRole("link", { name: "Find a time", exact: true })
+    .click();
   await expect(asha.page).toHaveURL(/\/find$/);
   await expect(asha.page.getByLabel(/^You \(Asha Rao\)/)).toBeChecked();
   await asha.page.getByRole("checkbox", { name: /Ravi Kumar/ }).check();

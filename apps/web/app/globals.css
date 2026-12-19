@@ -324,6 +324,7 @@
   :root:not([data-motion="on"]) *::before,
   :root:not([data-motion="on"]) *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
@@ -338,6 +339,7 @@
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;

@@ -5,6 +5,73 @@
  * Marks are placed with --a and --b, their start and end as percentages
  * of the axis (lib/time-canvas.ts), and the current time with --now.
  */
+/* Home's day card (Task 037c): a raised sheet holding the picture. */
+.tc-card {
+  border-radius: 1.75rem;
+  background: var(--cg-raised);
+  padding: 1.5rem 1.25rem 1.25rem;
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 20px 50px -12px rgb(41 51 69 / 0.18);
+}
+@media (min-width: 48rem) {
+  .tc-card {
+    padding: 2rem 2rem 1.5rem;
+  }
+}
+.tc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.125rem;
+}
+.tc-list {
+  flex-basis: auto;
+}
+.tc-list[open] {
+  flex-basis: 100%;
+}
+.tc-list > summary {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 0.875rem;
+  color: var(--cg-accent);
+  font-size: 0.875rem;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+.tc-list > summary::-webkit-details-marker {
+  display: none;
+}
+.tc-list > summary:hover {
+  background: var(--cg-sheet);
+}
+.tc-list > summary:focus-visible {
+  outline: 2px solid var(--cg-focus, var(--cg-accent));
+  outline-offset: 2px;
+}
+.tc-list[open] .tc-list-show,
+.tc-list:not([open]) .tc-list-hide {
+  display: none;
+}
+.tc-face {
+  display: inline-grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hue, var(--cg-coral));
+  color: #293345;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
 .tc-plot {
   display: flex;
   gap: 0.375rem;
@@ -20,19 +87,24 @@
   flex: 0 0 2.75rem;
 }
 .tc-lane-name {
+  display: flex;
   min-height: 2.5rem;
-  font-size: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
 .tc-track {
   position: relative;
   height: 28rem;
-  border-radius: var(--radius-control, 0.375rem);
-  box-shadow: inset 0 0 0 1px var(--cg-line);
+  border-radius: 1rem;
+  background: var(--cg-sheet);
 }
 .tc-lane-ruler .tc-track {
-  box-shadow: none;
+  background: none;
 }
 .tc-mark,
 .tc-tick,
@@ -44,9 +116,10 @@
 }
 .tc-mark {
   overflow: hidden;
-  padding: 0.125rem 0.25rem;
-  border-radius: 0.25rem;
-  font-size: 0.6875rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 700;
   line-height: 1.2;
   color: var(--cg-ink);
 }
@@ -58,15 +131,12 @@
 }
 .tc-class {
   background: color-mix(in srgb, var(--cg-blue) 34%, var(--cg-raised));
-  border-inline-start: 2px solid var(--cg-accent);
 }
 .tc-exam {
   background: color-mix(in srgb, var(--cg-lavender) 40%, var(--cg-raised));
-  border-inline-start: 2px solid var(--cg-indigo);
 }
 .tc-busy_block {
   background: color-mix(in srgb, var(--cg-sand) 40%, var(--cg-raised));
-  border-inline-start: 2px solid var(--cg-control);
 }
 .tc-off {
   background: var(--cg-raised);
@@ -77,12 +147,14 @@
   text-decoration: line-through;
 }
 .tc-free {
-  background: color-mix(in srgb, var(--cg-sage) 36%, var(--cg-raised));
+  background: color-mix(in srgb, var(--cg-sage) 30%, var(--cg-sheet));
 }
 .tc-free.tc-current {
+  background: var(--cg-success-surface);
   outline: 2px solid var(--cg-success);
   outline-offset: -2px;
-  font-weight: 600;
+  color: var(--cg-success);
+  font-weight: 800;
 }
 /* Unknown is hatched and says so in words: it is never drawn as free. */
 .tc-unknown {
@@ -94,8 +166,11 @@
   color: var(--cg-ink-quiet);
 }
 .tc-friend {
-  background: color-mix(in srgb, var(--cg-coral) 38%, var(--cg-raised));
-  border-inline-start: 2px solid var(--cg-danger);
+  display: flex;
+  align-items: center;
+  background: var(--hue, var(--cg-coral));
+  color: #293345;
+  font-weight: 800;
 }
 /* Stale: from an answer we couldn't refresh. Dashed, and labelled. */
 .tc-friend.tc-stale {
@@ -104,7 +179,7 @@
 }
 .tc-tick {
   height: 0;
-  border-top: 1px solid var(--cg-line);
+  border-top: 1px solid color-mix(in srgb, var(--cg-line) 60%, transparent);
   font-size: 0.6875rem;
   color: var(--cg-ink-quiet);
 }
@@ -112,21 +187,22 @@
   position: absolute;
   inset-inline-start: 0;
   transform: translateY(-50%);
-  background: var(--cg-paper);
+  background: var(--cg-raised);
   padding-inline-end: 0.25rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .tc-now {
   height: 0;
-  border-top: 2px solid var(--cg-ink);
-  z-index: 1;
+  border-top: 3px solid var(--cg-coral);
+  z-index: 2;
 }
 .tc-now > b {
   position: absolute;
   inset-inline-start: 0;
   transform: translateY(-50%);
-  background: var(--cg-ink);
-  color: var(--cg-paper);
+  background: #c4553a;
+  color: #fff;
   border-radius: 999px;
   padding: 0 0.3rem;
   font-size: 0.6875rem;
@@ -157,12 +233,26 @@
   }
   .tc-lane-name {
     flex: 0 0 7rem;
+    justify-content: flex-start;
     min-height: 0;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
   }
   .tc-track {
     flex: 1 1 auto;
-    height: 2.75rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+  }
+  .tc-friend {
+    border-radius: 0.625rem;
+    padding-inline-start: 0.75rem;
+  }
+  [data-testid="tc-you"] .tc-track {
+    height: 5.25rem;
+    border-radius: 1rem;
+  }
+  [data-testid="tc-you"] .tc-mark {
+    padding: 0.625rem 0.75rem;
+    font-size: 0.875rem;
   }
   .tc-lane-ruler .tc-track {
     height: 1.25rem;
@@ -186,7 +276,8 @@
     border-inline-start: 1px solid var(--cg-line);
   }
   .tc-now {
-    border-inline-start: 2px solid var(--cg-ink);
+    inset-block: -0.5rem;
+    border-inline-start: 3px solid var(--cg-coral);
   }
   .tc-tick > span,
   .tc-now > b {
@@ -205,7 +296,31 @@
  * both through the global rules in app/globals.css.
  */
 .tc-plot .tc-mark {
-  animation: tc-arrive 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 0;
+  animation: tc-grow-y var(--duration-soft, 740ms) var(--ease-soft, ease-out)
+    both;
+  animation-delay: calc(200ms + var(--i, 0) * 90ms);
+}
+@media (min-width: 48rem) {
+  .tc-plot .tc-mark {
+    transform-origin: 0 50%;
+    animation-name: tc-grow-x;
+  }
+}
+/* The dot on the time now rings a few times when Home opens. */
+.tc-now::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -0.4375rem;
+  top: -0.4375rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #c4553a;
+  animation: tc-ring 2s ease-out 0.8s 4;
+}
+.tc-lane-ruler .tc-now::after {
+  display: none;
 }
 .tc-mark > span {
   position: relative;
@@ -230,14 +345,32 @@
 [data-ambient="running"] .tc-engraving g {
   animation-play-state: running;
 }
-@keyframes tc-arrive {
+@keyframes tc-grow-x {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scaleX(0);
   }
   to {
     opacity: 1;
     transform: none;
+  }
+}
+@keyframes tc-grow-y {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tc-ring {
+  from {
+    box-shadow: 0 0 0 0 rgb(235 170 150 / 0.8);
+  }
+  to {
+    box-shadow: 0 0 0 14px rgb(235 170 150 / 0);
   }
 }
 @keyframes tc-ink-press {
