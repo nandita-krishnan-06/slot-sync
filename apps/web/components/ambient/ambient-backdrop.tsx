@@ -1,9 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { watchAmbient } from "@/lib/ambient";
 import { useMotionAllowed } from "@/lib/use-motion";
+import { useThemeColours } from "@/lib/use-theme-colours";
 import "./ambient.css";
 
 // WebGL, so it is downloaded only on devices that will show it. It draws
@@ -15,44 +17,21 @@ const CursorGrid = dynamic(() => import("@/components/react-bits/CursorGrid"), {
 
 const FINE_POINTER = "(hover: hover) and (pointer: fine)";
 
-function subscribeMedia(query: string) {
-  return (onChange: () => void) => {
-    const media = window.matchMedia(query);
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  };
-}
-const subscribeFine = subscribeMedia(FINE_POINTER);
-const subscribeScheme = subscribeMedia("(prefers-color-scheme: dark)");
-
-function subscribeColours(onChange: () => void) {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
-  const stop = subscribeScheme(onChange);
-  return () => {
-    observer.disconnect();
-    stop();
-  };
+function subscribeFine(onChange: () => void) {
+  const media = window.matchMedia(FINE_POINTER);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
 }
 
-/** The theme's coral and accent, which change with Light and Dark. */
-function colours() {
-  const style = getComputedStyle(document.documentElement);
-  return [
-    style.getPropertyValue("--cg-coral").trim(),
-    style.getPropertyValue("--cg-accent").trim(),
-    style.colorScheme,
-  ].join(" ");
-}
+// One WebGL effect per screen (plan, component picks): these pages draw
+// their own, so the grid stays off there.
+const OWN_EFFECT = ["/find"];
 
 /**
  * The ambient layer behind every signed-in page (Task 037a): drifting
  * colour orbs that lean away from the cursor, and on computers with a
  * mouse, the React Bits CursorGrid lighting the timetable-like grid under
- * the pointer. All of it is decorative and hidden from assistive
+ * the pointer (not on pages with their own WebGL effect, such as Find). All of it is decorative and hidden from assistive
  * technology. It follows the Motion setting: when things may not move,
  * the orbs stand still, the grid is not loaded and the cursor is ignored.
  */
@@ -64,8 +43,11 @@ export function AmbientBackdrop() {
     () => window.matchMedia(FINE_POINTER).matches,
     () => false,
   );
-  const palette = useSyncExternalStore(subscribeColours, colours, () => "");
-  const [coral, accent, scheme] = palette.split(" ");
+  const [coral, accent, scheme] = useThemeColours(["coral", "accent"]);
+  const pathname = usePathname() ?? "";
+  const grid = !OWN_EFFECT.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`),
+  );
 
   useEffect(() => {
     const element = layer.current;
@@ -111,7 +93,7 @@ export function AmbientBackdrop() {
         <i />
         <i />
       </div>
-      {moving && fine && coral ? (
+      {moving && fine && grid && coral ? (
         <CursorGrid
           className="ambient-grid"
           cellSize={44}

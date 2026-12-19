@@ -8,6 +8,9 @@ Dates are read in the requester's display zone (D4):
 - tomorrow: the whole next local day;
 - next_7_days (the default): from now until the midnight that ends the
   seventh day, today counted as the first;
+- through_next_month: from now until the midnight that ends the last day of
+  next month, so the Find page's day strip can show every day from today to
+  the end of next month in one search (Task 037b);
 - custom: whole local days from start_date to end_date, optionally starting
   at start_time on the first day and ending at end_time on the last.
 
@@ -29,9 +32,12 @@ from app.availability.localtime import (
 )
 from app.availability.search import TimeFilter
 
-Preset = Literal["today", "tomorrow", "next_7_days", "custom"]
+Preset = Literal["today", "tomorrow", "next_7_days", "through_next_month", "custom"]
 
-MAX_DAYS = 31  # D13: the benchmarked size
+# The longest custom range, in local days. Two calendar months at most, so a
+# range from any day to the end of next month fits (Task 037b; it was 31,
+# the size benchmarked for decision 096).
+MAX_DAYS = 62
 MIN_MINIMUM = 5
 MAX_MINIMUM = 24 * 60
 MAX_FILTER_RANGES = 4
@@ -58,6 +64,12 @@ class RangeSpec:
     end_minute: int = MINUTES_PER_DAY  # on end_date; 1440 is the next midnight
 
 
+def first_of_month_after_next(day: date) -> date:
+    """The first day of the month after next: 2027-01-13 gives 2027-03-01."""
+    months = day.year * 12 + day.month - 1 + 2
+    return date(months // 12, months % 12 + 1, 1)
+
+
 def search_window(spec: RangeSpec, timezone: str, now: datetime) -> Interval:
     """The instants to search, already cut at now."""
     try:
@@ -77,6 +89,8 @@ def search_window(spec: RangeSpec, timezone: str, now: datetime) -> Interval:
         end = midnight(today + timedelta(days=2))
     elif spec.preset == "next_7_days":
         start, end = start_of_now, midnight(today + timedelta(days=7))
+    elif spec.preset == "through_next_month":
+        start, end = start_of_now, midnight(first_of_month_after_next(today))
     else:
         if spec.start_date is None or spec.end_date is None:
             raise QueryError("invalid_range")

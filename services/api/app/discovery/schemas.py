@@ -4,6 +4,11 @@ Responses carry only windows, outcomes and names (plan decision D8): there
 is no field that could hold a subject, classroom, busy-block label or the
 reason someone's time is Unknown, so availability-only and full viewers
 get the same answer (AC-06, AC-11).
+
+Lanes (Task 037b) add each picked person's Free and Unknown time for one
+local day, for the Find page's ribbons. They hold no more than a search
+with that person alone already gives (its windows are their Free time and
+its unknown spans their Unknown time), and nothing that says why.
 """
 
 import uuid
@@ -59,6 +64,10 @@ class SearchIn(BaseModel):
     timezone: TimeZoneName | None = None
     minimum_minutes: int = Field(default=60, ge=MIN_MINIMUM, le=MAX_MINIMUM)
     time_filter: list[DailyRangeIn] = Field(default=[], max_length=MAX_FILTER_RANGES)
+    # A local day in the display zone. When given, the answer carries each
+    # participant's Free and Unknown time on that day, cut to the searched
+    # time (Task 037b). A day outside the search gives empty lanes.
+    lanes_day: date | None = None
 
 
 class WindowOut(BaseModel):
@@ -72,6 +81,14 @@ class Participant(BaseModel):
     username: str
     display_name: str
     me: bool = False
+
+
+class LaneOut(BaseModel):
+    """One participant's day: Free and Unknown spans; the rest is Busy."""
+
+    username: str
+    free: list[WindowOut]
+    unknown: list[WindowOut]
 
 
 class SearchOut(BaseModel):
@@ -92,6 +109,8 @@ class SearchOut(BaseModel):
     minimum_minutes: int
     time_filter: list[DailyRangeIn]
     generated_at: datetime
+    lanes_day: date | None = None
+    lanes: list[LaneOut] = []  # in participant order; empty without lanes_day
 
 
 class PersonOption(BaseModel):

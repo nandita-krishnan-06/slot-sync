@@ -17,15 +17,18 @@ Only usernames, display names, windows and outcomes leave this module.
 
 import uuid
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import and_, or_, select, text
 from sqlalchemy.orm import Session, aliased
 
+from app.availability.intervals import Interval
 from app.availability.load import load_person_facts
-from app.availability.model import PersonFacts
+from app.availability.localtime import wall_to_instant, zone
+from app.availability.model import PersonFacts, Status
 from app.availability.search import SearchRequest, find_windows
+from app.availability.timeline import person_timeline
 from app.discovery.query import (
     QueryError,
     RangeSpec,
@@ -36,6 +39,7 @@ from app.discovery.query import (
 from app.discovery.schemas import (
     DailyRangeIn,
     GroupOption,
+    LaneOut,
     Participant,
     PersonOption,
     SearchIn,
@@ -142,6 +146,31 @@ def search(db: Session, me: Profile, body: SearchIn, now: datetime) -> SearchOut
         selected.values(),
         key=lambda p: (p.user_id != me.user_id, p.display_name.casefold(), p.username),
     )
+    lanes: list[LaneOut] = []
+    if body.lanes_day is not None:
+        tz = zone(zone_name)
+        start = max(wall_to_instant(body.lanes_day, 0, tz), window.start)
+        end = min(
+            wall_to_instant(body.lanes_day + timedelta(days=1), 0, tz), window.end
+        )
+        part = Interval(start, end) if start < end else None
+        for p in participants:
+            segments = person_timeline(facts[p.user_id], part) if part else []
+            lanes.append(
+                LaneOut(
+                    username=p.username,
+                    free=[
+                        WindowOut(start=s.interval.start, end=s.interval.end)
+                        for s in segments
+                        if s.status is Status.FREE
+                    ],
+                    unknown=[
+                        WindowOut(start=s.interval.start, end=s.interval.end)
+                        for s in segments
+                        if s.status is Status.UNKNOWN
+                    ],
+                )
+            )
     return SearchOut(
         outcome=result.outcome.value,
         unknown_present=result.unknown_present,
@@ -168,6 +197,8 @@ def search(db: Session, me: Profile, body: SearchIn, now: datetime) -> SearchOut
             for start, end in ranges
         ],
         generated_at=now,
+        lanes_day=body.lanes_day,
+        lanes=lanes,
     )
 
 

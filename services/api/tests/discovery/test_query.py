@@ -7,8 +7,10 @@ import pytest
 
 from app.availability.intervals import Interval
 from app.discovery.query import (
+    MAX_DAYS,
     QueryError,
     RangeSpec,
+    first_of_month_after_next,
     minimum_duration,
     search_window,
     time_filter,
@@ -94,7 +96,7 @@ def test_custom_past_part_is_cut_at_now():
             RangeSpec("custom", date(2027, 1, 13), date(2027, 1, 13), 0, 10 * 60),
             "range_in_past",
         ),
-        (RangeSpec("custom", date(2027, 1, 15), date(2027, 2, 15)), "range_too_long"),
+        (RangeSpec("custom", date(2027, 1, 15), date(2027, 3, 18)), "range_too_long"),
         (RangeSpec("custom", date(2027, 1, 16), date(2027, 1, 15)), "invalid_range"),
         (
             RangeSpec("custom", date(2027, 1, 15), date(2027, 1, 15), 600, 600),
@@ -110,11 +112,38 @@ def test_custom_refusals(spec, code):
     assert refused.value.code == code
 
 
-def test_thirty_one_days_is_the_longest_custom_range():
-    spec = RangeSpec("custom", date(2027, 1, 15), date(2027, 2, 14))
-    assert window(spec).duration == timedelta(days=31)
+def test_sixty_two_days_is_the_longest_custom_range():
+    assert MAX_DAYS == 62
+    spec = RangeSpec("custom", date(2027, 1, 15), date(2027, 3, 17))
+    assert window(spec).duration == timedelta(days=62)
     with pytest.raises(QueryError):
-        window(RangeSpec("custom", date(2027, 1, 15), date(2027, 2, 15)))
+        window(RangeSpec("custom", date(2027, 1, 15), date(2027, 3, 18)))
+
+
+def test_through_next_month_ends_with_next_months_last_day():
+    assert window(RangeSpec("through_next_month")) == Interval(
+        local(KOLKATA, 2027, 1, 13, 10, 17), local(KOLKATA, 2027, 3, 1)
+    )
+
+
+@pytest.mark.parametrize(
+    ("today", "first"),
+    [
+        (date(2027, 1, 13), date(2027, 3, 1)),
+        (date(2026, 11, 30), date(2027, 1, 1)),
+        (date(2026, 12, 18), date(2027, 2, 1)),
+        (date(2026, 12, 31), date(2027, 2, 1)),
+    ],
+)
+def test_first_of_month_after_next(today, first):
+    assert first_of_month_after_next(today) == first
+
+
+def test_the_longest_through_next_month_fits_the_custom_limit():
+    # From the first of a 31-day month whose next month also has 31 days.
+    now = local(KOLKATA, 2027, 7, 1, 0, 0)
+    searched = window(RangeSpec("through_next_month"), now=now)
+    assert searched.duration == timedelta(days=MAX_DAYS)
 
 
 def test_unknown_zone_is_refused():

@@ -9,6 +9,7 @@ zone is Asia/Kolkata unless a case says otherwise.
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import text
@@ -372,7 +373,13 @@ def test_ac06_ac11_same_answer_for_every_visibility_and_nothing_private(
     answers = []
     for viewer in (full, limited):
         response = ask(
-            client, viewer, [owner], include_me=False, start="09:00", end="14:00"
+            client,
+            viewer,
+            [owner],
+            include_me=False,
+            start="09:00",
+            end="14:00",
+            lanes_day=str(monday()),
         )
         data = ok(response)
         for private in ("Physics", "Private", "busy_block", "subject", "label"):
@@ -384,6 +391,9 @@ def test_ac06_ac11_same_answer_for_every_visibility_and_nothing_private(
         span(monday(), "09:00", "10:00"),
         span(monday(), "11:00", "12:00"),
         span(monday(), "13:00", "14:00"),
+    ]
+    assert answers[0]["lanes"] == [
+        {"username": owner.username, "free": answers[0]["windows"], "unknown": []}
     ]
 
 
@@ -409,7 +419,7 @@ def test_range_refusals(client, make_person, change, code):
 
 def test_too_long_a_range_is_refused(client, make_person):
     a = make_person()
-    response = ask(client, a, end_day=monday() + timedelta(days=31))
+    response = ask(client, a, end_day=monday() + timedelta(days=62))
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "range_too_long"
 
@@ -449,6 +459,66 @@ def test_time_filter_clips_windows(client, make_person):
     assert data["time_filter"] == [{"start": "09:00", "end": "10:00"}]
 
 
+# --- Lanes (Task 037b) -----------------------------------------------------------
+
+
+def test_lanes_show_each_persons_free_and_unknown_time_on_one_day(client, make_person):
+    a, b, c = make_person("A"), make_person("B"), make_person("C")
+    befriend(client, a, b)
+    befriend(client, a, c)
+    day = monday()
+    Student(client, a).week((1, "10:00", "11:00"))
+    bee = Student(client, b)
+    bee.week((1, "12:00", "13:00"))
+    bee.exam_period(day, "15:00", day, "16:00")  # exams not yet confirmed
+    # C has no timetable at all: Unknown all day, never left out.
+
+    data = ok(
+        ask(
+            client,
+            a,
+            [b, c],
+            start="09:00",
+            end="18:00",
+            end_day=day + timedelta(days=1),
+            lanes_day=str(day),
+        )
+    )
+    assert data["lanes_day"] == str(day)
+    lanes = {lane["username"]: lane for lane in data["lanes"]}
+    assert [lane["username"] for lane in data["lanes"]] == [
+        p["username"] for p in data["participants"]
+    ]
+    whole = span(day, "09:00", "24:00")
+    assert lanes[a.username] == {
+        "username": a.username,
+        "free": [span(day, "09:00", "10:00"), span(day, "11:00", "24:00")],
+        "unknown": [],
+    }
+    assert lanes[b.username]["free"] == [
+        span(day, "09:00", "12:00"),
+        span(day, "13:00", "15:00"),
+        span(day, "16:00", "24:00"),
+    ]
+    assert lanes[b.username]["unknown"] == [span(day, "15:00", "16:00")]
+    assert lanes[c.username] == {"username": c.username, "free": [], "unknown": [whole]}
+
+
+def test_lanes_are_empty_without_a_day_or_outside_the_search(client, make_person):
+    a = make_person()
+    Student(client, a).week()
+    data = ok(ask(client, a))
+    assert (data["lanes_day"], data["lanes"]) == (None, [])
+    outside = str(monday() + timedelta(days=3))
+    data = ok(ask(client, a, lanes_day=outside))
+    assert data["lanes"] == [{"username": a.username, "free": [], "unknown": []}]
+
+
+def test_lanes_day_must_be_a_date(client, make_person):
+    a = make_person()
+    assert ask(client, a, lanes_day="Monday").status_code == 422
+
+
 @pytest.fixture
 def fixed_now(client):
     """Pins the API's clock to next Monday 10:17:42 in Kolkata."""
@@ -482,6 +552,18 @@ def test_presets_use_the_semester_zone_by_default(client, make_person, fixed_now
         datetime.fromisoformat(data["searched"]["end"]) - fixed_now
     ) / timedelta(days=1)
     assert 6 < searched_days < 7  # next 7 days, today counted
+
+    data = ok(
+        client.post(SEARCH, headers=a.headers, json={"preset": "through_next_month"})
+    )
+    first = (day.replace(day=1) + timedelta(days=32)).replace(day=1)
+    after_next = (first + timedelta(days=32)).replace(day=1)
+    assert datetime.fromisoformat(data["searched"]["end"]) == datetime(
+        after_next.year,
+        after_next.month,
+        after_next.day,
+        tzinfo=ZoneInfo("Europe/London"),
+    )
 
 
 # --- Snapshot and picker --------------------------------------------------------

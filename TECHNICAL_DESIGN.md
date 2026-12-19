@@ -47,7 +47,7 @@ Milestone 13 adds `app/discovery/` ([decisions 092 to 096](DECISIONS.md)). One `
 3. `availability/load.py` reads everyone's facts in seven queries, `resolver.person_facts` resolves each person, and `search.find_windows` returns the windows, the outcome, who is Unknown where it matters and where.
 4. The response carries windows, names and outcomes only.
 
-The web page `/find` keeps the whole search in its address and is rendered on the server for that address. Only the picker (`app/find/picker.tsx`) runs in the browser. `lib/find.ts` parses the address and calls the API, `lib/calendar.ts` splits windows into local days, and `app/find/results.tsx` and `calendar.tsx` draw the list and the week grid.
+The web page `/find` keeps the whole search in its address and is rendered on the server for that address. Since Task 037b the controls (`app/find/controls.tsx`, inside `live.tsx`) run in the browser and change the address as you pick, 400 ms after the last change, so the server renders the new result; a plain submit button keeps the form working without JavaScript. `lib/find.ts` parses the address and calls the API with `lanes_day` for the chosen day, `lib/find-days.ts` splits the result into local days, the day strip and that day's ribbons, and `app/find/day-view.tsx` draws the ribbons, the day's times with Share (`share-sheet.tsx`) and the folded, sortable list of every time.
 
 ## API and domain
 

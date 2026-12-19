@@ -18,6 +18,9 @@ Workloads, seeded so every run builds the same timetables:
   no filter.
 * heavy: the requester and a group of 49 (50 people, the group cap),
   31 days from next Monday, with a 09:00 to 21:00 filter.
+* find: what the Find page sends since Task 037b: the typical 8 people over
+  62 days (the longest range) with lanes for the first day.
+* heavy_62: heavy over 62 days, with lanes for the first day.
 
 Every person has a semester in Asia/Kolkata with about 25 classes (every
 fifth unconfirmed), two private busy blocks a week and a two-day holiday;
@@ -260,7 +263,7 @@ def main() -> None:
         seeder = Seeder(client, key)
         try:
             started = time.perf_counter()
-            people = [seeder.person(n, rng, first, 31) for n in range(50)]
+            people = [seeder.person(n, rng, first, 62) for n in range(50)]
             requester, others = people[0], people[1:]
             for friend in others[:7]:
                 seeder.befriend(requester, friend)
@@ -281,8 +284,16 @@ def main() -> None:
                 "end_date": str(first + timedelta(days=30)),
                 "time_filter": [{"start": "09:00", "end": "21:00"}],
             }
+            lanes = {
+                "end_date": str(first + timedelta(days=61)),
+                "lanes_day": str(first),
+            }
+            find = {**typical, **lanes}
+            heavy_62 = {**heavy, **lanes}
             report("typical", timed(client, requester, typical, args.repeats))
             report("heavy", timed(client, requester, heavy, args.repeats))
+            report("find", timed(client, requester, find, args.repeats))
+            report("heavy_62", timed(client, requester, heavy_62, args.repeats))
         finally:
             seeder.cleanup()
 

@@ -5,6 +5,7 @@ import {
   findHref,
   getSearchPeople,
   parseFindQuery,
+  hasSelection,
   parseSearchResult,
   searchAvailability,
   sortWindows,
@@ -43,19 +44,29 @@ const RESULT: SearchResult = {
   minimum_minutes: 30,
   time_filter: [],
   generated_at: "2027-01-10T10:00:00Z",
+  lanes_day: null,
+  lanes: [],
 };
 
 describe("parseFindQuery", () => {
-  it("defaults to you, the next 7 days and an hour on a fresh visit", () => {
+  it("defaults to you, today to the end of next month and an hour", () => {
     const query = parseFindQuery({});
     expect(query).toMatchObject({
       people: [],
       includeMe: true,
-      preset: "next_7_days",
+      preset: "through_next_month",
       minimum: 60,
       sort: "earliest",
+      day: null,
       run: false,
     });
+    expect(hasSelection(query)).toBe(true);
+    expect(hasSelection({ ...query, includeMe: false })).toBe(false);
+  });
+
+  it("reads the chosen day only as a date", () => {
+    expect(parseFindQuery({ day: "2027-01-12" }).day).toBe("2027-01-12");
+    expect(parseFindQuery({ day: "tomorrow" }).day).toBeNull();
   });
 
   it("merges and cleans picked usernames", () => {
@@ -87,7 +98,7 @@ describe("parseFindQuery", () => {
       sort: "random",
     });
     expect(query).toMatchObject({
-      preset: "next_7_days",
+      preset: "through_next_month",
       startDate: null,
       startTime: null,
       timezone: null,
@@ -120,7 +131,9 @@ describe("toSearchBody and findHref", () => {
       timezone: "Asia/Kolkata",
       minimum_minutes: 60,
       time_filter: [{ start: "09:00", end: "18:00" }],
+      lanes_day: null,
     });
+    expect(toSearchBody(custom, "2027-01-11").lanes_day).toBe("2027-01-11");
     const preset = parseFindQuery({ range: "today", from: "2027-01-11" });
     expect(toSearchBody(preset).start_date).toBeNull();
   });
@@ -135,6 +148,7 @@ describe("toSearchBody and findHref", () => {
       to: "2027-01-12",
       min: "90",
       sort: "longest",
+      day: "2027-01-12",
     });
     const href = findHref(query);
     const again = parseFindQuery(
@@ -260,6 +274,28 @@ describe("presentation", () => {
       parseSearchResult({ ...RESULT, windows: [{ start: "x" }] }),
     ).toBeNull();
     expect(parseSearchResult({ ...RESULT, participants: [{}] })).toBeNull();
+  });
+
+  it("parses lanes and their day, and refuses malformed lanes", () => {
+    const lanes = [
+      {
+        username: "riya",
+        free: [RESULT.windows[0]],
+        unknown: [RESULT.unknown_spans[0]],
+      },
+    ];
+    const withLanes = { ...RESULT, lanes_day: "2027-01-11", lanes };
+    expect(parseSearchResult(withLanes)).toEqual(withLanes);
+    const older: Record<string, unknown> = { ...RESULT };
+    delete older.lanes;
+    delete older.lanes_day;
+    expect(parseSearchResult(older)).toEqual(RESULT);
+    expect(
+      parseSearchResult({ ...RESULT, lanes: [{ username: "riya" }] }),
+    ).toBeNull();
+    expect(
+      parseSearchResult({ ...RESULT, lanes_day: "Monday" })?.lanes_day,
+    ).toBeNull();
   });
 
   it("describes windows in the display zone, naming a second day", () => {

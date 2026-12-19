@@ -79,6 +79,54 @@ export function buildShareText(
   return lines.join("\n");
 }
 
+/** "India Standard Time" for Asia/Kolkata, or the zone's name. */
+export function zoneName(timeZone: string, at: string): string {
+  try {
+    const part = new Intl.DateTimeFormat("en-IN", {
+      timeZone,
+      timeZoneName: "longGeneric",
+    })
+      .formatToParts(new Date(at))
+      .find((p) => p.type === "timeZoneName")?.value;
+    return part && !/^GMT/.test(part) ? part : timeZone;
+  } catch {
+    return timeZone;
+  }
+}
+
+/**
+ * The message for one time (Task 037b, requirement 4: the sheet shows the
+ * exact text, names included when chosen). Names are display names, with
+ * "I" for the requester, as in "Meera, Rohan and I are all free on ...".
+ * Without names only the number of people is shared. Like buildShareText,
+ * it carries no usernames, Unknown time or anything about classes.
+ */
+export function buildWindowShareText(
+  result: SearchResult,
+  window: SearchResult["windows"][number],
+  options: { includeNames: boolean },
+): string {
+  const people = result.participants;
+  const count = people.length;
+  const withMe = people.some((p) => p.me);
+  const all = count === 2 ? "both" : "all";
+  let who: string;
+  if (options.includeNames) {
+    const others = people.filter((p) => !p.me).map((p) => p.display_name);
+    who = withMe ? listNames([...others, "I"]) : listNames(others);
+    who = count === 1 ? (withMe ? "I am" : `${who} is`) : `${who} are ${all}`;
+  } else if (count === 1) {
+    who = withMe ? "I am" : "1 person is";
+  } else {
+    who = withMe ? `${count} of us are ${all}` : `${count} people are ${all}`;
+  }
+  const zone = zoneName(result.timezone, window.start);
+  return [
+    `${who} free on ${describeWindow(window, result.timezone)} (${zone}).`,
+    `Found with SlotSync at ${stamp(result.generated_at, result.timezone)}. Schedules may change. Just a time, not an invitation.`,
+  ].join("\n");
+}
+
 export function whatsAppHref(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
