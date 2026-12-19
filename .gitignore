@@ -78,3 +78,6 @@ Thumbs.db
 # Local agent settings and Impeccable consent (per machine)
 .claude/settings.local.json
 .impeccable/config.local.json
+
+# Built from the rapidocr wheel by apps/web/scripts/ocr-assets.mjs (Task 038a)
+apps/web/public/ocr/

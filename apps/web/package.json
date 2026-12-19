@@ -7,7 +7,9 @@
   },
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/ocr-assets.mjs",
     "build": "next build",
+    "ocr:assets": "node scripts/ocr-assets.mjs",
     "start": "next start",
     "lint": "eslint .",
     "format:check": "prettier --check .",
