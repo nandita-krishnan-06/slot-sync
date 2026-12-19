@@ -48,7 +48,7 @@ const fills = [
 describe("Time Canvas fills", () => {
   it("finds the fills in the stylesheet", () => {
     expect(fills.map((f) => f.cls).sort()).toEqual(
-      ["tc-busy_block", "tc-class", "tc-exam", "tc-free", "tc-friend"].sort(),
+      ["tc-busy_block", "tc-class", "tc-exam", "tc-free"].sort(),
     );
   });
 
@@ -62,6 +62,14 @@ describe("Time Canvas fills", () => {
         expect(contrast(rgb(t.ink), bg)).toBeGreaterThanOrEqual(4.5);
       });
     }
+    // Friend lanes and faces (Task 037c) are the person's own hue with
+    // dark ink in both themes.
+    it(`dark ink stays AA on every person hue in ${theme}`, () => {
+      for (const hue of ["blue", "coral", "lavender", "sand", "sage"])
+        expect(contrast(rgb("#293345"), rgb(t[hue]))).toBeGreaterThanOrEqual(
+          4.5,
+        );
+    });
     it(`quiet text stays AA on the Unknown hatch in ${theme}`, () => {
       for (const bg of ["sheet", "line", "raised"])
         expect(

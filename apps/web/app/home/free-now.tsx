@@ -16,8 +16,9 @@ import {
   type FreeNow as FreeNowData,
 } from "@/lib/free-now";
 import type { MyDay } from "@/lib/exams";
-import { BUTTON_SMALL, HEADING, SECTION } from "@/components/ui";
+import { BUTTON_SMALL, HEADING } from "@/components/ui";
 import { TimeCanvas } from "@/components/time-canvas/time-canvas";
+import { friendHue, initials } from "@/lib/find-colors";
 
 /**
  * Home's Free Right Now section (Task 031d; NOW-01 to NOW-03, AC-20, AC-21).
@@ -46,6 +47,7 @@ export function FreeNow({
   initial,
   timeZone,
   day = null,
+  list = null,
   clock = () => performance.now(),
   fetchImpl = (input, init) => fetch(input, init),
 }: {
@@ -53,6 +55,8 @@ export function FreeNow({
   timeZone: string;
   /** Today from GET /me/day, drawn on the Time Canvas above this list. */
   day?: MyDay | null;
+  /** Today in words, folded under the canvas ("Show as list"). */
+  list?: React.ReactNode;
   /** A monotonic clock in milliseconds; injectable for tests. */
   clock?: () => number;
   fetchImpl?: typeof fetch;
@@ -206,18 +210,42 @@ export function FreeNow({
             </p>
           )}
           {free.length > 0 && (
-            <ul className="space-y-2" data-testid="free-now-list">
-              {free.map((friend) => (
-                <li key={friend.username}>
-                  <Link href={`/people/${friend.username}`} className={LINK}>
-                    {friend.display_name}
-                  </Link>
-                  <span className="block text-ink-quiet">
-                    {describeUntil(friend, now, timeZone)}
-                    {friend.reason !== "horizon" &&
-                      ` · ${describeRemaining(friend, now)}`}
-                    {friend.reason === "coverage_end" && ` (${COVERAGE_NOTE})`}
+            <ul className="home-people" data-testid="free-now-list">
+              {free.map((friend, i) => (
+                <li
+                  key={friend.username}
+                  className="home-person"
+                  style={{ "--i": i } as React.CSSProperties}
+                >
+                  <span
+                    className="home-face"
+                    data-hue={friendHue(i)}
+                    aria-hidden="true"
+                  >
+                    {initials(friend.display_name)}
                   </span>
+                  <span className="min-w-0 flex-1">
+                    <Link
+                      href={`/people/${friend.username}`}
+                      className="home-person-name"
+                    >
+                      {friend.display_name}
+                    </Link>
+                    <span className="block text-sm text-ink-quiet">
+                      {describeUntil(friend, now, timeZone)}
+                      {friend.reason !== "horizon" &&
+                        ` · ${describeRemaining(friend, now)}`}
+                      {friend.reason === "coverage_end" &&
+                        ` (${COVERAGE_NOTE})`}
+                    </span>
+                  </span>
+                  <Link
+                    href={`/find?with=${encodeURIComponent(friend.username)}`}
+                    className="home-person-find"
+                    aria-label={`Find a time with ${friend.display_name}`}
+                  >
+                    Find a time
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -237,7 +265,7 @@ export function FreeNow({
   const section = (
     <section
       aria-labelledby="free-now-heading"
-      className={`space-y-3 ${SECTION}`}
+      className="home-panel space-y-3"
       data-testid="free-now"
     >
       <h2 id="free-now-heading" className={HEADING}>
@@ -255,7 +283,9 @@ export function FreeNow({
         free={canvasFree}
         stale={failures > 0 && canvasFree.length > 0}
         checkedAt={checkedAtText}
-      />
+      >
+        {list}
+      </TimeCanvas>
       {section}
     </>
   );

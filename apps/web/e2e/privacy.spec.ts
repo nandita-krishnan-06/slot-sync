@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { befriend, onboardedPerson } from "./helpers";
+import { befriend, onboardedPerson, openAccountMenu } from "./helpers";
 
 test("privacy default and per-friend settings, with plain explanations", async ({
   browser,
@@ -9,7 +9,8 @@ test("privacy default and per-friend settings, with plain explanations", async (
   const ravi = await onboardedPerson(browser, request, "Ravi Kumar");
 
   // Before any friends, the page shows the full-timetable default.
-  await asha.page.getByRole("link", { name: "Privacy settings" }).click();
+  const account = await openAccountMenu(asha.page);
+  await account.getByRole("link", { name: "Settings" }).click();
   await expect(asha.page).toHaveURL(/\/settings\/privacy$/);
   await expect(asha.page.getByLabel(/Full timetable/)).toBeChecked();
   await expect(

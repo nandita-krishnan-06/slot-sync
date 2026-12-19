@@ -112,11 +112,10 @@ test("a student enters, confirms and edits a weekly timetable", async ({
   await expect(agenda).toContainText("10:00–11:00");
   await expect(agenda).toContainText("A-101");
 
-  // Home reflects the confirmed timetable.
+  // Home stops asking once the timetable is confirmed.
   await page.goto("/home");
-  await expect(page.getByTestId("setup-timetable")).toContainText(
-    "semester 1-1, confirmed complete",
-  );
+  await expect(page.getByTestId("home-headline")).toBeVisible();
+  await expect(page.getByTestId("setup-timetable")).toHaveCount(0);
 
   // Start the next semester: 1-1 ends and stays read-only.
   await page.goto("/timetable");

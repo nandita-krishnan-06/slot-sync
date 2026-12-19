@@ -197,7 +197,9 @@ test("three students use SlotSync end to end with real accounts", async ({
     .getByRole("link", { name: "Home" })
     .click();
   const freeNow = asha.page.getByRole("region", { name: "Free right now" });
-  await expect(freeNow.getByRole("link", { name: "Ravi Kumar" })).toBeVisible({
+  await expect(
+    freeNow.getByRole("link", { name: "Ravi Kumar", exact: true }),
+  ).toBeVisible({
     timeout: 75_000,
   });
 
@@ -209,9 +211,9 @@ test("three students use SlotSync end to end with real accounts", async ({
   await asha.page.getByLabel("Password").fill(PASSWORD);
   await asha.page.getByRole("button", { name: "Sign in" }).click();
   await expect(asha.page).toHaveURL(/\/home$/);
-  await expect(asha.page.getByTestId("username")).toHaveText(
-    `@${asha.username}`,
-  );
+  const account = await openAccountMenu(asha.page);
+  await expect(account.getByText(`@${asha.username}`)).toBeVisible();
+  await asha.page.keyboard.press("Escape");
   await expect(asha.page.getByTestId("photo-avatar")).toBeVisible();
   await expect(asha.page.getByTestId("home-groups")).toContainText(
     "Study circle",
