@@ -47,3 +47,28 @@ def extract_image(data: bytes) -> Proposal:
     rgb = deskew(load_image(data))
     phrases = read_phrases(rgb)
     return finish(layout.from_phrases(phrases, rgb))
+
+
+def extract_words(
+    data: bytes, width: int, height: int, words: list[tuple[str, list[float], float]]
+) -> Proposal:
+    """Lay out words the student's browser read (Task 038b).
+
+    `data` is the image the browser read, used only for its table lines;
+    `words` are (text, [x0, y0, x1, y1], score) in a `width` x `height`
+    coordinate space, scaled here to the decoded image. The same layout
+    reader and checks as server-read images apply. Raises
+    image.ImageRejected for files that cannot be used.
+    """
+    from app.extraction import layout
+    from app.extraction.image import load_image
+    from app.extraction.model import Phrase
+
+    rgb = load_image(data)
+    sx, sy = rgb.shape[1] / width, rgb.shape[0] / height
+    phrases = [
+        Phrase(text.strip(), x0 * sx, y0 * sy, x1 * sx, y1 * sy, score)
+        for text, (x0, y0, x1, y1), score in words
+        if text.strip()
+    ]
+    return finish(layout.from_phrases(phrases, rgb))

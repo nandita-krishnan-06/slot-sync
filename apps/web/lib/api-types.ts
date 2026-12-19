@@ -1098,6 +1098,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/semesters/{semester_id}/extract-words": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Extract From Words
+     * @description Work out a timetable from words the student's browser read in an
+     *     image (Task 038b), plus a shrunk copy of that image for its table lines.
+     *
+     *     The text reading, the slow part, happened on the student's device, so
+     *     this works even while server image reading is switched off. Nothing is
+     *     saved, and nothing is logged but counts, as with the other endpoints.
+     */
+    post: operations["extract_from_words_api_v1_me_semesters__semester_id__extract_words_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/semesters/{semester_id}/holidays": {
     parameters: {
       query?: never;
@@ -6468,6 +6493,114 @@ export interface operations {
       };
       /** @description rate_limited, with Retry-After in seconds */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  extract_from_words_api_v1_me_semesters__semester_id__extract_words_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        semester_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Height */
+          height: number;
+          /**
+           * Image
+           * @description Base64 of a PNG, JPEG or WebP copy of the image, at most 4 MB. The layout reader uses its table lines.
+           */
+          image: string;
+          /** Width */
+          width: number;
+          /** Words */
+          words: {
+            /** Box */
+            box: number[];
+            /** Score */
+            score: number;
+            /** Text */
+            text: string;
+          }[];
+        };
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExtractionOut"];
+        };
+      };
+      /** @description Not authenticated */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description profile_required */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_not_found (also someone else's) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description semester_ended (ended semesters are read-only) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description too_large (body or image) or too_many_pixels */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description unsupported_type (PNG, JPEG or WebP only) */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description invalid body, or unreadable image */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description rate_limited, with Retry-After in seconds */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description extraction_busy or extraction_timeout */
+      503: {
         headers: {
           [name: string]: unknown;
         };
