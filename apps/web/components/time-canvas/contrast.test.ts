@@ -78,3 +78,13 @@ describe("Time Canvas fills", () => {
     });
   }
 });
+
+describe("Time Canvas now label", () => {
+  it("keeps its white clock text AA on the coral pill", () => {
+    const rule = canvas.slice(canvas.indexOf(".tc-now > b {"));
+    const fill = /background:\s*(#[0-9a-f]{6});/i.exec(
+      rule.slice(0, rule.indexOf("}")),
+    )![1];
+    expect(contrast(rgb(fill), rgb("#ffffff"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
