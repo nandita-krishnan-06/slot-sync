@@ -50,7 +50,9 @@ test("Home lists friends who are known free right now", async ({
     "1 friend is free right now.",
     { timeout: 75_000 },
   );
-  await expect(section.getByRole("link", { name: "Ravi Kumar" })).toBeVisible();
+  await expect(
+    section.getByRole("link", { name: "Ravi Kumar", exact: true }),
+  ).toBeVisible();
   await expect(section).toContainText("Free for at least the next 7 days");
   await expect(section).not.toContainText("Meera Das");
   await expect(section).toContainText(

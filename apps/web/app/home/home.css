@@ -1,0 +1,232 @@
+/*
+ * Home (Task 037c, milestone 19 approved design). One big sentence about now and
+ * the Find a time button, cards for what needs you, today as a picture
+ * (components/time-canvas), then Free right now and Your groups side by
+ * side. Motion answers arrival only: cards and rows rise in once, in
+ * order. Reduced motion and Motion Off stop it through app/globals.css.
+ */
+.home {
+  display: grid;
+  max-width: 70rem;
+  margin-inline: auto;
+  gap: 1.75rem 2.5rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+.home > :is(.home-hero, .home-steps, .home-notes, .tc-card, [role="alert"]) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 56rem) {
+  .home {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+[data-hue="blue"] {
+  --hue: var(--cg-blue);
+}
+[data-hue="coral"] {
+  --hue: var(--cg-coral);
+}
+[data-hue="lavender"] {
+  --hue: var(--cg-lavender);
+}
+[data-hue="sand"] {
+  --hue: var(--cg-sand);
+}
+[data-hue="sage"] {
+  --hue: var(--cg-sage);
+}
+
+/* --- Hero ---------------------------------------------------------- */
+.home-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+.home-hello {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: 0.625rem;
+  color: var(--color-ink-quiet);
+  font-weight: 700;
+}
+.home-headline {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.2rem + 4vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  animation: home-rise var(--duration-soft) var(--ease-soft) both;
+}
+.home-find {
+  display: inline-flex;
+  min-height: 3.5rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  padding: 0 1.75rem;
+  color: var(--color-on-accent);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  box-shadow: 0 10px 30px -6px
+    color-mix(in srgb, var(--cg-accent) 55%, transparent);
+  transition:
+    scale var(--duration-snap) var(--ease-snap),
+    filter var(--duration-quick) var(--ease-fluid);
+}
+.home-find:hover {
+  filter: brightness(1.08);
+  scale: 1.03;
+}
+.home-find:active {
+  scale: 0.96;
+}
+.home-find:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+/* --- What needs you ------------------------------------------------ */
+.home-steps ul {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+.home-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.875rem;
+  border-radius: 1.25rem;
+  background: var(--color-raised);
+  padding: 1.125rem 1.25rem;
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 10px 30px -8px rgb(41 51 69 / 0.14);
+  border-inline-start: 5px solid var(--tone);
+  animation: home-rise var(--duration-soft) var(--ease-soft) both;
+  animation-delay: calc(120ms + var(--i, 0) * 70ms);
+}
+.home-step[data-tone="coral"] {
+  --tone: var(--cg-coral);
+}
+.home-step[data-tone="blue"] {
+  --tone: var(--cg-blue);
+}
+.home-step[data-tone="lavender"] {
+  --tone: var(--cg-lavender);
+}
+.home-step p {
+  font-weight: 600;
+}
+.home-step-action {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--color-ink);
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.home-step-action:hover {
+  background: color-mix(in srgb, var(--tone) 40%, var(--color-sheet));
+}
+.home-step-action:active {
+  scale: 0.96;
+}
+
+.home-notes {
+  display: grid;
+  gap: 0.5rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--cg-lavender) 22%, var(--color-raised));
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+}
+
+/* --- Free right now and groups -------------------------------------- */
+.home-panel {
+  min-width: 0;
+}
+.home-people {
+  display: grid;
+}
+.home-person {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  border-bottom: 1px solid var(--color-line);
+  padding: 0.875rem 0;
+  animation: home-rise var(--duration-soft) var(--ease-soft) both;
+  animation-delay: calc(260ms + var(--i, 0) * 60ms);
+}
+.home-face {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hue, var(--cg-sand));
+  color: #293345;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.home-face-group {
+  border-radius: 0.875rem;
+}
+.home-person-name {
+  display: block;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 0.25rem;
+}
+.home-person-name:hover {
+  text-decoration: underline;
+}
+.home-person-name:focus-visible,
+.home-person-find:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.home-person-find {
+  flex: none;
+  border-radius: 999px;
+  padding: 0.5rem 0.875rem;
+  color: var(--color-link);
+  font-size: 0.875rem;
+  font-weight: 800;
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.home-person-find:hover {
+  background: var(--color-sheet);
+}
+.home-person-find:active {
+  scale: 0.95;
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

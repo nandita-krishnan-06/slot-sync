@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { DayItem, MyDay } from "@/lib/exams";
 import { isoWeekday } from "@/lib/schedule-changes";
 import { weekdayName } from "@/lib/timetable";
-import { HEADING, HINT, SECTION } from "@/components/ui";
+import { HEADING, HINT } from "@/components/ui";
 
 const LINK =
   "text-link underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -32,26 +32,10 @@ export function describeItem(item: DayItem): string {
 export function Today({ day }: { day: MyDay }) {
   const happening = day.items.filter((i) => i.status === "on");
   return (
-    <section aria-labelledby="today-heading" className={`space-y-3 ${SECTION}`}>
+    <section aria-labelledby="today-heading" className="space-y-3 pt-4">
       <h2 id="today-heading" className={HEADING}>
         Today, {weekdayName(isoWeekday(day.date))}
       </h2>
-      {day.holiday && (
-        <p data-testid="today-holiday">
-          Holiday{day.holiday.label ? `: ${day.holiday.label}` : ""}. Your
-          classes are off today.
-        </p>
-      )}
-      {day.exam_period && (
-        <p data-testid="today-exam-period">
-          You&apos;re in an exam period, so only exams count today.{" "}
-          {!day.exam_period.ready && (
-            <Link href="/timetable/exams" className={LINK}>
-              Confirm your exams
-            </Link>
-          )}
-        </p>
-      )}
       {day.items.length === 0 ? (
         <p className="text-ink-quiet">Nothing scheduled today.</p>
       ) : (
@@ -81,5 +65,33 @@ export function Today({ day }: { day: MyDay }) {
         .
       </p>
     </section>
+  );
+}
+
+/**
+ * A holiday or an exam period changes what today means, so Home says so
+ * above the picture, not only in the folded list.
+ */
+export function DayNotes({ day }: { day: MyDay }) {
+  if (!day.holiday && !day.exam_period) return null;
+  return (
+    <div className="home-notes">
+      {day.holiday && (
+        <p data-testid="today-holiday">
+          Holiday{day.holiday.label ? `: ${day.holiday.label}` : ""}. Your
+          classes are off today.
+        </p>
+      )}
+      {day.exam_period && (
+        <p data-testid="today-exam-period">
+          You&apos;re in an exam period, so only exams count today.{" "}
+          {!day.exam_period.ready && (
+            <Link href="/timetable/exams" className={LINK}>
+              Confirm your exams
+            </Link>
+          )}
+        </p>
+      )}
+    </div>
   );
 }

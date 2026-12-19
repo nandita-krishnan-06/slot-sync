@@ -107,7 +107,7 @@ describe("TimeCanvas", () => {
     expect(screen.getAllByTestId("tc-engraving")).toHaveLength(1);
     expect(current?.querySelector('[data-testid="tc-engraving"]')).toBeTruthy();
     expect(current?.textContent).toContain("Free");
-    expect(current?.textContent).toContain("Now");
+    expect(current?.textContent).toContain("Free now");
   });
 
   it("says Unknown in words, with no Free, when the timetable isn't confirmed", () => {

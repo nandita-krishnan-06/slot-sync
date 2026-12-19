@@ -1,5 +1,10 @@
-import { expect, test } from "@playwright/test";
-import { confirmationLink, PASSWORD, signOut } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import {
+  confirmationLink,
+  openAccountMenu,
+  PASSWORD,
+  signOut,
+} from "./helpers";
 
 // AC-01 for email and password sign-up (Google sign-in cannot be automated
 // and is verified by hand). Duplicate usernames and unlisted universities
@@ -59,10 +64,8 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
 
   // The saved profile appears on Home, and onboarding is closed.
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByTestId("username")).toHaveText(`@${username}`);
-  await expect(
-    page.getByText("Indian Institute of Technology Bombay"),
-  ).toBeVisible();
+  await expect(page.getByTestId("home-headline")).toBeVisible();
+  await expectSignedInAs(page, username);
   await page.goto("/onboarding");
   await expect(page).toHaveURL(/\/home$/);
 
@@ -77,11 +80,15 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByLabel("Password").press("Enter");
   await expect(page).toHaveURL(/\/home$/);
-  await expect(page.getByTestId("username")).toHaveText(`@${username}`);
+  await expectSignedInAs(page, username);
 
   // Edit the profile; the change persists and the username stays.
-  await page.getByRole("link", { name: "View or edit your profile" }).click();
+  const account = await openAccountMenu(page);
+  await account.getByRole("link", { name: "Profile" }).click();
   await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByLabel("Search for your university")).toHaveValue(
+    /Indian Institute of Technology Bombay/,
+  );
   await page.getByLabel("Department").fill("Computer Science");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Profile saved.")).toBeVisible();
@@ -162,3 +169,10 @@ test("Google sign-in starts a PKCE flow that returns to /auth/callback", async (
   // Supabase keeps the PKCE challenge and our redirect target in its own state.
   expect(url.searchParams.get("state")).toBeTruthy();
 });
+
+/** Home's account menu names the signed-in person (Task 037c). */
+async function expectSignedInAs(page: Page, username: string) {
+  const account = await openAccountMenu(page);
+  await expect(account.getByText(`@${username}`)).toBeVisible();
+  await page.keyboard.press("Escape");
+}
