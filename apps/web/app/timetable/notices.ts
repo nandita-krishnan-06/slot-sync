@@ -24,6 +24,22 @@ export const TIMETABLE_NOTICES = {
     tone: "success",
     text: "Timetable saved.",
   },
+  class_added: {
+    tone: "success",
+    text: "Class added.",
+  },
+  class_saved: {
+    tone: "success",
+    text: "Class saved.",
+  },
+  class_deleted: {
+    tone: "success",
+    text: "Class removed.",
+  },
+  classes_overlap: {
+    tone: "error",
+    text: "That time overlaps another class on the same day. Change the time, or move the other class first.",
+  },
   saved_confirmed: {
     tone: "success",
     text: "Timetable saved and confirmed as complete.",

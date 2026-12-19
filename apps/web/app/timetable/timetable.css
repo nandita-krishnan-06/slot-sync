@@ -1,0 +1,839 @@
+/*
+ * Timetable (Task 037d, milestone 19 approved design). A header with the
+ * semester pill, Import and settings; gooey tabs for Week, Changes and
+ * Exams; a week you tap; a month you tap; side sheets for every form.
+ * Motion answers arrival and taps only. Reduced motion and Motion Off stop
+ * it through app/globals.css.
+ */
+.tt {
+  display: grid;
+  max-width: 72rem;
+  margin-inline: auto;
+  gap: 1.25rem;
+}
+
+[data-hue="blue"] {
+  --hue: var(--cg-blue);
+}
+[data-hue="coral"] {
+  --hue: var(--cg-coral);
+}
+[data-hue="lavender"] {
+  --hue: var(--cg-lavender);
+}
+[data-hue="sand"] {
+  --hue: var(--cg-sand);
+}
+[data-hue="sage"] {
+  --hue: var(--cg-sage);
+}
+
+/* --- Header -------------------------------------------------------- */
+.tt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 0.875rem;
+  animation: tt-rise var(--duration-soft) var(--ease-soft) both;
+}
+.tt-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.tt-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 999px;
+  background: var(--color-warning-surface);
+  padding: 0.5rem 0.875rem;
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.tt-pill[data-ready] {
+  background: var(--color-success-surface);
+  color: var(--color-success);
+}
+@media (max-width: 47.99rem) {
+  /* Phones: title and buttons on one row, the semester pill under them. */
+  .tt-head > .tt-pill {
+    order: 1;
+  }
+}
+.tt-zone {
+  margin-top: -0.5rem;
+  color: var(--color-ink-quiet);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.tt-round,
+.tt-round-wide {
+  display: inline-grid;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-weight: 800;
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.tt-round-wide {
+  display: inline-flex;
+  gap: 0.5rem;
+  padding: 0 1.125rem;
+}
+.tt-round:hover,
+.tt-round-wide:hover {
+  background: color-mix(in srgb, var(--cg-blue) 30%, var(--color-sheet));
+}
+.tt-round:active,
+.tt-round-wide:active {
+  scale: 0.94;
+}
+
+/* --- Buttons --------------------------------------------------------- */
+.tt-primary,
+.tt-secondary,
+.tt-danger,
+.tt-undo {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1.25rem;
+  font-weight: 800;
+  transition:
+    filter var(--duration-quick) var(--ease-fluid),
+    background-color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.tt-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 8px 24px -8px
+    color-mix(in srgb, var(--cg-accent) 60%, transparent);
+}
+.tt-secondary {
+  background: var(--color-sheet);
+  color: var(--color-ink);
+}
+.tt-danger {
+  background: transparent;
+  color: var(--color-danger);
+}
+.tt-undo {
+  min-height: 2.25rem;
+  background: var(--color-sheet);
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+}
+.tt-primary:hover {
+  filter: brightness(1.08);
+}
+.tt-secondary:hover,
+.tt-undo:hover {
+  background: color-mix(in srgb, var(--cg-blue) 30%, var(--color-sheet));
+}
+.tt-danger:hover {
+  background: var(--color-danger-surface);
+}
+:is(.tt-primary, .tt-secondary, .tt-danger, .tt-undo):active {
+  scale: 0.96;
+}
+:is(
+  .tt-primary,
+  .tt-secondary,
+  .tt-danger,
+  .tt-undo,
+  .tt-round,
+  .tt-round-wide,
+  .tt-class,
+  .tt-date,
+  .tt-change-link,
+  .tt-add-day,
+  .tt-agenda a,
+  .tt-tabs-plain a,
+  .tt-sheet-close
+):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* --- Cards, rows, confirm banner -------------------------------------- */
+.tt-card {
+  border-radius: 1.5rem;
+  background: var(--color-raised);
+  padding: 1.25rem;
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 16px 40px -14px rgb(41 51 69 / 0.18);
+}
+.tt-card h2,
+.tt-coming h2,
+.tt-exams h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.tt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+.tt-row > h2 {
+  flex: 1;
+}
+.tt-foot {
+  margin-top: 1rem;
+}
+.tt-hint {
+  flex: 1 1 16rem;
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.tt-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 1.25rem;
+  border-inline-start: 5px solid var(--cg-coral);
+  background: var(--color-raised);
+  padding: 1rem 1.25rem;
+  box-shadow: 0 10px 30px -12px rgb(41 51 69 / 0.18);
+  animation: tt-rise var(--duration-soft) var(--ease-soft) both;
+  animation-delay: 80ms;
+}
+.tt-confirm h2 {
+  font-weight: 800;
+}
+.tt-confirm p {
+  max-width: 42rem;
+  color: var(--color-ink-quiet);
+  font-size: 0.9375rem;
+}
+
+/* --- Tabs ------------------------------------------------------------ */
+.tt-tabs {
+  justify-self: start;
+  min-height: 3.25rem;
+}
+.tt-tabs-plain {
+  justify-self: start;
+}
+.tt-tabs-plain ul {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  padding: 0.3125rem;
+}
+.tt-tabs-plain a {
+  display: block;
+  border-radius: 999px;
+  padding: 0.5625rem 1rem;
+  color: var(--color-ink-quiet);
+  font-weight: 800;
+}
+.tt-tabs-plain a[aria-current="page"] {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.tt-panel {
+  animation: tt-panel 420ms var(--ease-fluid) both;
+}
+
+/* --- The week ---------------------------------------------------------- */
+.tt-grid {
+  display: grid;
+  grid-template-columns: 3.25rem repeat(var(--days), minmax(0, 1fr));
+  grid-template-rows: auto calc(var(--rows) * 3.25rem);
+  column-gap: 0.5rem;
+}
+.tt-day {
+  padding-bottom: 0.75rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+.tt-day[aria-current="date"] {
+  color: var(--color-link);
+}
+.tt-day[aria-current="date"] > span::after {
+  content: " · today";
+  font-weight: 600;
+}
+.tt-hours {
+  position: relative;
+  color: var(--color-ink-quiet);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tt-hours > span {
+  position: absolute;
+  right: 0.375rem;
+  translate: 0 -50%;
+}
+.tt-hours > span:first-child {
+  translate: 0 0;
+}
+.tt-column {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: var(--color-sheet);
+}
+.tt-column ol {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tt-slot {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  border-top: 1px dashed color-mix(in srgb, var(--color-line) 80%, transparent);
+  color: transparent;
+  font-size: 1.25rem;
+  font-weight: 800;
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    color var(--duration-quick) var(--ease-fluid);
+}
+.tt-slot:first-child {
+  border-top: 0;
+}
+.tt-slot:hover {
+  background: color-mix(in srgb, var(--cg-accent) 9%, transparent);
+  color: var(--color-link);
+}
+.tt-class {
+  position: absolute;
+  inset-inline: 0.3125rem;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--hue, var(--cg-blue));
+  padding: 0.375rem 0.5rem;
+  color: #293345;
+  line-height: 1.2;
+  pointer-events: auto;
+  transform-origin: 50% 0;
+  animation: tt-drop var(--duration-snap) var(--ease-snap) both;
+  animation-delay: calc(120ms + var(--i, 0) * 35ms);
+  transition:
+    scale var(--duration-snap) var(--ease-snap),
+    box-shadow var(--duration-quick) var(--ease-fluid);
+}
+.tt-class:hover {
+  z-index: 1;
+  scale: 1.03;
+  box-shadow: 0 10px 24px -8px rgb(41 51 69 / 0.35);
+}
+.tt-class:active {
+  scale: 0.97;
+}
+.tt-class-time {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.tt-class-name {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+}
+.tt-class-room {
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* Phones: one day at a time. */
+.tt-agenda {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .tt-grid,
+  .tt-add-week {
+    display: none;
+  }
+  .tt-agenda {
+    display: grid;
+    gap: 0.875rem;
+  }
+  .tt-agenda ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  .tt-agenda nav a {
+    display: grid;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 999px;
+    background: var(--color-sheet);
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+  .tt-agenda nav a[aria-current="page"] {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+  .tt-agenda-day {
+    font-size: 1.125rem;
+    font-weight: 800;
+  }
+  .tt-agenda ol {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .tt-agenda .tt-class {
+    position: relative;
+    inset: auto;
+    padding: 0.75rem 1rem;
+  }
+  .tt-add-day {
+    display: grid;
+    min-height: 3rem;
+    place-items: center;
+    border: 2px dashed var(--color-line);
+    border-radius: 0.875rem;
+    color: var(--color-link);
+    font-weight: 800;
+  }
+}
+
+/* --- Changes ------------------------------------------------------------ */
+.tt-changes {
+  display: grid;
+  align-items: start;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+}
+.tt-month-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.tt-month-head h2 {
+  flex: 1;
+}
+.tt-calendar {
+  display: grid;
+  gap: 0.375rem;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+}
+.tt-dow {
+  padding-bottom: 0.25rem;
+  color: var(--color-ink-quiet);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.tt-date {
+  position: relative;
+  display: grid;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 0.75rem;
+  background: var(--color-sheet);
+  font-size: 0.875rem;
+  font-weight: 800;
+  animation: tt-pop var(--duration-snap) var(--ease-snap) both;
+  animation-delay: calc(var(--i, 0) * 12ms);
+  transition:
+    scale var(--duration-snap) var(--ease-snap),
+    background-color var(--duration-quick) var(--ease-fluid);
+}
+.tt-date:hover {
+  scale: 1.08;
+}
+.tt-date[aria-current="date"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.tt-date[data-mark="holiday"] {
+  background: var(--cg-sage);
+  color: #293345;
+}
+.tt-date[data-mark="cancelled"] {
+  background: var(--cg-coral);
+  color: #293345;
+}
+.tt-date-mark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0.1875rem;
+  font-size: 0.5625rem;
+  font-weight: 800;
+}
+.tt-month .tt-hint {
+  margin-top: 0.875rem;
+}
+.tt-coming {
+  display: grid;
+  gap: 0.75rem;
+}
+.tt-coming ul,
+.tt-exams ul {
+  display: grid;
+  gap: 0.75rem;
+}
+.tt-exams {
+  display: grid;
+  gap: 1rem;
+}
+.tt-change {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  border-radius: 1.25rem;
+  background: var(--color-raised);
+  padding: 0.875rem 1rem;
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 10px 28px -12px rgb(41 51 69 / 0.18);
+  animation: tt-rise var(--duration-soft) var(--ease-soft) both;
+  animation-delay: calc(80ms + var(--i, 0) * 60ms);
+}
+.tt-change strong {
+  display: block;
+}
+.tt-change strong + span {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.tt-change-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 0.875rem;
+  background: var(--cg-lavender);
+  color: #293345;
+  font-weight: 800;
+}
+[data-mark="holiday"] > .tt-change-icon {
+  background: var(--cg-sage);
+}
+[data-mark="cancelled"] > .tt-change-icon {
+  background: var(--cg-coral);
+}
+[data-mark="ready"] > .tt-change-icon {
+  background: var(--cg-sage);
+}
+[data-mark="exam"] > .tt-change-icon {
+  background: var(--cg-lavender);
+}
+.tt-change-link {
+  transition: scale var(--duration-snap) var(--ease-snap);
+}
+.tt-change-link:hover {
+  scale: 1.015;
+}
+
+/* --- Exams and empty states ------------------------------------------- */
+.tt-empty,
+.tt-start {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+.tt-start {
+  justify-items: stretch;
+  padding: 1.75rem;
+  text-align: left;
+}
+.tt-empty p,
+.tt-start p {
+  max-width: 28rem;
+  color: var(--color-ink-quiet);
+  font-weight: 600;
+}
+
+/* --- Forms ---------------------------------------------------------- */
+.tt-form {
+  display: grid;
+  gap: 1rem;
+}
+.tt-field {
+  display: grid;
+  gap: 0.375rem;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.tt-field > span,
+.tt-field > legend {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0 0 0.375rem;
+}
+.tt-field input:not([type="radio"]),
+.tt-field select {
+  min-height: 3rem;
+  width: 100%;
+  border: 1.5px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-paper);
+  padding: 0 0.875rem;
+  color: var(--color-ink);
+  font: inherit;
+}
+.tt-field input:focus-visible,
+.tt-field select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+.tt-pair {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr 1fr;
+}
+.tt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.tt-chip {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+/* The real radio covers its chip, invisible, so a tap lands on it. */
+.tt-chip input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.tt-chip span {
+  display: grid;
+  min-width: 2.75rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  padding: 0 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.tt-chip input:checked + span {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.tt-chip input:active + span {
+  scale: 0.94;
+}
+.tt-chip input:focus-visible + span {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.tt-pick {
+  display: grid;
+  gap: 0.375rem;
+}
+.tt-pick label {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.75rem;
+  background: var(--color-sheet);
+  padding: 0.625rem 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tt-pick input {
+  accent-color: var(--cg-accent);
+}
+
+/* --- The side sheet ---------------------------------------------------- */
+.tt-sheet {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(26.25rem, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  border: 0;
+  border-radius: 1.75rem 0 0 1.75rem;
+  background: var(--color-raised);
+  padding: 0;
+  color: var(--color-ink);
+  box-shadow: -20px 0 60px -20px rgb(20 24 32 / 0.35);
+  translate: 0 0;
+  transition:
+    translate var(--duration-soft) var(--ease-soft),
+    display var(--duration-soft) allow-discrete,
+    overlay var(--duration-soft) allow-discrete;
+}
+@starting-style {
+  .tt-sheet[open] {
+    translate: 100% 0;
+  }
+}
+.tt-sheet::backdrop {
+  background: rgb(20 24 32 / 0.4);
+  transition: opacity var(--duration-soft) var(--ease-fluid);
+}
+@starting-style {
+  .tt-sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+/* Without JavaScript the sheet is open in the page, not modal. */
+.tt-sheet:not(:modal) {
+  z-index: 40;
+}
+.tt-sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--color-raised);
+  padding: 1.5rem 1.5rem 1rem;
+}
+.tt-sheet-head h2 {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+.tt-sheet-close {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-sheet);
+}
+.tt-sheet-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0 1.5rem 2rem;
+}
+.tt-sheet-note {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+}
+.tt-day-sheet {
+  display: grid;
+  gap: 1rem;
+}
+.tt-sheet-block {
+  display: grid;
+  gap: 0.75rem;
+  border-radius: 1.125rem;
+  background: var(--color-paper);
+  padding: 1rem;
+}
+.tt-sheet-block h3 {
+  font-weight: 800;
+}
+.tt-off {
+  display: grid;
+  gap: 0.5rem;
+}
+.tt-off li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.tt-links {
+  display: grid;
+  gap: 0.25rem;
+}
+@media (max-width: 47.99rem) {
+  .tt-sheet {
+    inset: auto 0 0;
+    width: 100%;
+    height: auto;
+    max-height: 92dvh;
+    border-radius: 1.75rem 1.75rem 0 0;
+  }
+  @starting-style {
+    .tt-sheet[open] {
+      translate: 0 100%;
+    }
+  }
+}
+
+/* --- Motion -------------------------------------------------------------- */
+@keyframes tt-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tt-panel {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes tt-drop {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes tt-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

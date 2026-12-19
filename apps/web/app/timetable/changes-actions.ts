@@ -49,7 +49,7 @@ function noticeFor(result: Result<unknown>, back: string): TimetableNoticeCode {
 }
 
 const to = (back: string, notice: TimetableNoticeCode) =>
-  `${back}?notice=${notice}#changes`;
+  `${back}${back.includes("?") ? "&" : "?"}notice=${notice}#changes`;
 
 const toBusy = (notice: TimetableNoticeCode) => `${BUSY}?notice=${notice}`;
 
@@ -70,6 +70,15 @@ function readTime(formData: FormData, name: string): string | null {
 
 // --- Cancellations and holidays (on /timetable) --------------------------
 
+/**
+ * Where to come back to: the Changes tab sends its own address (Task
+ * 037d). Only Timetable addresses are accepted.
+ */
+function readBack(formData: FormData): string {
+  const raw = formData.get("back");
+  return raw === "/timetable?tab=changes" ? raw : TIMETABLE;
+}
+
 function readCancellation(formData: FormData) {
   return {
     semester: normalizeSemesterId(formData.get("semester")),
@@ -79,11 +88,12 @@ function readCancellation(formData: FormData) {
 }
 
 export async function cancelClassAction(formData: FormData) {
+  const back = readBack(formData);
   const { semester, klass, day } = readCancellation(formData);
-  if (!semester) redirect(to(TIMETABLE, "semester_not_found"));
-  if (!klass || !day) redirect(to(TIMETABLE, "invalid"));
-  const accessToken = await token(TIMETABLE);
-  if (!accessToken) redirect(to(TIMETABLE, "unavailable"));
+  if (!semester) redirect(to(back, "semester_not_found"));
+  if (!klass || !day) redirect(to(back, "invalid"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
   const result = await cancelClass(
     publicEnv().apiBaseUrl,
     accessToken,
@@ -91,17 +101,16 @@ export async function cancelClassAction(formData: FormData) {
     klass,
     day,
   );
-  redirect(
-    to(TIMETABLE, result.ok ? "cancelled" : noticeFor(result, TIMETABLE)),
-  );
+  redirect(to(back, result.ok ? "cancelled" : noticeFor(result, back)));
 }
 
 export async function restoreClassAction(formData: FormData) {
+  const back = readBack(formData);
   const { semester, klass, day } = readCancellation(formData);
-  if (!semester) redirect(to(TIMETABLE, "semester_not_found"));
-  if (!klass || !day) redirect(to(TIMETABLE, "invalid"));
-  const accessToken = await token(TIMETABLE);
-  if (!accessToken) redirect(to(TIMETABLE, "unavailable"));
+  if (!semester) redirect(to(back, "semester_not_found"));
+  if (!klass || !day) redirect(to(back, "invalid"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
   const result = await restoreClass(
     publicEnv().apiBaseUrl,
     accessToken,
@@ -109,50 +118,46 @@ export async function restoreClassAction(formData: FormData) {
     klass,
     day,
   );
-  redirect(
-    to(TIMETABLE, result.ok ? "restored" : noticeFor(result, TIMETABLE)),
-  );
+  redirect(to(back, result.ok ? "restored" : noticeFor(result, back)));
 }
 
 export async function addHolidayAction(formData: FormData) {
+  const back = readBack(formData);
   const semester = normalizeSemesterId(formData.get("semester"));
   const firstDay = normalizeDate(formData.get("first_day"));
   // A one-day holiday may leave the last day empty.
   const lastRaw = formData.get("last_day");
   const lastDay = lastRaw ? normalizeDate(lastRaw) : firstDay;
   const label = readLabel(formData);
-  if (!semester) redirect(to(TIMETABLE, "semester_not_found"));
+  if (!semester) redirect(to(back, "semester_not_found"));
   if (!firstDay || !lastDay || label === undefined)
-    redirect(to(TIMETABLE, "invalid"));
-  const accessToken = await token(TIMETABLE);
-  if (!accessToken) redirect(to(TIMETABLE, "unavailable"));
+    redirect(to(back, "invalid"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
   const result = await addHoliday(
     publicEnv().apiBaseUrl,
     accessToken,
     semester,
     { first_day: firstDay, last_day: lastDay, label },
   );
-  redirect(
-    to(TIMETABLE, result.ok ? "holiday_added" : noticeFor(result, TIMETABLE)),
-  );
+  redirect(to(back, result.ok ? "holiday_added" : noticeFor(result, back)));
 }
 
 export async function deleteHolidayAction(formData: FormData) {
+  const back = readBack(formData);
   const semester = normalizeSemesterId(formData.get("semester"));
   const holiday = normalizeSemesterId(formData.get("holiday"));
-  if (!semester) redirect(to(TIMETABLE, "semester_not_found"));
-  if (!holiday) redirect(to(TIMETABLE, "holiday_not_found"));
-  const accessToken = await token(TIMETABLE);
-  if (!accessToken) redirect(to(TIMETABLE, "unavailable"));
+  if (!semester) redirect(to(back, "semester_not_found"));
+  if (!holiday) redirect(to(back, "holiday_not_found"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
   const result = await deleteHoliday(
     publicEnv().apiBaseUrl,
     accessToken,
     semester,
     holiday,
   );
-  redirect(
-    to(TIMETABLE, result.ok ? "holiday_deleted" : noticeFor(result, TIMETABLE)),
-  );
+  redirect(to(back, result.ok ? "holiday_deleted" : noticeFor(result, back)));
 }
 
 // --- Private commitments (on /timetable/busy) ----------------------------

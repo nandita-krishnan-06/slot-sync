@@ -26,7 +26,10 @@ test("a student adds an exam period, enters exams and confirms them", async ({
   await page.goto("/timetable");
   await page.getByRole("button", { name: "Start semester" }).click();
   await expect(page.getByTestId("notice")).toContainText("Semester started.");
-  await expect(page.getByText("No exam periods.")).toBeVisible();
+  await page.getByRole("link", { name: "Exams" }).click();
+  await expect(
+    page.getByRole("heading", { name: "No exams yet" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Manage exams" }).click();
   await expect(page).toHaveURL(/\/timetable\/exams$/);
 
@@ -98,7 +101,7 @@ test("a student adds an exam period, enters exams and confirms them", async ({
   await expect(page.getByTestId("setup-exams")).toHaveCount(0);
 
   // Ending the semester warns about the exam period still running.
-  await page.goto("/timetable?confirm=end");
+  await page.goto("/timetable?sheet=settings&confirm=end");
   await expect(page.getByTestId("end-exams-warning")).toContainText(
     "an exam period",
   );

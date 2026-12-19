@@ -80,7 +80,6 @@ test("a student imports classes from pasted text and a screenshot", async ({
   await expect(page.getByTestId("notice")).toHaveText(
     "Timetable saved and confirmed as complete.",
   );
-  await page.getByRole("link", { name: "Week grid" }).click();
   await expect(page.getByTestId("week-grid")).toContainText(
     "Probability & Statistics",
   );
