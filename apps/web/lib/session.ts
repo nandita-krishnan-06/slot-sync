@@ -14,23 +14,28 @@ export type Viewer =
  * (signature check) and by FastAPI when /me is called. cache() makes every
  * caller in one request share a single lookup.
  */
-export const getViewer = cache(async (): Promise<Viewer> => {
+export const getAccessToken = cache(async (): Promise<string | null> => {
   const supabase = await createClient();
   // getClaims() verifies the token signature; never trust getSession() alone.
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) return { state: "signed-out" };
+  if (!data?.claims?.sub) return null;
   // Only after verification: read the raw token to forward to the API.
   const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (!session) return { state: "signed-out" };
-  const result = await fetchMe(publicEnv().apiBaseUrl, session.access_token);
+  return session?.access_token ?? null;
+});
+
+export const getViewer = cache(async (): Promise<Viewer> => {
+  const accessToken = await getAccessToken();
+  if (!accessToken) return { state: "signed-out" };
+  const result = await fetchMe(publicEnv().apiBaseUrl, accessToken);
   if (!result.ok) {
     return result.reason === "unauthorized"
       ? { state: "signed-out" }
       : { state: "unavailable" };
   }
-  return { state: "ready", me: result.me, accessToken: session.access_token };
+  return { state: "ready", me: result.me, accessToken };
 });
 
 export type ProfileGate =
@@ -56,5 +61,39 @@ export async function requireProfile(path: string): Promise<ProfileGate> {
     me: viewer.me,
     profile: viewer.me.profile,
     accessToken: viewer.accessToken,
+  };
+}
+
+/**
+ * requireProfile() plus the page's own API calls, started at the same time
+ * instead of after it (Task 036g). Each API call costs hundreds of
+ * milliseconds in production, so waiting for /me first made every page
+ * pay for two calls in a row. `load` gets only the verified access token;
+ * its result is dropped unless the visitor is signed in with a profile, and
+ * FastAPI checks the token on every call anyway.
+ */
+export async function requireProfileAnd<T>(
+  path: string,
+  load: (accessToken: string) => Promise<T>,
+): Promise<
+  | { state: "ready"; gate: Extract<ProfileGate, { state: "ready" }>; data: T }
+  | {
+      state: "unavailable";
+      gate: Extract<ProfileGate, { state: "unavailable" }>;
+      data: null;
+    }
+> {
+  const token = await getAccessToken();
+  const early = token ? load(token) : null;
+  // If the gate redirects, nobody awaits `early`: keep its failure quiet.
+  early?.catch(() => undefined);
+  const gate = await requireProfile(path);
+  if (gate.state === "unavailable")
+    return { state: "unavailable", gate, data: null };
+  // A ready gate means the token was there; load now if it wasn't earlier.
+  return {
+    state: "ready",
+    gate,
+    data: await (early ?? load(gate.accessToken)),
   };
 }

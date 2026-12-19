@@ -18,14 +18,22 @@ def read_me(response: Response, user: CurrentUser, db: DbSession) -> MeResponse:
     `profile` is null until onboarding finishes; the web app uses that to
     decide between onboarding and Home.
     """
-    profiles.ensure_user(db, user.id)
+    # Fast path (Task 036g): an existing account needs one read and no
+    # write, so most calls skip the insert and the commit. Each round trip
+    # to the database costs tens of milliseconds in production.
     account = db.get(User, user.id)
-    if account is None:  # deleted between insert and read; extremely unlikely
-        raise RuntimeError("account row missing after insert")
+    changed = account is None
+    if account is None:
+        profiles.ensure_user(db, user.id)
+        account = db.get(User, user.id)
+        if account is None:  # deleted between insert and read; extremely unlikely
+            raise RuntimeError("account row missing after insert")
     digest = email_hash(user.email) if user.email else None
     if digest and account.email_hash != digest:
         account.email_hash = digest
-    db.commit()
+        changed = True
+    if changed:
+        db.commit()
     profile = db.get(Profile, user.id)
     response.headers["Cache-Control"] = "no-store"
     return MeResponse(

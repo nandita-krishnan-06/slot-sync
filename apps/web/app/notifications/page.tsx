@@ -20,7 +20,7 @@ import {
   type Notification,
 } from "@/lib/notifications";
 import { normalizeUsername } from "@/lib/people";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import {
   markAllReadAction,
   markReadAction,
@@ -107,21 +107,15 @@ export default async function NotificationsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const gate = await requireProfile("/notifications");
   const params = await searchParams;
   const cursor = first(params.cursor) ?? null;
+  const { data: page } = await requireProfileAnd("/notifications", (token) =>
+    listNotifications(publicEnv().apiBaseUrl, token, cursor),
+  );
   const code = first(params.notice);
   const who = normalizeUsername(first(params.who)) ?? "";
   const own =
     code && Object.hasOwn(OWN_NOTICES, code) ? OWN_NOTICES[code] : null;
-  const page =
-    gate.state === "ready"
-      ? await listNotifications(
-          publicEnv().apiBaseUrl,
-          gate.accessToken,
-          cursor,
-        )
-      : null;
   const items = page?.ok ? page.value.items : [];
 
   return (

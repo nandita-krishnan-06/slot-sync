@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CARD, first, LINK, PRIMARY } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import { GROUP_NAME_MAX, listGroups } from "@/lib/groups";
-import { requireProfile } from "@/lib/session";
+import { requireProfileAnd } from "@/lib/session";
 import { createGroupAction } from "./actions";
 import { GroupNotice } from "./ui";
 import { HEADING, INPUT_INLINE, TITLE } from "@/components/ui";
@@ -34,10 +34,12 @@ export default async function GroupsPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const gate = await requireProfile("/groups");
+  const loaded = await requireProfileAnd("/groups", (token) =>
+    listGroups(publicEnv().apiBaseUrl, token),
+  );
   const params = await searchParams;
 
-  if (gate.state === "unavailable") {
+  if (loaded.state === "unavailable") {
     return (
       <Shell>
         <p role="alert">
@@ -50,7 +52,7 @@ export default async function GroupsPage({
     );
   }
 
-  const groups = await listGroups(publicEnv().apiBaseUrl, gate.accessToken);
+  const groups = loaded.data;
 
   return (
     <Shell>
