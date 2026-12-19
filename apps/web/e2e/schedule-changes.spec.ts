@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { befriend, onboardedPerson } from "./helpers";
 
 // Task 029f: a cancelled class on one date, a holiday, and private
-// commitments whose details a friend never sees.
+// commitments whose details a friend never sees. Task 037d: changes are
+// made from the month on the Changes tab, one day at a time.
 
 /** 'YYYY-MM-DD' in Asia/Kolkata, `days` after today. */
 function kolkataDate(days: number): string {
@@ -49,19 +50,31 @@ test("a student cancels a class, adds a holiday and keeps commitments private", 
     "Confirmed complete",
   );
 
-  // A date on the wrong weekday is refused with an explanation.
-  const changes = page.getByRole("region", { name: "Changes to your week" });
-  await changes.getByLabel("Class").selectOption({ index: 0 });
-  await changes.getByLabel("Date").fill(nextWeekday(2));
-  await changes.getByRole("button", { name: "Mark as not happening" }).click();
-  await expect(page.getByTestId("notice")).toContainText(
-    "doesn't meet on the date you chose",
-  );
+  // Changes: a month you tap. A day opens a side sheet with what you can do.
+  await page.getByRole("link", { name: "Changes" }).click();
+  await expect(page).toHaveURL(/tab=changes/);
+  async function openDay(date: string) {
+    const day = page.locator(`a.tt-date[href$="date=${date}"]`);
+    if ((await day.count()) === 0) {
+      await page.getByRole("link", { name: "Next month" }).click();
+    }
+    await day.click();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet).toBeVisible();
+    return sheet;
+  }
+
+  // Only the classes that meet on that weekday can be cancelled.
+  let sheet = await openDay(nextWeekday(2));
+  await expect(sheet).toContainText("No classes on Tuesdays.");
+  await sheet.getByRole("link", { name: "Close" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Cancelling next Monday keeps the weekly timetable and its readiness.
   const monday = nextWeekday(1);
-  await changes.getByLabel("Date").fill(monday);
-  await changes.getByRole("button", { name: "Mark as not happening" }).click();
+  sheet = await openDay(monday);
+  await expect(sheet.getByRole("radio", { name: /Physics/ })).toBeChecked();
+  await sheet.getByRole("button", { name: "Mark as not happening" }).click();
   await expect(page.getByTestId("notice")).toContainText(
     "Class marked as not happening",
   );
@@ -69,21 +82,24 @@ test("a student cancels a class, adds a holiday and keeps commitments private", 
   await expect(page.getByTestId("readiness")).toContainText(
     "Confirmed complete",
   );
-  await page.getByRole("button", { name: /^Restore class on / }).click();
+  await page
+    .getByTestId("cancellations")
+    .getByRole("button", { name: /^Restore class on / })
+    .click();
   await expect(page.getByTestId("notice")).toHaveText(
     "Class restored for that date.",
   );
-  await expect(page.getByText("No cancelled classes.")).toBeVisible();
+  await expect(page.getByTestId("cancellations")).toHaveCount(0);
 
   // A two-day holiday with a label only the owner sees.
-  await changes.getByLabel("First day").fill(kolkataDate(10));
-  await changes.getByLabel("Last day (optional)").fill(kolkataDate(11));
-  await changes.getByLabel("Label (optional)").fill("Diwali break");
-  await changes.getByRole("button", { name: "Add holiday" }).click();
+  sheet = await openDay(kolkataDate(10));
+  await sheet.getByLabel("Last day (optional)").fill(kolkataDate(11));
+  await sheet.getByLabel("Label (optional)").fill("Diwali break");
+  await sheet.getByRole("button", { name: "Add holiday" }).click();
   await expect(page.getByTestId("holidays")).toContainText("Diwali break");
 
   // A private commitment, then an edit.
-  await changes.getByRole("link", { name: "Private commitments" }).click();
+  await page.getByRole("link", { name: "Private commitments" }).click();
   await expect(page).toHaveURL(/\/timetable\/busy$/);
   const add = page.getByRole("region", { name: "Add a commitment" });
   await add.getByLabel("Starts on").fill(kolkataDate(2));

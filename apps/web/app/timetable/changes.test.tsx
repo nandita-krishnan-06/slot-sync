@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TimetableClass } from "@/lib/timetable";
+import { describeCancellations } from "./changes";
 
 vi.mock("./changes-actions", () => ({
   addHolidayAction: vi.fn(),
@@ -9,9 +10,7 @@ vi.mock("./changes-actions", () => ({
   restoreClassAction: vi.fn(),
 }));
 
-const { ScheduleChanges, classOption, describeCancellations } = await import(
-  "./changes"
-);
+const { ChangesView, DaySheetBody } = await import("./month");
 
 const SEMESTER = "0b6a3f7e-8f6c-4d8e-9a51-6f0e6b1f2c3d";
 const PHYSICS: TimetableClass = {
@@ -30,14 +29,16 @@ const MATHS: TimetableClass = {
   subject: "Maths",
   classroom: null,
 };
+const FEST = {
+  id: "h1",
+  first_day: "2027-01-26",
+  last_day: "2027-01-27",
+  label: "Fest",
+};
 
 afterEach(cleanup);
 
 describe("schedule changes", () => {
-  it("labels classes with their weekday", () => {
-    expect(classOption(PHYSICS)).toBe("Mon 09:00–10:00 Physics · LT1");
-  });
-
   it("orders cancellations by date and keeps ones for removed classes", () => {
     const listed = describeCancellations(
       [
@@ -55,61 +56,149 @@ describe("schedule changes", () => {
     expect(listed[0].klass).toBeNull();
     expect(listed[1].klass?.subject).toBe("Physics");
   });
+});
 
-  it("lists cancellations and holidays with accessible actions", () => {
+describe("the Changes month (Task 037d)", () => {
+  it("marks each day in words and links it to its sheet", () => {
     render(
-      <ScheduleChanges
+      <ChangesView
+        month="2027-01"
+        today="2027-01-11"
         semesterId={SEMESTER}
         classes={[MATHS, PHYSICS]}
         cancellations={[{ class_id: PHYSICS.id, date: "2027-01-11" }]}
-        holidays={[
-          {
-            id: "h1",
-            first_day: "2027-01-26",
-            last_day: "2027-01-27",
-            label: "Fest",
-          },
-        ]}
-        today="2027-01-11"
+        holidays={[FEST]}
       />,
     );
-    const options = within(screen.getByLabelText("Class")).getAllByRole(
-      "option",
-    );
-    expect(options.map((o) => o.textContent)).toEqual([
-      "Mon 09:00–10:00 Physics · LT1",
-      "Wed 11:00–12:00 Maths",
-    ]);
-    expect((screen.getByLabelText("Date") as HTMLInputElement).value).toBe(
-      "2027-01-11",
-    );
-    expect(screen.getByTestId("cancellations").textContent).toContain(
-      "Mon, 11 Jan 2027: 09:00–10:00 Physics · LT1",
+    expect(
+      screen.getByRole("heading", { name: "January 2027" }),
+    ).not.toBeNull();
+    const today = screen.getByRole("link", {
+      name: "Mon, 11 Jan 2027, today, 1 class not happening",
+    });
+    expect(today.getAttribute("aria-current")).toBe("date");
+    expect(today.getAttribute("href")).toBe(
+      "/timetable?tab=changes&month=2027-01&sheet=day&date=2027-01-11",
     );
     expect(
-      screen.getByRole("button", {
-        name: "Restore class on Mon, 11 Jan 2027",
+      screen.getByRole("link", { name: "Tue, 26 Jan 2027, holiday: Fest" }),
+    ).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Next month" }).getAttribute("href"),
+    ).toBe("/timetable?tab=changes&month=2027-02");
+  });
+
+  it("lists what is coming up with undo buttons", () => {
+    render(
+      <ChangesView
+        month="2027-01"
+        today="2027-01-11"
+        semesterId={SEMESTER}
+        classes={[MATHS, PHYSICS]}
+        cancellations={[
+          { class_id: PHYSICS.id, date: "2027-01-04" },
+          { class_id: PHYSICS.id, date: "2027-01-18" },
+        ]}
+        holidays={[FEST]}
+      />,
+    );
+    const cancelled = screen.getByTestId("cancellations");
+    expect(within(cancelled).getAllByRole("listitem")).toHaveLength(1);
+    expect(cancelled.textContent).toContain("Physics not happening");
+    expect(
+      within(cancelled).getByRole("button", {
+        name: "Restore class on Mon, 18 Jan 2027",
       }),
     ).not.toBeNull();
-    expect(screen.getByTestId("holidays").textContent).toContain(
-      "Tue, 26 Jan 2027 to Wed, 27 Jan 2027 · Fest",
-    );
+    expect(screen.getByTestId("holidays").textContent).toContain("Fest");
+    expect(
+      screen.getByRole("button", {
+        name: "Remove holiday from Tue, 26 Jan 2027",
+      }),
+    ).not.toBeNull();
   });
 
   it("explains empty and failed states", () => {
-    render(
-      <ScheduleChanges
+    const { rerender } = render(
+      <ChangesView
+        month="2027-01"
+        today="2027-01-11"
+        semesterId={SEMESTER}
+        classes={[]}
+        cancellations={[]}
+        holidays={[]}
+      />,
+    );
+    expect(
+      screen.getByText(/Nothing changes in the weeks ahead/),
+    ).not.toBeNull();
+    rerender(
+      <ChangesView
+        month="2027-01"
+        today="2027-01-11"
         semesterId={SEMESTER}
         classes={[]}
         cancellations={null}
         holidays={[]}
-        today="2027-01-11"
       />,
     );
-    expect(screen.getByText("Add classes first to cancel one.")).not.toBeNull();
     expect(screen.getByRole("alert").textContent).toContain(
-      "We couldn't load your cancelled classes.",
+      "We couldn't load your changes.",
     );
-    expect(screen.getByText("No holidays.")).not.toBeNull();
+  });
+});
+
+describe("the day sheet (Task 037d)", () => {
+  it("offers only the classes that meet on that weekday", () => {
+    render(
+      <DaySheetBody
+        date="2027-01-11"
+        semesterId={SEMESTER}
+        classes={[MATHS, PHYSICS]}
+        cancellations={[]}
+        holiday={null}
+      />,
+    );
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(1);
+    expect(radios[0].closest("label")?.textContent).toContain("Physics");
+    expect(
+      screen.getByRole("button", { name: "Mark as not happening" }),
+    ).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Add holiday" })).not.toBeNull();
+  });
+
+  it("lets you restore a cancelled class and remove a holiday", () => {
+    render(
+      <DaySheetBody
+        date="2027-01-11"
+        semesterId={SEMESTER}
+        classes={[PHYSICS]}
+        cancellations={[{ class_id: PHYSICS.id, date: "2027-01-11" }]}
+        holiday={{ ...FEST, first_day: "2027-01-11", last_day: "2027-01-11" }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Restore class on Mon, 11 Jan 2027" }),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Mark as not happening" }),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Remove holiday" }),
+    ).not.toBeNull();
+  });
+
+  it("says so when no class meets that day", () => {
+    render(
+      <DaySheetBody
+        date="2027-01-12"
+        semesterId={SEMESTER}
+        classes={[PHYSICS]}
+        cancellations={[]}
+        holiday={null}
+      />,
+    );
+    expect(screen.getByText("No classes on Tuesdays.")).not.toBeNull();
   });
 });
