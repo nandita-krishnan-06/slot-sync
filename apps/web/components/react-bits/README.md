@@ -13,6 +13,7 @@ fine; selling the components themselves is not.
 | CursorGrid | The grid that lights up under the cursor behind pages    | Prettier formatting; one `eslint-disable` comment for the props ref the frame loop reads |
 | ClickSpark | Small sparks where you click inside a page               | Prettier formatting                                                                      |
 | MetaBalls  | Find a time: one merging bubble per picked person (037b) | See below                                                                                |
+| GooeyNav   | Timetable: the Week, Changes and Exams tabs (037d)       | See below                                                                                |
 
 CursorGrid and ClickSpark are loaded and switched off by `components/ambient/`,
 which follows the Motion setting (lib/motion.ts). Neither knows about that
@@ -31,3 +32,16 @@ file:
   still picture still shows who is picked.
 - Prettier formatting, `const` for a variable that is never reassigned, and
   one `eslint-disable` comment for the props ref the frame loop reads.
+
+GooeyNav (Task 037d) is used by `app/timetable/tabs.tsx`. SlotSync edits,
+marked `SlotSync` in the file:
+
+- It follows the Motion setting (`lib/motion.ts`) instead of only the
+  device's reduced-motion setting, so the pill jumps instead of flowing
+  when things may not move.
+- With `onChange`, a plain click is handed to the app's router, so the
+  pill can travel while the next tab loads. Modified clicks (new tab,
+  new window) still follow the link.
+- `label` names the navigation landmark.
+- Prettier formatting and two `eslint-disable` comments for the refs the
+  frame loop reads.

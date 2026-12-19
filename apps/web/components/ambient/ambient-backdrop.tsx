@@ -23,9 +23,9 @@ function subscribeFine(onChange: () => void) {
   return () => media.removeEventListener("change", onChange);
 }
 
-// One WebGL effect per screen (plan, component picks): these pages draw
-// their own, so the grid stays off there.
-const OWN_EFFECT = ["/find"];
+// One showpiece effect per screen (plan, component picks): Find has its
+// MetaBalls bubbles and Timetable its gooey tabs, so the grid stays off.
+const OWN_EFFECT = ["/find", "/timetable"];
 
 /**
  * The ambient layer behind every signed-in page (Task 037a): drifting

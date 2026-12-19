@@ -63,7 +63,10 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
   await neha.page.goto(`/people/${asha.username}`);
   await expect(neha.page.getByTestId("photo-avatar")).toBeVisible();
 
-  // "No one": even Ravi sees the default picture.
+  // "No one": even Ravi sees the default picture. Open the page afresh so
+  // the "saved" notice below is the new one, not the one left from
+  // "Everyone" (otherwise Ravi can look before the save lands).
+  await asha.page.goto("/settings/privacy#photo");
   await asha.page.getByLabel(/^No one/).check();
   await asha.page.getByRole("button", { name: "Save photo setting" }).click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
