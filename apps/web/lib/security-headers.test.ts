@@ -14,7 +14,17 @@ describe("security headers", () => {
   it("apply to every path", async () => {
     vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "");
     const rules = await nextConfig.headers!();
-    expect(rules).toEqual([{ source: "/:path*", headers: SECURITY_HEADERS }]);
+    expect(rules[0]).toEqual({ source: "/:path*", headers: SECURITY_HEADERS });
+  });
+
+  it("let browsers keep the versioned reading models for a year", async () => {
+    const rules = await nextConfig.headers!();
+    expect(rules).toContainEqual({
+      source: "/ocr/:version/:file",
+      headers: [
+        { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+      ],
+    });
   });
 
   it("forbid framing", () => {

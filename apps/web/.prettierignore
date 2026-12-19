@@ -3,3 +3,7 @@ next-env.d.ts
 out/
 coverage/
 package-lock.json
+public/ocr/
+# Generated from the model's own character list; reformatting changes data
+# (an ideographic space became null). Checked by services/api tests.
+ocr/rec-inference.yml
