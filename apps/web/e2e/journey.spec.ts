@@ -77,6 +77,7 @@ test("three students use SlotSync end to end with real accounts", async ({
     .getByRole("navigation", { name: "People" })
     .getByRole("link", { name: "Groups" })
     .click();
+  await asha.page.getByRole("link", { name: "New group" }).click();
   await asha.page.getByLabel("Group name").fill("Study circle");
   await asha.page.getByRole("button", { name: "Create" }).click();
   await expect(asha.page.getByTestId("notice")).toContainText(

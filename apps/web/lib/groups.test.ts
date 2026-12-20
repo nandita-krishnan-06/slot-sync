@@ -7,6 +7,7 @@ import {
   listGroups,
   normalizeGroupId,
   parseGroup,
+  describeGroup,
   parseGroups,
   removeMember,
   renameGroup,
@@ -32,6 +33,7 @@ const SUMMARY = {
   my_role: "owner",
   member_count: 2,
   joined_at: "2026-12-09T07:00:00Z",
+  preview: [{ username: "ravi_k", display_name: "Ravi Kumar" }],
 };
 
 const DETAIL = {
@@ -62,6 +64,20 @@ describe("normalizeGroupId", () => {
   );
 });
 
+describe("describeGroup", () => {
+  it("counts members and says when you own the group", () => {
+    expect(describeGroup({ member_count: 4, my_role: "owner" })).toBe(
+      "4 members, you own it",
+    );
+    expect(describeGroup({ member_count: 1, my_role: "owner" })).toBe(
+      "1 member, you own it",
+    );
+    expect(describeGroup({ member_count: 2, my_role: "member" })).toBe(
+      "2 members",
+    );
+  });
+});
+
 describe("parsers", () => {
   it("accept well-formed responses", () => {
     expect(parseGroups([SUMMARY])).toEqual([SUMMARY]);
@@ -72,6 +88,16 @@ describe("parsers", () => {
     expect(parseGroups([{ ...SUMMARY, my_role: "admin" }])).toBeNull();
     expect(parseGroup({ ...DETAIL, members: [{ username: 1 }] })).toBeNull();
     expect(parseGroup({ ...DETAIL, id: "x" })).toBeNull();
+  });
+
+  it("read a summary without faces as an empty preview, but reject bad faces", () => {
+    const older: Record<string, unknown> = { ...SUMMARY };
+    delete older.preview;
+    expect(parseGroups([older])).toEqual([{ ...older, preview: [] }]);
+    expect(
+      parseGroups([{ ...SUMMARY, preview: [{ username: 1 }] }]),
+    ).toBeNull();
+    expect(parseGroups([{ ...SUMMARY, preview: "ravi_k" }])).toBeNull();
   });
 });
 

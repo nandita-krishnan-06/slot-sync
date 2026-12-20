@@ -4,6 +4,7 @@ import { call } from "@/lib/people";
 export type GroupSummary = ApiSchemas["GroupSummary"];
 export type GroupDetail = ApiSchemas["GroupDetail"];
 export type GroupMember = ApiSchemas["GroupMemberOut"];
+export type GroupFace = ApiSchemas["GroupFace"];
 export type Role = GroupSummary["my_role"];
 
 const ROLES: readonly Role[] = ["owner", "member"];
@@ -19,7 +20,24 @@ export function normalizeGroupId(raw: unknown): string | null {
 /** The same rule the API applies, so the form can explain it up front. */
 export const GROUP_NAME_MAX = 60;
 
+/** "4 members, you own it": the line under a group's name on its card. */
+export function describeGroup(
+  group: Pick<GroupSummary, "member_count" | "my_role">,
+): string {
+  const n = group.member_count;
+  const count = `${n} ${n === 1 ? "member" : "members"}`;
+  return group.my_role === "owner" ? `${count}, you own it` : count;
+}
+
 const isRole = (value: unknown): value is Role => ROLES.includes(value as Role);
+
+function parseFace(value: unknown): GroupFace | null {
+  if (!isRecord(value)) return null;
+  const { username, display_name } = value;
+  if (typeof username !== "string" || typeof display_name !== "string")
+    return null;
+  return { username, display_name };
+}
 
 function parseSummary(value: unknown): GroupSummary | null {
   if (!isRecord(value)) return null;
@@ -27,7 +45,17 @@ function parseSummary(value: unknown): GroupSummary | null {
   if (normalizeGroupId(id) === null || typeof name !== "string") return null;
   if (!isRole(my_role) || typeof member_count !== "number") return null;
   if (typeof joined_at !== "string") return null;
-  return { id: id as string, name, my_role, member_count, joined_at };
+  // An API from before the faces (Task 037e) sends none: the card then
+  // shows only the count.
+  const raw = value.preview ?? [];
+  if (!Array.isArray(raw)) return null;
+  const preview: GroupFace[] = [];
+  for (const item of raw) {
+    const face = parseFace(item);
+    if (!face) return null;
+    preview.push(face);
+  }
+  return { id: id as string, name, my_role, member_count, joined_at, preview };
 }
 
 export function parseGroups(value: unknown): GroupSummary[] | null {

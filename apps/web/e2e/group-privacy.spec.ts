@@ -10,7 +10,7 @@ test("group visibility applies to members and ends when they leave", async ({
   const asha = await onboardedPerson(browser, request, "Asha Rao");
   const ravi = await onboardedPerson(browser, request, "Ravi Kumar");
 
-  await asha.page.goto("/groups");
+  await asha.page.goto("/groups?new=1");
   await asha.page.getByLabel("Group name").fill("Physics lab");
   await asha.page.getByRole("button", { name: "Create" }).click();
   await expect(asha.page.getByTestId("notice")).toContainText(

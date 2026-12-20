@@ -11,7 +11,7 @@ test("ownership moves to a member, the old owner leaves, a member is removed", a
   const heir = await onboardedPerson(browser, request, "Heir Hana");
   const member = await onboardedPerson(browser, request, "Member Mira");
 
-  await owner.page.goto("/groups");
+  await owner.page.goto("/groups?new=1");
   await owner.page.getByLabel("Group name").fill("Robotics club");
   await owner.page.getByRole("button", { name: "Create" }).click();
   await expect(owner.page.getByTestId("notice")).toContainText(
@@ -29,6 +29,18 @@ test("ownership moves to a member, the old owner leaves, a member is removed", a
       "You joined Robotics club.",
     );
   }
+
+  // The group's card shows the other members' faces, the count and a
+  // shortcut to Find.
+  await owner.page.goto("/groups");
+  const card = owner.page
+    .getByRole("article")
+    .filter({ hasText: "Robotics club" });
+  await expect(card).toContainText("3 members, you own it");
+  await expect(card.getByTestId("default-avatar")).toHaveCount(2);
+  await expect(
+    card.getByRole("link", { name: "Find a time for Robotics club" }),
+  ).toHaveAttribute("href", /\/find\?group=/);
 
   // Members have no owner controls.
   await expect(heir.page.getByRole("link", { name: /^Remove / })).toHaveCount(

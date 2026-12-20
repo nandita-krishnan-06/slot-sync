@@ -6,7 +6,7 @@ import {
 } from "./helpers";
 
 async function createGroup(page: Page, name: string): Promise<string> {
-  await page.goto("/groups");
+  await page.goto("/groups?new=1");
   await page.getByLabel("Group name").fill(name);
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByTestId("notice")).toContainText(

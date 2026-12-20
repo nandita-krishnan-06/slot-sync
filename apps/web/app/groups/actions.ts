@@ -63,11 +63,13 @@ const to = (path: string, notice: GroupNoticeCode) =>
 
 export async function createGroupAction(formData: FormData) {
   const name = readName(formData);
-  if (!name) redirect(to("/groups", "invalid_name"));
-  const accessToken = await token("/groups");
-  if (!accessToken) redirect(to("/groups", "unavailable"));
+  // Failures reopen the New group dialog with the reason inside it.
+  const back = "/groups?new=1";
+  if (!name) redirect(to(back, "invalid_name"));
+  const accessToken = await token(back);
+  if (!accessToken) redirect(to(back, "unavailable"));
   const result = await createGroup(publicEnv().apiBaseUrl, accessToken, name);
-  if (!result.ok) redirect(to("/groups", noticeFor(result, "/groups")));
+  if (!result.ok) redirect(to(back, noticeFor(result, back)));
   redirect(to(`/groups/${result.value.id}`, "created"));
 }
 

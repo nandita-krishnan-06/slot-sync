@@ -165,7 +165,7 @@ test("friends find exact common times, and lost access shows nothing", async ({
 test("a group link picks its members", async ({ browser, request }) => {
   const owner = await onboardedPerson(browser, request, "Owen Shah");
   const member = await onboardedPerson(browser, request, "Mina Roy");
-  await owner.page.goto("/groups");
+  await owner.page.goto("/groups?new=1");
   await owner.page.getByLabel("Group name").fill("Lab partners");
   await owner.page.getByRole("button", { name: "Create" }).click();
   await expect(owner.page.getByTestId("notice")).toContainText(

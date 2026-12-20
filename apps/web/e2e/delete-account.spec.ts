@@ -13,7 +13,7 @@ test("a student deletes their account and can no longer sign in", async ({
   await expect(page).toHaveURL(/\/home$/);
 
   // A group with nobody else in it is deleted with the account.
-  await page.goto("/groups");
+  await page.goto("/groups?new=1");
   await page.getByLabel("Group name").fill("Solo study");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByTestId("notice")).toContainText(
