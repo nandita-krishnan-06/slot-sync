@@ -27,6 +27,15 @@
 [data-hue="sage"] {
   --hue: var(--cg-sage);
 }
+/* Free-or-busy only: striped, the same for every block. */
+.tt-class[data-hue="busy"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-line) 0 6px,
+    color-mix(in srgb, var(--color-line) 55%, var(--color-sheet)) 6px 12px
+  );
+  color: var(--color-ink);
+}
 
 /* --- Header -------------------------------------------------------- */
 .tt-head {

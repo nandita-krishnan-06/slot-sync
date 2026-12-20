@@ -32,3 +32,13 @@ export function initials(name: string): string {
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
+
+/**
+ * A person's hue on People (Task 037e): the same on every visit, from
+ * their username, since that list has no fixed order to take it from.
+ */
+export function personHue(username: string): Hue {
+  let hash = 0;
+  for (const ch of username) hash = (hash * 31 + ch.codePointAt(0)!) >>> 0;
+  return HUES[hash % HUES.length];
+}

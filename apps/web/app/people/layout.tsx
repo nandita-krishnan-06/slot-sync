@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/app-shell";
-import { PeopleTabs } from "@/components/people-tabs";
+import "./people.css";
 
+// The People page draws its own tabs (with the request count); a person's
+// page has none.
 export default function Layout({ children }: { children: ReactNode }) {
-  return (
-    <AppShell>
-      <PeopleTabs />
-      {children}
-    </AppShell>
-  );
+  return <AppShell>{children}</AppShell>;
 }

@@ -8,6 +8,7 @@ import {
   subjectHue,
 } from "@/lib/timetable-board";
 import { classesOn, weekdayName, type TimetableClass } from "@/lib/timetable";
+import "./timetable.css";
 
 const addHref = (day: number, at: string) =>
   `/timetable?sheet=add&day=${day}&at=${at}`;
@@ -23,11 +24,32 @@ function ClassBlock({
   c,
   style,
   index,
+  readOnly,
 }: {
   c: TimetableClass;
   style?: CSSProperties;
   index: number;
+  readOnly: boolean;
 }) {
+  const content = (
+    <>
+      <span className="tt-class-time">
+        {c.start}–{c.end}
+      </span>
+      <span className="tt-class-name">{c.subject}</span>
+      {c.classroom && <span className="tt-class-room">{c.classroom}</span>}
+    </>
+  );
+  if (readOnly)
+    return (
+      <span
+        className="tt-class"
+        data-hue={c.subject === "Busy" ? "busy" : subjectHue(c.subject)}
+        style={{ ...style, "--i": index } as CSSProperties}
+      >
+        {content}
+      </span>
+    );
   return (
     <Link
       href={classHref(c.id)}
@@ -37,11 +59,7 @@ function ClassBlock({
       style={{ ...style, "--i": index } as CSSProperties}
       aria-label={`Change ${describe(c)}`}
     >
-      <span className="tt-class-time">
-        {c.start}–{c.end}
-      </span>
-      <span className="tt-class-name">{c.subject}</span>
-      {c.classroom && <span className="tt-class-room">{c.classroom}</span>}
+      {content}
     </Link>
   );
 }
@@ -57,12 +75,18 @@ export function WeekBoard({
   classes,
   today,
   day,
+  readOnly = false,
+  dayHref = (d) => `/timetable?day=${d}`,
 }: {
   classes: readonly TimetableClass[];
   /** ISO weekday today in the semester's zone. */
   today: number;
   /** The day shown on phones. */
   day: number;
+  /** Someone else's week (Task 037e): nothing to add or change. */
+  readOnly?: boolean;
+  /** Where a day chip goes on phones. */
+  dayHref?: (day: number) => string;
 }) {
   const days = boardDays(classes);
   const hours = boardHours(classes);
@@ -111,24 +135,25 @@ export function WeekBoard({
           const list = classesOn(classes, d);
           return (
             <div key={d} className="tt-column">
-              {rows.map((h) => (
-                <Link
-                  key={h}
-                  href={addHref(d, hourText(h))}
-                  scroll={false}
-                  className="tt-slot"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                  style={
-                    {
-                      top: `${((h - low) / rows.length) * 100}%`,
-                      height: `${100 / rows.length}%`,
-                    } as CSSProperties
-                  }
-                >
-                  <span>+</span>
-                </Link>
-              ))}
+              {!readOnly &&
+                rows.map((h) => (
+                  <Link
+                    key={h}
+                    href={addHref(d, hourText(h))}
+                    scroll={false}
+                    className="tt-slot"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    style={
+                      {
+                        top: `${((h - low) / rows.length) * 100}%`,
+                        height: `${100 / rows.length}%`,
+                      } as CSSProperties
+                    }
+                  >
+                    <span>+</span>
+                  </Link>
+                ))}
               <ol aria-labelledby={`grid-${weekdayName(d)}`}>
                 {list.map((c) => {
                   const { top, height } = placeClass(c, hours);
@@ -136,6 +161,7 @@ export function WeekBoard({
                     <li key={c.id}>
                       <ClassBlock
                         c={c}
+                        readOnly={readOnly}
                         index={n++}
                         style={{ top: `${top}%`, height: `${height}%` }}
                       />
@@ -154,7 +180,7 @@ export function WeekBoard({
             {days.map((d) => (
               <li key={d}>
                 <Link
-                  href={`/timetable?day=${d}`}
+                  href={dayHref(d)}
                   scroll={false}
                   aria-current={d === shownDay ? "page" : undefined}
                   aria-label={weekdayName(d)}
@@ -174,18 +200,20 @@ export function WeekBoard({
           <ol>
             {onDay.map((c, i) => (
               <li key={c.id}>
-                <ClassBlock c={c} index={i} />
+                <ClassBlock c={c} index={i} readOnly={readOnly} />
               </li>
             ))}
           </ol>
         )}
-        <Link
-          href={addHref(shownDay, "09:00")}
-          scroll={false}
-          className="tt-add-day"
-        >
-          Add a class on {weekdayName(shownDay)}
-        </Link>
+        {!readOnly && (
+          <Link
+            href={addHref(shownDay, "09:00")}
+            scroll={false}
+            className="tt-add-day"
+          >
+            Add a class on {weekdayName(shownDay)}
+          </Link>
+        )}
       </div>
     </div>
   );

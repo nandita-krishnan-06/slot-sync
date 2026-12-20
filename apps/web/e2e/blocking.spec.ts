@@ -10,6 +10,7 @@ test("blocking hides the blocker and ends the friendship; unblocking restores no
 
   // Become friends.
   await befriend(asha, ravi);
+  await ravi.page.goto("/people");
   await expect(ravi.page.getByTestId("friends")).toContainText("Asha Rao");
 
   // Asha blocks Ravi from his page, after a confirmation step.
@@ -37,7 +38,7 @@ test("blocking hides the blocker and ends the friendship; unblocking restores no
   );
 
   // Asha unblocks from her blocked list. Nothing comes back.
-  await asha.page.goto("/people");
+  await asha.page.goto("/people?tab=requests");
   await asha.page
     .getByTestId("blocked")
     .getByRole("button", { name: "Unblock Ravi Kumar" })
@@ -45,9 +46,8 @@ test("blocking hides the blocker and ends the friendship; unblocking restores no
   await expect(asha.page.getByTestId("notice")).toContainText(
     `You unblocked @${ravi.username}.`,
   );
-  await expect(
-    asha.page.getByText("You haven't blocked anyone."),
-  ).toBeVisible();
+  await expect(asha.page.getByText("Blocked people (0)")).toBeVisible();
+  await asha.page.goto("/people");
   await expect(asha.page.getByText("No friends yet.")).toBeVisible();
 
   await ravi.page.goto(`/people/${asha.username}`);

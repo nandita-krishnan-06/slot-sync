@@ -116,7 +116,7 @@ export async function befriend(sender: Person, receiver: Person) {
   await expect(sender.page.getByTestId("notice")).toHaveText(
     `Friend request sent to @${receiver.username}.`,
   );
-  await receiver.page.goto("/people");
+  await receiver.page.goto("/people?tab=requests");
   await receiver.page
     .getByTestId("incoming-requests")
     .getByRole("button", { name: /^Accept request from / })

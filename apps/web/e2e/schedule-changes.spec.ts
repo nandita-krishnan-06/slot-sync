@@ -129,7 +129,10 @@ test("a student cancels a class, adds a holiday and keeps commitments private", 
   await friend.page.goto(`/people/${owner.username}`);
   // Scoped to the week grid: on a Monday the day agenda lists Physics too.
   await expect(
-    friend.page.getByTestId("week-grid").getByText("Physics"),
+    friend.page
+      .getByTestId("week-grid")
+      .getByRole("list", { name: "Monday" })
+      .getByText("Physics"),
   ).toBeVisible();
   await expect(friend.page.getByText("Therapy session")).toHaveCount(0);
   await expect(friend.page.getByText("Diwali break")).toHaveCount(0);

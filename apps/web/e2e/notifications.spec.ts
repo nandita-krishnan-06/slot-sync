@@ -83,7 +83,7 @@ test("friend requests notify, preferences stop them, and a block removes them", 
   await ravi.page.goto("/notifications");
   await expect(ravi.page.getByTestId("notification")).toHaveCount(1);
   await expect(ravi.page.getByText("Meera Das")).toHaveCount(0);
-  await ravi.page.goto("/people");
+  await ravi.page.goto("/people?tab=requests");
   await expect(ravi.page.getByTestId("incoming-requests")).toContainText(
     "Meera Das",
   );
