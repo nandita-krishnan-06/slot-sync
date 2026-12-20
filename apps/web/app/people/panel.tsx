@@ -20,19 +20,16 @@ export function CardLink({
   href,
   className,
   children,
-  label,
 }: {
   href: string;
   className: string;
   children: ReactNode;
-  label: string;
 }) {
   return (
     <Link
       href={href}
       scroll={false}
       className={className}
-      aria-label={label}
       onClick={(event) => {
         const box = event.currentTarget.getBoundingClientRect();
         origin = { x: box.left + box.width / 2, y: box.top + box.height / 2 };

@@ -285,7 +285,6 @@ export default async function PeoplePage({
                       <CardLink
                         href={`/people?person=${friend.username}`}
                         className="pp-friend"
-                        label={friend.display_name}
                       >
                         <span className="pp-friend-face">
                           <Face
