@@ -15,6 +15,12 @@ export type Flag = ProposedClass["flags"][number];
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 export const MAX_TEXT_CHARS = 20_000;
 export const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+/**
+ * Words read in the browser plus a shrunk image (Task 038b/c), as JSON.
+ * Vercel functions accept request bodies up to 4.5 MB, so the reader keeps
+ * its copy small enough for this (lib/ocr/protocol.ts MAX_SHRUNK_BYTES).
+ */
+export const MAX_WORDS_BODY_BYTES = 4_400_000;
 /** OCR may wait up to 15 s on the server, plus upload time. */
 const IMAGE_TIMEOUT_MS = 30_000;
 const TEXT_TIMEOUT_MS = 10_000;
@@ -63,6 +69,10 @@ export const IMPORT_ERRORS: Record<string, string> = {
   empty_text: "Paste your timetable first.",
   text_too_long: `Pasted text can be at most ${MAX_TEXT_CHARS.toLocaleString("en")} characters.`,
   no_file: "Choose an image first.",
+  reader_unsupported:
+    "This browser can't read images. Try an up-to-date Chrome, Edge, Firefox or Safari, or paste the text instead.",
+  reader_failed:
+    "We couldn't read that image on this device. Try again, use a clearer screenshot, or paste the text instead.",
   invalid: "Something in the request wasn't valid.",
   unavailable: "We couldn't read your timetable right now. Try again.",
 };
@@ -209,6 +219,24 @@ export function extractFromText(
     extractPath(api, id, "extract-text"),
     token,
     JSON.stringify({ text }),
+    "application/json",
+    TEXT_TIMEOUT_MS,
+    fetchImpl,
+  );
+}
+
+/** Forwards the browser's JSON as it came: the API checks every field. */
+export function extractFromWords(
+  api: string,
+  token: string,
+  id: string,
+  body: Uint8Array<ArrayBuffer>,
+  fetchImpl: typeof fetch = fetch,
+) {
+  return send(
+    extractPath(api, id, "extract-words"),
+    token,
+    body,
     "application/json",
     TEXT_TIMEOUT_MS,
     fetchImpl,

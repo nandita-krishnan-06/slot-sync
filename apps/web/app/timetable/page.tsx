@@ -552,7 +552,9 @@ export default async function TimetablePage({
         <h1 className="tt-title">Timetable</h1>
         <ReadinessPill semester={semester} />
         <span className="flex-1" />
-        <Link href="/timetable?edit=1" className="tt-round-wide">
+        {/* A full page load: the editor reads images in the browser and
+            needs its own headers for that (lib/security-headers.ts). */}
+        <a href="/timetable?edit=1" className="tt-round-wide">
           <svg
             width="18"
             height="18"
@@ -566,7 +568,7 @@ export default async function TimetablePage({
             <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3M12 4v12M7 9l5-5 5 5" />
           </svg>
           <span className="max-sm:sr-only">Import</span>
-        </Link>
+        </a>
         <Link
           href="/timetable?sheet=settings"
           scroll={false}
@@ -664,9 +666,9 @@ export default async function TimetablePage({
                   >
                     Add a class
                   </Link>
-                  <Link href="/timetable?edit=1" className={LINK}>
+                  <a href="/timetable?edit=1" className={LINK}>
                     Edit classes as a list
-                  </Link>
+                  </a>
                 </div>
               </section>
             )}

@@ -1,7 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { FOCUS, PRIMARY, SECONDARY } from "@/app/people/ui";
 import {
   checkImageFile,
@@ -12,7 +18,11 @@ import {
   type Proposal,
   type ProposedClass,
 } from "@/lib/extraction";
+import { FIRST_DOWNLOAD_MB } from "@/lib/ocr/assets";
+import type { ReadingStep } from "@/lib/ocr/captions";
+import { canReadImages, readImage } from "@/lib/ocr/reader";
 import { extractTextAction } from "./actions";
+import { ReadingShow } from "./reading-show";
 import { HEADING, HINT, INPUT, LABEL } from "@/components/ui";
 
 export type ImportMode = "add" | "replace";
@@ -20,16 +30,39 @@ export type ImportMode = "add" | "replace";
 type State =
   | { step: "idle" }
   | { step: "reading"; what: "image" | "text" }
+  | {
+      step: "browser";
+      phase: ReadingStep;
+      progress?: number;
+      imageUrl: string | null;
+    }
   | { step: "failed"; message: string }
   | { step: "read"; proposal: Proposal };
 
 const needsCheck = (c: ProposedClass) =>
   c.flags.some((flag) => flag !== "classroom_missing");
 
+const noSubscription = () => () => {};
+
+/** Base64 of a blob, without the data: URL prefix. */
+function base64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",", 2)[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
 /**
  * Reads a timetable photo, screenshot or pasted text into a proposal, then
  * hands the proposed classes to the editor as unsaved rows (Task 027
  * decisions D5, D12). Nothing here saves anything.
+ *
+ * Images are read on the student's own device (Task 038c), and only the
+ * words plus a shrunk grayscale copy go to the server. `imageImport` is the
+ * older server-side reading (off on the free host, decision D6); it is
+ * used only where this browser can't run the reader.
  */
 export function ImportPanel({
   semesterId,
@@ -48,7 +81,26 @@ export function ImportPanel({
   const statusRef = useRef<HTMLDivElement>(null);
   const ids = useId();
   const router = useRouter();
-  const busy = state.step === "reading";
+  const busy = state.step === "reading" || state.step === "browser";
+  // Unknown (null) on the server, which can't tell what the browser supports.
+  const supported = useSyncExternalStore(
+    noSubscription,
+    canReadImages,
+    () => null,
+  );
+  const [serverOnly, setServerOnly] = useState(false);
+  const browserReader = serverOnly ? false : supported;
+  const abortRef = useRef<AbortController | null>(null);
+  const urlRef = useRef<string | null>(null);
+
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    },
+    [],
+  );
+  const imagesOffered = browserReader !== false || imageImport;
 
   function finish(result: ImportResult) {
     if (!result.ok && result.code === "unauthorized") {
@@ -63,20 +115,100 @@ export function ImportPanel({
     statusRef.current?.focus();
   }
 
-  async function readImage() {
+  function dropImageUrl() {
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = null;
+  }
+
+  async function readInBrowser(file: File) {
+    const abort = new AbortController();
+    abortRef.current = abort;
+    dropImageUrl();
+    urlRef.current = URL.createObjectURL(file);
+    const imageUrl = urlRef.current;
+    setState({ step: "browser", phase: "starting", imageUrl });
+    const read = await readImage(
+      file,
+      (phase, progress) =>
+        setState({ step: "browser", phase, progress, imageUrl }),
+      abort.signal,
+    );
+    if (!read.ok) {
+      dropImageUrl();
+      if (read.reason === "cancelled") {
+        setState({ step: "idle" });
+        statusRef.current?.focus();
+        return;
+      }
+      if (read.reason === "unsupported" && imageImport) {
+        setServerOnly(true);
+        return readOnServer(file);
+      }
+      finish({
+        ok: false,
+        code:
+          read.reason === "unreadable"
+            ? "unreadable"
+            : read.reason === "unsupported"
+              ? "reader_unsupported"
+              : "reader_failed",
+      });
+      return;
+    }
+    setState({ step: "browser", phase: "sorting", imageUrl });
+    try {
+      const response = await fetch(
+        `/timetable/semesters/${encodeURIComponent(semesterId)}/extract-words`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: await base64(read.image),
+            width: read.width,
+            height: read.height,
+            words: read.words,
+          }),
+          signal: abort.signal,
+        },
+      );
+      const body = (await response
+        .json()
+        .catch(() => null)) as ImportResult | null;
+      finish(
+        body && typeof body.ok === "boolean"
+          ? body
+          : { ok: false, code: "unavailable" },
+      );
+    } catch {
+      if (abort.signal.aborted) {
+        setState({ step: "idle" });
+        statusRef.current?.focus();
+      } else finish({ ok: false, code: "unavailable" });
+    } finally {
+      dropImageUrl();
+    }
+  }
+
+  async function readSelectedImage() {
     const file = fileRef.current?.files?.[0];
     const problem = file ? checkImageFile(file) : "no_file";
     if (problem) {
       finish({ ok: false, code: problem });
       return;
     }
+    if (browserReader !== false) return readInBrowser(file!);
+    if (imageImport) return readOnServer(file!);
+    finish({ ok: false, code: "reader_unsupported" });
+  }
+
+  async function readOnServer(file: File) {
     setState({ step: "reading", what: "image" });
     try {
       const response = await fetch(
         `/timetable/semesters/${encodeURIComponent(semesterId)}/extract`,
         {
           method: "POST",
-          headers: { "Content-Type": file!.type || "application/octet-stream" },
+          headers: { "Content-Type": file.type || "application/octet-stream" },
           body: file,
         },
       );
@@ -122,7 +254,7 @@ export function ImportPanel({
     <section aria-labelledby={`${ids}-heading`} className="space-y-4">
       <div className="space-y-1">
         <h2 id={`${ids}-heading`} className={HEADING}>
-          {imageImport
+          {imagesOffered
             ? "Import from an image or pasted text"
             : "Import from pasted text"}
         </h2>
@@ -132,8 +264,10 @@ export function ImportPanel({
         </p>
       </div>
 
-      <div className={imageImport ? "grid gap-4 md:grid-cols-2" : "space-y-4"}>
-        {imageImport ? (
+      <div
+        className={imagesOffered ? "grid gap-4 md:grid-cols-2" : "space-y-4"}
+      >
+        {imagesOffered ? (
           <div className="space-y-2">
             <label htmlFor={`${ids}-file`} className={LABEL}>
               Photo or screenshot (PNG, JPEG or WebP, up to 8 MB)
@@ -144,11 +278,17 @@ export function ImportPanel({
               type="file"
               accept={IMAGE_TYPES.join(",")}
               disabled={busy}
+              aria-describedby={`${ids}-file-hint`}
               className={`block max-w-full ${FOCUS}`}
             />
+            <p id={`${ids}-file-hint`} className={HINT}>
+              {browserReader === false
+                ? "The image is read on SlotSync's server and not kept."
+                : `Read on this device. Only the words and a small grayscale copy are sent, and nothing is kept. The first time downloads the reader, about ${FIRST_DOWNLOAD_MB} MB.`}
+            </p>
             <button
               type="button"
-              onClick={readImage}
+              onClick={readSelectedImage}
               disabled={busy}
               className={SECONDARY}
             >
@@ -164,7 +304,7 @@ export function ImportPanel({
         )}
         <div className="space-y-2">
           <label htmlFor={`${ids}-text`} className={LABEL}>
-            {imageImport ? "Or paste your timetable" : "Paste your timetable"}
+            {imagesOffered ? "Or paste your timetable" : "Paste your timetable"}
           </label>
           <textarea
             id={`${ids}-text`}
@@ -198,6 +338,15 @@ export function ImportPanel({
         className="space-y-2 focus:outline-none"
         data-testid="import-status"
       >
+        {state.step === "browser" && (
+          <ReadingShow
+            key={state.phase}
+            step={state.phase}
+            progress={state.progress}
+            imageUrl={state.imageUrl}
+            onCancel={() => abortRef.current?.abort()}
+          />
+        )}
         {state.step === "reading" && (
           <p>
             Reading your timetable

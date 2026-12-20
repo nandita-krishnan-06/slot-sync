@@ -4,6 +4,8 @@ import { onboardedPerson } from "./helpers";
 
 // Task 027d: import a timetable from pasted text and from a screenshot,
 // review the flagged classes, then save. Uses a synthetic fixture image.
+// Task 038c: the screenshot is read in the browser, on an isolated page
+// (so with threads), and only words plus a small copy go to the server.
 // AC-25 (INPUT-01, the MVP part): uncertain fields are highlighted and
 // nothing is saved until the student checks them and saves.
 
@@ -65,11 +67,27 @@ test("a student imports classes from pasted text and a screenshot", async ({
 
   // A screenshot replaces the week; confirming stays a separate choice.
   await page.getByRole("link", { name: "Edit classes" }).click();
+  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+
+  // Cancelling stops the reader and adds nothing.
   await panel.getByLabel(/Photo or screenshot/).setInputFiles(IMAGE);
   await panel.getByRole("button", { name: "Read image" }).click();
+  await expect(page.getByTestId("reading-show")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("reading-show")).toHaveCount(0);
+  await expect(page.getByTestId("editor-summary")).toHaveText("3 classes");
+
+  const sent = page.waitForRequest(
+    (r) => r.method() === "POST" && r.url().endsWith("/extract-words"),
+    { timeout: 120_000 },
+  );
+  await panel.getByRole("button", { name: "Read image" }).click();
+  const body = (await sent).postDataJSON();
+  expect(body.words.length).toBeGreaterThan(10);
+  expect(body.width).toBe(1080);
   await expect(page.getByTestId("import-status")).toContainText(
     "Found 5 classes",
-    { timeout: 30_000 },
+    { timeout: 120_000 },
   );
   await panel.getByRole("button", { name: "Replace my week" }).click();
   await expect(page.getByTestId("editor-summary")).toHaveText("5 classes");

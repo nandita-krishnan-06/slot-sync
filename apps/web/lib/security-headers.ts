@@ -25,6 +25,19 @@ export const SECURITY_HEADERS: { key: string; value: string }[] = [
 ];
 
 /**
+ * Cross-origin isolation for the timetable editor, where the image reader
+ * runs (Task 038, decision D3). Browsers allow the reader's threads, 2 to 3
+ * times faster, only on isolated pages. It stays off everywhere else: it
+ * stops pop-ups talking back to the page, which Google sign-in needs.
+ * "credentialless" still loads other sites' public images (profile photos)
+ * without cookies; browsers that don't know it just read on one thread.
+ */
+export const READER_PAGE_HEADERS: { key: string; value: string }[] = [
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Embedder-Policy", value: "credentialless" },
+];
+
+/**
  * The commit a deployment was built from, so the release workflow can tell
  * when the new version is live (Task 035c). Vercel sets VERCEL_GIT_COMMIT_SHA
  * at build time; the repository is public, so the value is not a secret.
