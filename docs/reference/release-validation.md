@@ -104,8 +104,11 @@ Linux cloud container, over the 14 committed extraction fixtures.
 So the free API host cannot read images. Following D3, production runs the
 API with `EXTRACTION_IMAGES=false` and the web app with
 `TIMETABLE_IMAGE_IMPORT=off`: image reads answer `503 extraction_unavailable`
-and the import panel offers pasted text only. INPUT-01 is therefore recorded
-as missed on the deployed beta, while it remains tested in CI. A host with
+and the import panel offers pasted text only. INPUT-01 was therefore recorded
+as missed on the deployed beta, while it remained tested in CI. Task 038
+([decision 126](../../DECISIONS.md)) restores it: images are now read in the
+student's browser and only the words reach the API, which lays them out in
+milliseconds, so the free hosts are enough. Phone speed is checked in 038d. A host with
 about 1 GB and a full CPU (for example Google Cloud Run, which needs a card)
 would restore it.
 
