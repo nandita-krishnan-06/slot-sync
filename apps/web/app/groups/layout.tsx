@@ -5,7 +5,9 @@ import { PeopleTabs } from "@/components/people-tabs";
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <AppShell>
-      <PeopleTabs />
+      <div className="pp-tabs-bar">
+        <PeopleTabs current="groups" />
+      </div>
       {children}
     </AppShell>
   );

@@ -24,7 +24,7 @@ test("privacy default and per-friend settings, with plain explanations", async (
   await asha.page.goto(`/people/${ravi.username}`);
   await asha.page
     .getByRole("link", {
-      name: "Choose what Ravi Kumar sees of your timetable",
+      name: "What Ravi sees of you",
     })
     .click();
   const explanation = asha.page.getByTestId(`explain-${ravi.username}`);

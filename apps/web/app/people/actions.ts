@@ -69,6 +69,8 @@ async function act(
   if (from === "person") redirect(`/people/${username}?${params}`);
   if (from === "notifications") redirect(`/notifications?${params}`);
   if (from === "search") params.set("u", username);
+  if (from === "requests") params.set("tab", "requests");
+  if (from === "panel") params.set("person", username);
   redirect(`/people?${params}`);
 }
 
@@ -117,14 +119,14 @@ async function personalLink(
     else if (result.reason === "rejected" && result.status === 422)
       notice = "invalid_preset";
   }
-  redirect(`/people?notice=${notice}#invite-heading`);
+  redirect(`/people?invite=1&notice=${notice}`);
 }
 
 /** Makes a new personal invitation link; the old one stops working. */
 export async function replacePersonalLinkAction(formData: FormData) {
   const expiresIn = parsePersonalExpiresIn(formData.get("expires_in"));
   if (expiresIn === undefined)
-    redirect("/people?notice=invalid_preset#invite-heading");
+    redirect("/people?invite=1&notice=invalid_preset");
   return personalLink(
     (api, token) => replacePersonalLink(api, token, { expires_in: expiresIn }),
     "link_created",

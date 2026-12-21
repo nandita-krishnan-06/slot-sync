@@ -1,0 +1,634 @@
+/*
+ * People (Task 037e, milestone 19 approved design): friend cards with who
+ * is free now, a profile panel that grows from the card you tap, Requests
+ * as cards, Invite as a dialog. Motion answers arrival and taps only;
+ * reduced motion and Motion Off stop it through app/globals.css.
+ */
+.pp {
+  display: grid;
+  max-width: 72rem;
+  margin-inline: auto;
+  gap: 1.25rem;
+}
+
+[data-hue="blue"] {
+  --hue: var(--cg-blue);
+}
+[data-hue="coral"] {
+  --hue: var(--cg-coral);
+}
+[data-hue="lavender"] {
+  --hue: var(--cg-lavender);
+}
+[data-hue="sand"] {
+  --hue: var(--cg-sand);
+}
+[data-hue="sage"] {
+  --hue: var(--cg-sage);
+}
+
+/* --- Header ------------------------------------------------------------ */
+.pp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  animation: pp-rise var(--duration-soft) var(--ease-soft) both;
+}
+.pp-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1.6rem + 2vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.pp-search {
+  display: flex;
+  flex: 1 1 18rem;
+  max-width: 24rem;
+  min-height: 3.125rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-raised);
+  padding: 0.25rem 0.25rem 0.25rem 1.125rem;
+  box-shadow: 0 1px 3px rgb(41 51 69 / 0.1);
+}
+.pp-search:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.pp-search input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  outline: none;
+}
+.pp-search-go {
+  min-height: 2.625rem;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  padding: 0 1rem;
+  font-weight: 800;
+}
+
+/* --- Buttons and links -------------------------------------------------- */
+.pp-primary,
+.pp-secondary,
+.pp-quiet,
+.pp-whatsapp {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0 1.25rem;
+  font-weight: 800;
+  transition:
+    filter var(--duration-quick) var(--ease-fluid),
+    background-color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.pp-primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 8px 24px -8px
+    color-mix(in srgb, var(--cg-accent) 60%, transparent);
+}
+.pp-secondary {
+  background: var(--color-sheet);
+  color: var(--color-ink);
+}
+.pp-quiet {
+  min-height: 2.5rem;
+  background: transparent;
+  padding: 0 0.75rem;
+  color: var(--color-ink-quiet);
+}
+.pp-whatsapp {
+  flex: 1;
+  background: #1f7a43;
+  color: #fff;
+}
+.pp-primary:hover,
+.pp-whatsapp:hover {
+  filter: brightness(1.08);
+}
+.pp-secondary:hover,
+.pp-quiet:hover {
+  background: color-mix(in srgb, var(--cg-blue) 30%, var(--color-sheet));
+}
+:is(.pp-primary, .pp-secondary, .pp-quiet, .pp-whatsapp):active {
+  scale: 0.96;
+}
+.pp-link,
+.pp-back,
+.pp-name-link {
+  color: var(--color-link);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pp-name-link {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.pp-name-link:hover {
+  text-decoration: underline;
+}
+:is(
+  .pp-primary,
+  .pp-secondary,
+  .pp-quiet,
+  .pp-whatsapp,
+  .pp-search-go,
+  .pp-link,
+  .pp-back,
+  .pp-name-link,
+  .pp-friend,
+  .pp-close,
+  .pp-tabs a,
+  .pp-more summary
+):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* --- Cards ------------------------------------------------------------- */
+.pp-card {
+  border-radius: 1.25rem;
+  background: var(--color-raised);
+  padding: 1rem 1.25rem;
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 10px 30px -12px rgb(41 51 69 / 0.18);
+}
+.pp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 0.75rem;
+}
+.pp-sub {
+  display: block;
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.pp-hint {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.pp-result,
+.pp-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 0.875rem;
+  animation: pp-rise var(--duration-soft) var(--ease-soft) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* --- Faces --------------------------------------------------------------- */
+.pp-face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hue, var(--cg-blue));
+  color: #293345;
+  font-weight: 800;
+  object-fit: cover;
+}
+
+/* --- Tabs ---------------------------------------------------------------- */
+.pp-tabs {
+  justify-self: start;
+}
+.pp-tabs ul {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  padding: 0.3125rem;
+}
+.pp-tabs a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.625rem 1.25rem;
+  color: var(--color-ink-quiet);
+  font-weight: 800;
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    color var(--duration-quick) var(--ease-fluid);
+}
+.pp-tabs a:hover {
+  color: var(--color-ink);
+}
+.pp-tabs a[aria-current="page"] {
+  background: var(--color-raised);
+  color: var(--color-ink);
+  box-shadow: 0 2px 8px rgb(41 51 69 / 0.12);
+}
+.pp-count {
+  display: inline-grid;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 999px;
+  background: #b85033;
+  padding: 0 0.3125rem;
+  color: #fff;
+  font-size: 0.6875rem;
+}
+.pp-tabs-bar {
+  max-width: 72rem;
+  margin: 1rem auto 0;
+  padding: 0 1rem;
+}
+@media (min-width: 40rem) {
+  .pp-tabs-bar {
+    margin-top: 2rem;
+    padding: 0 2rem;
+  }
+}
+.pp-view {
+  animation: pp-panel 420ms var(--ease-fluid) both;
+}
+
+/* --- Friends ------------------------------------------------------------- */
+.pp-grid {
+  display: grid;
+  gap: 1.125rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+}
+.pp-grid > li {
+  animation: pp-rise var(--duration-soft) var(--ease-soft) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.pp-friend {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 1.25rem;
+  background: var(--color-raised);
+  padding: 1.375rem 1rem;
+  text-align: center;
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 10px 30px -12px rgb(41 51 69 / 0.18);
+  transition:
+    translate var(--duration-soft) var(--ease-soft),
+    box-shadow var(--duration-soft) var(--ease-soft),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.pp-friend:hover {
+  translate: 0 -4px;
+  box-shadow:
+    0 2px 4px rgb(41 51 69 / 0.08),
+    0 18px 40px -12px rgb(41 51 69 / 0.25);
+}
+.pp-friend:active {
+  scale: 0.97;
+}
+.pp-friend strong {
+  font-size: 1rem;
+}
+.pp-friend-face {
+  position: relative;
+}
+.pp-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 3px solid var(--color-raised);
+  border-radius: 50%;
+  background: #3f8f4f;
+}
+.pp-status {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pp-status[data-free] {
+  color: var(--color-success);
+}
+.pp-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+.pp-empty-state p {
+  max-width: 28rem;
+  color: var(--color-ink-quiet);
+  font-weight: 600;
+}
+.pp-empty-state .pp-empty-title {
+  color: var(--color-ink);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+/* --- Requests ------------------------------------------------------------ */
+.pp-requests {
+  display: grid;
+  max-width: 42rem;
+  gap: 1.5rem;
+}
+.pp-stack {
+  display: grid;
+  gap: 0.75rem;
+}
+.pp-section-title {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.pp-caught-up {
+  padding: 1.75rem;
+  color: var(--color-ink-quiet);
+  font-weight: 700;
+  text-align: center;
+}
+.pp-more {
+  border-radius: 1rem;
+  background: var(--color-sheet);
+  padding: 0.75rem 1rem;
+}
+.pp-more summary {
+  cursor: pointer;
+  border-radius: 0.5rem;
+  font-weight: 800;
+}
+.pp-more[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+/* --- Dialogs: invite (middle) and a person (side) -------------------- */
+.pp-modal,
+.pp-panel {
+  border: 0;
+  background: var(--color-paper);
+  padding: 0;
+  color: var(--color-ink);
+}
+.pp-modal::backdrop,
+.pp-panel::backdrop {
+  background: rgb(20 24 32 / 0.42);
+  transition: opacity var(--duration-soft) var(--ease-fluid);
+}
+@starting-style {
+  .pp-modal[open]::backdrop,
+  .pp-panel[open]::backdrop {
+    opacity: 0;
+  }
+}
+.pp-modal:not(:modal),
+.pp-panel:not(:modal) {
+  z-index: 40;
+}
+.pp-modal {
+  position: fixed;
+  inset: 0;
+  width: min(26.25rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  overflow-y: auto;
+  border-radius: 1.5rem;
+  background: var(--color-raised);
+  box-shadow: 0 30px 80px -20px rgb(20 24 32 / 0.45);
+  scale: 1;
+  opacity: 1;
+  transition:
+    scale var(--duration-soft) var(--ease-snap),
+    opacity var(--duration-quick) var(--ease-fluid),
+    display var(--duration-soft) allow-discrete,
+    overlay var(--duration-soft) allow-discrete;
+}
+@starting-style {
+  .pp-modal[open] {
+    scale: 0.85;
+    opacity: 0;
+  }
+}
+.pp-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(45rem, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  overflow-y: auto;
+  box-shadow: -20px 0 60px rgb(20 24 32 / 0.25);
+}
+.pp-close {
+  position: absolute;
+  top: 0.875rem;
+  right: 0.875rem;
+  z-index: 2;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-raised);
+  box-shadow: 0 2px 8px rgb(41 51 69 / 0.15);
+}
+.pp-panel > [data-testid="notice"] {
+  margin: 4rem 1.5rem 0;
+}
+.pp-invite {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1.75rem;
+  text-align: center;
+}
+.pp-modal-title {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+.pp-invite-link {
+  display: grid;
+  width: 100%;
+  justify-items: center;
+  gap: 0.875rem;
+}
+.pp-invite-link img {
+  border-radius: 1rem;
+  background: #fff;
+  padding: 0.75rem;
+}
+.pp-share {
+  width: 100%;
+}
+.pp-invite .pp-more {
+  width: 100%;
+  text-align: left;
+}
+.pp-link-form {
+  align-items: end;
+}
+.pp-field {
+  display: grid;
+  gap: 0.375rem;
+}
+.pp-field span {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pp-field select {
+  min-height: 2.75rem;
+  border: 1.5px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-paper);
+  padding: 0 0.75rem;
+  color: var(--color-ink);
+  font: inherit;
+}
+
+/* --- A person's profile -------------------------------------------------- */
+.pp-profile {
+  display: grid;
+  gap: 1.25rem;
+}
+.pp-banner {
+  height: 9.375rem;
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(circle at 20% 30%, var(--hue), transparent 60%),
+    radial-gradient(circle at 80% 60%, var(--cg-lavender), transparent 55%),
+    var(--color-sheet);
+}
+.pp-panel .pp-banner {
+  border-radius: 0;
+}
+.pp-panel .pp-profile > :not(.pp-banner) {
+  margin-inline: 1.5rem;
+}
+.pp-panel .pp-profile {
+  padding-bottom: 2rem;
+}
+/* The face overlaps the banner; the name and button sit below it. */
+.pp-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem 1.125rem;
+  margin-top: -3rem;
+  padding-inline: 1rem;
+}
+.pp-who > :not(.pp-face) {
+  margin-top: 3.5rem;
+}
+.pp-face-big {
+  border: 5px solid var(--color-paper);
+  animation: pp-zoom 400ms var(--ease-snap) both;
+}
+.pp-name {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.pp-about {
+  color: var(--color-ink-quiet);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pp-card-title {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+.pp-week-head {
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.pp-ready {
+  margin-bottom: 0.875rem;
+  font-size: 0.875rem;
+}
+.pp-board {
+  margin-bottom: 0.75rem;
+}
+.pp-empty {
+  border-radius: 0.875rem;
+  background: var(--color-sheet);
+  padding: 1.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+.pp-actions {
+  display: grid;
+  gap: 0.75rem;
+}
+.pp-confirm {
+  display: grid;
+  gap: 0.75rem;
+  border-inline-start: 4px solid var(--color-danger);
+  border-radius: 0 0.75rem 0.75rem 0;
+  background: var(--color-danger-surface);
+  padding: 0.875rem 1rem;
+  font-weight: 600;
+}
+
+@media (max-width: 47.99rem) {
+  .pp-search {
+    max-width: none;
+    order: 1;
+  }
+  .pp-panel .pp-profile > :not(.pp-banner) {
+    margin-inline: 1rem;
+  }
+}
+
+/* --- Motion -------------------------------------------------------------- */
+@keyframes pp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pp-panel {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes pp-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -28,7 +28,13 @@ export const SECONDARY = BUTTON_SECONDARY;
 export const DANGER = BUTTON_DANGER;
 export const CARD = `space-y-3 ${SECTION}`;
 
-export type From = "search" | "person" | "notifications" | undefined;
+export type From =
+  | "search"
+  | "person"
+  | "panel"
+  | "requests"
+  | "notifications"
+  | undefined;
 
 /** One button in its own form, carrying the person's username. */
 export function ActionButton({
