@@ -4,7 +4,11 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 import nextConfig from "../next.config";
-import { commitHeaders, SECURITY_HEADERS } from "./security-headers";
+import {
+  commitHeaders,
+  READER_PAGE_HEADERS,
+  SECURITY_HEADERS,
+} from "./security-headers";
 
 function header(key: string) {
   return SECURITY_HEADERS.find((h) => h.key === key)?.value;
@@ -25,6 +29,24 @@ describe("security headers", () => {
         { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
       ],
     });
+  });
+
+  it("isolate only the timetable editor and its reader files", async () => {
+    const rules = await nextConfig.headers!();
+    const isolating = rules.filter((rule) =>
+      rule.headers.some((h) => h.key === "Cross-Origin-Opener-Policy"),
+    );
+    expect(isolating).toEqual([
+      {
+        source: "/timetable",
+        has: [{ type: "query", key: "edit" }],
+        headers: READER_PAGE_HEADERS,
+      },
+      { source: "/ocr/:path*", headers: READER_PAGE_HEADERS },
+    ]);
+    expect(SECURITY_HEADERS.map((h) => h.key)).not.toContain(
+      "Cross-Origin-Embedder-Policy",
+    );
   });
 
   it("forbid framing", () => {

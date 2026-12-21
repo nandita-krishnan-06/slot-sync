@@ -12,12 +12,26 @@
  *   3. pack each with its committed inference.yml (apps/web/ocr/) into
  *      public/ocr/<version>/{det,rec}.tar, served by our own site.
  *
+ * It also copies ONNX Runtime Web's WebAssembly engine (the installed
+ * onnxruntime-web version) to public/ocr/ort-<version>/, so the reader
+ * loads it from our site too, and bundles the reader worker
+ * (lib/ocr/reader.worker.ts) with esbuild into public/ocr/reader.js
+ * (Task 038c). Next's own bundler can't take the reader library: OpenCV's
+ * build reaches for Node's fs, and the library's optional worker mode
+ * points at files it can't resolve.
+ *
  * No model files live in git, and no third-party model host is contacted
  * by students' browsers (plan decision D2). Runs before `next build`.
  * The download is cached in node_modules/.cache, so repeat builds are fast.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
@@ -45,6 +59,24 @@ export const MODELS = [
 ];
 
 export const OUT_DIR = join(WEB, "public", "ocr", WHEEL.version);
+
+const ORT_PACKAGE = join(WEB, "node_modules", "onnxruntime-web");
+export const ORT_VERSION = JSON.parse(
+  readFileSync(join(ORT_PACKAGE, "package.json"), "utf8"),
+).version;
+export const ORT_DIR = join(WEB, "public", "ocr", `ort-${ORT_VERSION}`);
+// The plain threaded build: the wasm backend without WebGPU or JSPI.
+export const ORT_FILES = [
+  "ort-wasm-simd-threaded.mjs",
+  "ort-wasm-simd-threaded.wasm",
+];
+
+function copyOrt() {
+  mkdirSync(ORT_DIR, { recursive: true });
+  for (const file of ORT_FILES)
+    copyFileSync(join(ORT_PACKAGE, "dist", file), join(ORT_DIR, file));
+  console.log(`ocr assets: onnxruntime-web ${ORT_VERSION} engine copied`);
+}
 const CACHE = join(WEB, "node_modules", ".cache", "slotsync-ocr");
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -130,7 +162,32 @@ export function tar(files) {
   return Buffer.concat(blocks);
 }
 
+export const READER_OUT = join(WEB, "public", "ocr", "reader.js");
+
+async function bundleReader() {
+  const { build } = await import("esbuild");
+  await build({
+    entryPoints: [join(WEB, "lib", "ocr", "reader.worker.ts")],
+    outfile: READER_OUT,
+    bundle: true,
+    format: "esm",
+    platform: "browser",
+    target: "es2022",
+    minify: true,
+    legalComments: "linked",
+    logLevel: "warning",
+    // OpenCV only touches these when it runs under Node.
+    external: ["fs", "path", "crypto"],
+    // The wasm-only ONNX Runtime, loading its engine from ORT_DIR.
+    alias: { "onnxruntime-web": "onnxruntime-web/wasm" },
+    conditions: ["onnxruntime-web-use-extern-wasm"],
+  });
+  console.log("ocr assets: reader worker bundled");
+}
+
 async function main() {
+  copyOrt();
+  await bundleReader();
   const outputs = MODELS.map((m) => join(OUT_DIR, `${m.name}.tar`));
   const stamp = join(OUT_DIR, "SOURCE");
   // Rebuild when the wheel or either committed inference.yml changes.

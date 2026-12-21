@@ -5,5 +5,12 @@ import nextTypeScript from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextCoreWebVitals,
   ...nextTypeScript,
-  globalIgnores([".next/**", "next-env.d.ts", "out/**", "coverage/**"]),
+  globalIgnores([
+    ".next/**",
+    "next-env.d.ts",
+    "out/**",
+    "coverage/**",
+    // Built by scripts/ocr-assets.mjs (bundled third-party code).
+    "public/ocr/**",
+  ]),
 ]);
