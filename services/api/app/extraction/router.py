@@ -11,6 +11,8 @@ classroom text.
 """
 
 import asyncio
+import base64
+import binascii
 import concurrent.futures
 import logging
 import math
@@ -18,6 +20,8 @@ import time
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -27,7 +31,7 @@ from app.extraction import limits
 from app.extraction import service as extraction
 from app.extraction.image import MAX_BYTES, ImageRejected
 from app.extraction.model import Proposal
-from app.extraction.schemas import ExtractionOut, TextIn
+from app.extraction.schemas import MAX_WORDS_BODY, ExtractionOut, TextIn, WordsIn
 from app.profiles.dependencies import RequireProfile
 from app.relationships.router import no_store
 from app.timetable.service import error, get_owned
@@ -96,23 +100,27 @@ def _log(kind: str, outcome: str, started: float, proposal: Proposal | None = No
     )
 
 
-async def _read_capped(request: Request) -> bytes:
-    """The request body, refused with 413 as soon as it passes MAX_BYTES,
+async def _read_capped(request: Request, cap: int = MAX_BYTES) -> bytes:
+    """The request body, refused with 413 as soon as it passes `cap`,
     so an oversized upload is never held in memory whole."""
     declared = request.headers.get("content-length")
-    if declared is not None and declared.isdigit() and int(declared) > MAX_BYTES:
+    if declared is not None and declared.isdigit() and int(declared) > cap:
         raise error(413, "too_large")
     chunks: list[bytes] = []
     size = 0
     async for chunk in request.stream():
         size += len(chunk)
-        if size > MAX_BYTES:
+        if size > cap:
             raise error(413, "too_large")
         chunks.append(chunk)
     return b"".join(chunks)
 
 
 async def _run_ocr(data: bytes) -> Proposal:
+    return await _run_limited(extraction.extract_image, data)
+
+
+async def _run_limited(job, *args) -> Proposal:
     """Run extraction with at most MAX_CONCURRENT_OCR at once in this process.
 
     A job that passes the time limit gets a 503, but Python cannot stop a
@@ -127,7 +135,7 @@ async def _run_ocr(data: bytes) -> Proposal:
             headers={"Retry-After": "5"},
         )
     try:
-        future = _ocr_pool.submit(extraction.extract_image, data)
+        future = _ocr_pool.submit(job, *args)
     except BaseException:
         limits.ocr_slots.release()
         raise
@@ -213,4 +221,81 @@ def extract_from_text(
     _check_semester(db, me.user_id, semester_id)
     proposal = extraction.extract_text(body.text)
     _log("text", "ok", started, proposal)
+    return ExtractionOut.of(proposal)
+
+
+def _inline(schema: dict) -> dict:
+    """A JSON schema with its local $defs written in place, for a request
+    body declared by hand (the body is read with a size cap, not by
+    FastAPI, so the model is not registered in components)."""
+    defs = schema.pop("$defs", {})
+
+    def walk(node):
+        if isinstance(node, dict):
+            ref = node.get("$ref", "")
+            if ref.startswith("#/$defs/"):
+                return walk(dict(defs[ref.removeprefix("#/$defs/")]))
+            return {k: walk(v) for k, v in node.items()}
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        return node
+
+    return walk(schema)
+
+
+@router.post(
+    "/me/semesters/{semester_id}/extract-words",
+    response_model=ExtractionOut,
+    responses=COMMON
+    | {
+        413: {"description": "too_large (body or image) or too_many_pixels"},
+        415: {"description": "unsupported_type (PNG, JPEG or WebP only)"},
+        422: {"description": "invalid body, or unreadable image"},
+        503: {"description": "extraction_busy or extraction_timeout"},
+    },
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": _inline(WordsIn.model_json_schema())}
+            },
+        }
+    },
+)
+async def extract_from_words(
+    semester_id: uuid.UUID, request: Request, me: RequireProfile, db: DbSession
+) -> ExtractionOut:
+    """Work out a timetable from words the student's browser read in an
+    image (Task 038b), plus a shrunk copy of that image for its table lines.
+
+    The text reading, the slow part, happened on the student's device, so
+    this works even while server image reading is switched off. Nothing is
+    saved, and nothing is logged but counts, as with the other endpoints.
+    """
+    started = time.monotonic()
+    _rate_limit(limits.words_limiter, me.user_id)
+    await run_in_threadpool(_check_semester, db, me.user_id, semester_id)
+    await run_in_threadpool(db.close)
+    raw = await _read_capped(request, MAX_WORDS_BODY)
+    try:
+        body = WordsIn.model_validate_json(raw)
+    except ValidationError as exc:
+        raise RequestValidationError(exc.errors(include_url=False)) from None
+    try:
+        data = base64.b64decode(body.image, validate=True)
+    except (binascii.Error, ValueError):
+        _log("words", "unreadable", started)
+        raise error(422, "unreadable") from None
+    words = [(w.text, w.box, w.score) for w in body.words]
+    try:
+        proposal = await _run_limited(
+            extraction.extract_words, data, body.width, body.height, words
+        )
+    except ImageRejected as exc:
+        _log("words", exc.code, started)
+        raise error(_REJECTED_STATUS[exc.code], exc.code) from None
+    except HTTPException as exc:
+        _log("words", exc.detail["code"], started)
+        raise
+    _log("words", "ok", started, proposal)
     return ExtractionOut.of(proposal)

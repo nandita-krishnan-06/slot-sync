@@ -1,5 +1,6 @@
 """Extraction endpoints (Task 027c): proposals, denial paths, limits, privacy."""
 
+import base64
 import io
 import json
 import logging
@@ -51,6 +52,39 @@ def post_text(client, person, sid, text=PASTED):
     )
 
 
+WORDS = [
+    {"text": "Monday", "box": [10, 10, 90, 30], "score": 0.99},
+    {
+        "text": "9:00-9:50 Data Structures - LH-101",
+        "box": [10, 40, 380, 60],
+        "score": 0.98,
+    },
+    {"text": "Tuesday", "box": [10, 80, 90, 100], "score": 0.99},
+    {
+        "text": "11:00-12:30 Probability (B-210)",
+        "box": [10, 110, 360, 130],
+        "score": 0.97,
+    },
+]
+
+
+def words_body(image: bytes | None = None, width=400, height=150, words=None) -> dict:
+    return {
+        "image": base64.b64encode(image or png(width, height)).decode(),
+        "width": width,
+        "height": height,
+        "words": WORDS if words is None else words,
+    }
+
+
+def post_words(client, person, sid, body=None):
+    return client.post(
+        f"{BASE}/{sid}/extract-words",
+        headers=person.headers,
+        json=words_body() if body is None else body,
+    )
+
+
 def png(width=40, height=40) -> bytes:
     out = io.BytesIO()
     Image.new("RGB", (width, height), "white").save(out, format="PNG")
@@ -59,11 +93,11 @@ def png(width=40, height=40) -> bytes:
 
 @pytest.fixture(autouse=True)
 def fresh_limits():
-    limits.image_limiter.reset()
-    limits.text_limiter.reset()
+    for limiter in (limits.image_limiter, limits.text_limiter, limits.words_limiter):
+        limiter.reset()
     yield
-    limits.image_limiter.reset()
-    limits.text_limiter.reset()
+    for limiter in (limits.image_limiter, limits.text_limiter, limits.words_limiter):
+        limiter.reset()
 
 
 @pytest.fixture
@@ -328,4 +362,144 @@ def test_logs_hold_no_timetable_text(client, asha, sid, caplog):
                 if row.get("classroom"):
                     words.add(row["classroom"])
     for word in words:
+        assert word not in logged
+
+
+# Words read in the browser (Task 038b)
+
+PROPOSED = [
+    {
+        "weekday": 1,
+        "start": "09:00",
+        "end": "09:50",
+        "subject": "Data Structures",
+        "classroom": "LH-101",
+        "flags": [],
+    },
+    {
+        "weekday": 2,
+        "start": "11:00",
+        "end": "12:30",
+        "subject": "Probability",
+        "classroom": "B-210",
+        "flags": [],
+    },
+]
+
+
+def test_words_from_the_browser_become_a_proposal_and_nothing_is_saved(
+    client, asha, sid
+):
+    before = client.get("/api/v1/me/timetable", headers=asha.headers).json()
+    response = post_words(client, asha, sid)
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body["layout"] == "list"
+    assert body["classes"] == PROPOSED
+    after = client.get("/api/v1/me/timetable", headers=asha.headers).json()
+    assert after == before
+    assert after["classes"] == []
+
+
+def test_word_boxes_are_scaled_to_the_image_sent(client, asha, sid):
+    # Boxes measured on a full-size image; the copy sent is half as wide.
+    doubled = [w | {"box": [v * 2 for v in w["box"]]} for w in WORDS]
+    body = words_body(png(400, 150), width=800, height=300, words=doubled)
+    response = post_words(client, asha, sid, body)
+    assert response.status_code == 200
+    assert response.json()["classes"] == PROPOSED
+
+
+def test_words_work_while_server_image_reading_is_off(client, asha, sid, monkeypatch):
+    monkeypatch.setattr(get_settings(), "extraction_images", False)
+    assert post_words(client, asha, sid).status_code == 200
+
+
+def test_words_need_sign_in_a_profile_and_an_open_semester_of_your_own(
+    client, make_person, new_user, asha, sid
+):
+    url = f"{BASE}/{sid}/extract-words"
+    assert client.post(url, json=words_body()).status_code == 401
+    no_profile = client.post(url, headers=new_user(), json=words_body())
+    assert code(no_profile) == "profile_required"
+    other = post_words(client, make_person("Ravi Iyer"), sid)
+    assert other.status_code == 404
+    assert code(other) == "semester_not_found"
+    assert client.post(f"{BASE}/{sid}/end", headers=asha.headers).status_code == 200
+    assert code(post_words(client, asha, sid)) == "semester_ended"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"width": 0},
+        {"height": 10_001},
+        {"words": [{"text": "", "box": [0, 0, 1, 1], "score": 0.5}]},
+        {"words": [{"text": "x" * 201, "box": [0, 0, 1, 1], "score": 0.5}]},
+        {"words": [{"text": "x", "box": [5, 0, 1, 1], "score": 0.5}]},
+        {"words": [{"text": "x", "box": [0, 0, 1], "score": 0.5}]},
+        {"words": [{"text": "x", "box": [0, 0, 1, 1], "score": 1.5}]},
+        {"words": [{"text": "x", "box": [0, 0, 900, 10], "score": 0.5}]},
+        {"words": [{"text": "x", "box": [0, 0, 1, 1], "score": 0.5}] * 3001},
+        {"save": True},
+    ],
+)
+def test_word_bodies_are_checked(client, asha, sid, change):
+    assert post_words(client, asha, sid, words_body() | change).status_code == 422
+
+
+def test_words_with_a_broken_body_are_refused(client, asha, sid):
+    response = client.post(
+        f"{BASE}/{sid}/extract-words",
+        headers=asha.headers | {"Content-Type": "application/json"},
+        content=b"{not json",
+    )
+    assert response.status_code == 422
+
+
+def test_words_with_an_image_that_is_not_base64_are_refused(client, asha, sid):
+    response = post_words(client, asha, sid, words_body() | {"image": "%%%%not-base64"})
+    assert response.status_code == 422
+    assert code(response) == "unreadable"
+
+
+def test_words_with_a_file_that_is_not_an_image_are_refused(client, asha, sid):
+    response = post_words(client, asha, sid, words_body(b"%PDF-1.7 not an image"))
+    assert response.status_code == 415
+    assert code(response) == "unsupported_type"
+
+
+def test_words_with_too_many_pixels_are_refused(client, asha, sid):
+    body = words_body(png(8000, 6000), width=400, height=150)
+    response = post_words(client, asha, sid, body)
+    assert response.status_code == 413
+    assert code(response) == "too_many_pixels"
+
+
+def test_an_oversized_words_body_is_cut_off(client, asha, sid):
+    response = client.post(
+        f"{BASE}/{sid}/extract-words",
+        headers=asha.headers | {"Content-Type": "application/json"},
+        content=b'{"image": "' + b"A" * (20 * 1024 * 1024) + b'"}',
+    )
+    assert response.status_code == 413
+    assert code(response) == "too_large"
+
+
+def test_words_rate_limit_is_separate(client, asha, sid, monkeypatch):
+    monkeypatch.setattr(limits.words_limiter, "limit", 1)
+    assert post_words(client, asha, sid).status_code == 200
+    refused = post_words(client, asha, sid)
+    assert refused.status_code == 429
+    assert code(refused) == "rate_limited"
+    assert post_text(client, asha, sid).status_code == 200
+
+
+def test_words_logs_hold_no_timetable_text(client, asha, sid, caplog):
+    caplog.set_level(logging.DEBUG)
+    assert post_words(client, asha, sid).status_code == 200
+    logged = "\n".join(r.getMessage() for r in caplog.records)
+    assert "extraction kind=words outcome=ok" in logged
+    for word in ("Data Structures", "LH-101", "Probability", "B-210", "Monday"):
         assert word not in logged

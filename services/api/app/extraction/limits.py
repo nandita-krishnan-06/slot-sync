@@ -11,10 +11,19 @@ import threading
 
 from app.core.rate_limit import RateLimiter
 
-__all__ = ["RateLimiter", "image_limiter", "ocr_slots", "text_limiter"]
+__all__ = [
+    "RateLimiter",
+    "image_limiter",
+    "ocr_slots",
+    "text_limiter",
+    "words_limiter",
+]
 
 IMAGE_PER_HOUR = 10
 TEXT_PER_HOUR = 30
+# Words read in the student's browser (Task 038b): only the cheap layout
+# step runs here, so more per hour than server-read images.
+WORDS_PER_HOUR = 20
 WINDOW_SECONDS = 3600
 MAX_CONCURRENT_OCR = 2
 OCR_TIMEOUT_SECONDS = 15
@@ -23,4 +32,5 @@ QUEUE_WAIT_SECONDS = 5
 
 image_limiter = RateLimiter(IMAGE_PER_HOUR, WINDOW_SECONDS)
 text_limiter = RateLimiter(TEXT_PER_HOUR, WINDOW_SECONDS)
+words_limiter = RateLimiter(WORDS_PER_HOUR, WINDOW_SECONDS)
 ocr_slots = threading.BoundedSemaphore(MAX_CONCURRENT_OCR)

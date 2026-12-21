@@ -7280,6 +7280,151 @@
         ]
       }
     },
+    "/api/v1/me/semesters/{semester_id}/extract-words": {
+      "post": {
+        "description": "Work out a timetable from words the student's browser read in an\nimage (Task 038b), plus a shrunk copy of that image for its table lines.\n\nThe text reading, the slow part, happened on the student's device, so\nthis works even while server image reading is switched off. Nothing is\nsaved, and nothing is logged but counts, as with the other endpoints.",
+        "operationId": "extract_from_words_api_v1_me_semesters__semester_id__extract_words_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "semester_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Semester Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Body of POST /api/v1/me/semesters/{id}/extract-words.",
+                "properties": {
+                  "height": {
+                    "maximum": 10000,
+                    "minimum": 1,
+                    "title": "Height",
+                    "type": "integer"
+                  },
+                  "image": {
+                    "description": "Base64 of a PNG, JPEG or WebP copy of the image, at most 4 MB. The layout reader uses its table lines.",
+                    "maxLength": 5592409,
+                    "minLength": 8,
+                    "title": "Image",
+                    "type": "string"
+                  },
+                  "width": {
+                    "maximum": 10000,
+                    "minimum": 1,
+                    "title": "Width",
+                    "type": "integer"
+                  },
+                  "words": {
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "One line of text the browser read, with its box in the coordinate\nspace given by WordsIn.width and WordsIn.height.",
+                      "properties": {
+                        "box": {
+                          "items": {
+                            "type": "number"
+                          },
+                          "maxItems": 4,
+                          "minItems": 4,
+                          "title": "Box",
+                          "type": "array"
+                        },
+                        "score": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "title": "Score",
+                          "type": "number"
+                        },
+                        "text": {
+                          "maxLength": 200,
+                          "minLength": 1,
+                          "title": "Text",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "box",
+                        "score"
+                      ],
+                      "title": "WordIn",
+                      "type": "object"
+                    },
+                    "maxItems": 3000,
+                    "title": "Words",
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "image",
+                  "width",
+                  "height",
+                  "words"
+                ],
+                "title": "WordsIn",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "profile_required"
+          },
+          "404": {
+            "description": "semester_not_found (also someone else's)"
+          },
+          "409": {
+            "description": "semester_ended (ended semesters are read-only)"
+          },
+          "413": {
+            "description": "too_large (body or image) or too_many_pixels"
+          },
+          "415": {
+            "description": "unsupported_type (PNG, JPEG or WebP only)"
+          },
+          "422": {
+            "description": "invalid body, or unreadable image"
+          },
+          "429": {
+            "description": "rate_limited, with Retry-After in seconds"
+          },
+          "503": {
+            "description": "extraction_busy or extraction_timeout"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Extract From Words",
+        "tags": [
+          "extraction"
+        ]
+      }
+    },
     "/api/v1/me/semesters/{semester_id}/holidays": {
       "get": {
         "description": "The semester's personal academic holidays, by first day.",
