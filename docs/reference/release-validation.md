@@ -58,9 +58,13 @@ Monday.
 - **Web:** `npm audit --omit=dev --audit-level=high` audits production
   dependencies in `package-lock.json` and fails at high or critical severity.
 
-Accepted vulnerabilities: none. An exception needs `--ignore-vuln` (Python) or
-an override (npm) and a row here with the advisory, why it cannot be
-exploited in SlotSync, and a review date.
+An exception needs `--ignore-vuln` (Python) or an override (npm) and a row
+here with the advisory, why it cannot be exploited in SlotSync, and a review
+date.
+
+| Advisory | Package | Why SlotSync is not exposed | Accepted | Review |
+| --- | --- | --- | --- | --- |
+| [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) (CVE-2026-137940): `ImageMath` integer divide or modulo of `INT32_MIN` by `-1` crashes the process; reached through a crafted TIFF | Pillow 13.0.0, no fixed release yet | The API never calls `ImageMath`, and both upload paths (`app/extraction/image.py`, `app/photos/image.py`) check magic bytes and open only PNG, JPEG or WebP (`Image.open(..., formats=[...])`), so no TIFF is decoded | By the owner, 24 December 2026 | Remove the exception as soon as Pillow publishes a fixed version, and by 31 January 2027 at the latest |
 
 Result on 15 December 2026 at `049f90a`: no known vulnerabilities in either.
 
@@ -104,8 +108,11 @@ Linux cloud container, over the 14 committed extraction fixtures.
 So the free API host cannot read images. Following D3, production runs the
 API with `EXTRACTION_IMAGES=false` and the web app with
 `TIMETABLE_IMAGE_IMPORT=off`: image reads answer `503 extraction_unavailable`
-and the import panel offers pasted text only. INPUT-01 is therefore recorded
-as missed on the deployed beta, while it remains tested in CI. A host with
+and the import panel offers pasted text only. INPUT-01 was therefore recorded
+as missed on the deployed beta, while it remained tested in CI. Task 038
+([decision 126](../../DECISIONS.md)) restores it: images are now read in the
+student's browser and only the words reach the API, which lays them out in
+milliseconds, so the free hosts are enough. Phone speed is checked in 038d. A host with
 about 1 GB and a full CPU (for example Google Cloud Run, which needs a card)
 would restore it.
 

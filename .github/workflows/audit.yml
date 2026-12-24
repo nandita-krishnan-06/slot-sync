@@ -42,7 +42,10 @@ jobs:
       - name: Audit locked runtime dependencies
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --require-hashes --progress-spinner off
+          # GHSA-rr9w-vmjp-9cg9: Pillow ImageMath, unreachable here; accepted
+          # 24 Dec 2026 until a fixed Pillow ships (release-validation.md).
+          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --disable-pip --require-hashes --progress-spinner off \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   web:
     name: Web runtime dependencies (npm audit)
