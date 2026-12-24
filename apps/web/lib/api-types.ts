@@ -1886,6 +1886,16 @@ export interface components {
       /** Name */
       name: string;
     };
+    /**
+     * GroupFace
+     * @description A member shown on a group's card: the same public card as the roster.
+     */
+    GroupFace: {
+      /** Display Name */
+      display_name: string;
+      /** Username */
+      username: string;
+    };
     /** GroupInviteAccepted */
     GroupInviteAccepted: {
       /** Already Member */
@@ -1971,6 +1981,10 @@ export interface components {
     /**
      * GroupSummary
      * @description One of the caller's groups, as listed on People > Groups and Home.
+     *
+     *     preview holds up to PREVIEW_SIZE other members, earliest joined first, so
+     *     a card can draw their faces without a request per group. Every member can
+     *     already read the whole roster, so it reveals nothing new.
      */
     GroupSummary: {
       /**
@@ -1992,6 +2006,8 @@ export interface components {
       my_role: "owner" | "member";
       /** Name */
       name: string;
+      /** Preview */
+      preview: components["schemas"]["GroupFace"][];
     };
     /**
      * GroupUpdate

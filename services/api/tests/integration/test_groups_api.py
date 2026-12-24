@@ -276,3 +276,34 @@ def test_concurrent_leave_and_delete_do_not_fail(client, trio):
         t.join()
     assert results["delete"] == 204
     assert results["leave"] in (204, 404)
+
+
+def test_list_previews_up_to_four_other_members(client, make_person, add_member):
+    owner = make_person("Owner Olu")
+    names = [f"Member {name}" for name in ("Ana", "Ben", "Cy", "Dee", "Eve")]
+    others = [make_person(name) for name in names]
+    group_id = create(client, owner).json()["id"]
+    solo_id = create(client, owner, "Just me").json()["id"]
+    for person in others:
+        add_member(group_id, person)
+
+    listed = {
+        g["id"]: g for g in client.get("/api/v1/groups", headers=owner.headers).json()
+    }
+    group = listed[group_id]
+    assert group["member_count"] == 6
+    preview = group["preview"]
+    assert len(preview) == service.PREVIEW_SIZE == 4
+    # Only other members, each with nothing beyond the public roster card.
+    by_username = {p.username: name for p, name in zip(others, names, strict=True)}
+    assert all(
+        by_username[face["username"]] == face["display_name"] for face in preview
+    )
+    assert all(set(face) == {"username", "display_name"} for face in preview)
+    assert listed[solo_id]["preview"] == []
+
+    # A member's preview leaves them out and can include the owner.
+    seen = client.get("/api/v1/groups", headers=others[0].headers).json()
+    usernames = [face["username"] for face in seen[0]["preview"]]
+    assert others[0].username not in usernames
+    assert len(usernames) == 4

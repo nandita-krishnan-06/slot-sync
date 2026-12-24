@@ -34,14 +34,27 @@ class GroupUpdate(BaseModel):
     name: GroupName
 
 
+class GroupFace(BaseModel):
+    """A member shown on a group's card: the same public card as the roster."""
+
+    username: str
+    display_name: str
+
+
 class GroupSummary(BaseModel):
-    """One of the caller's groups, as listed on People > Groups and Home."""
+    """One of the caller's groups, as listed on People > Groups and Home.
+
+    preview holds up to PREVIEW_SIZE other members, earliest joined first, so
+    a card can draw their faces without a request per group. Every member can
+    already read the whole roster, so it reveals nothing new.
+    """
 
     id: uuid.UUID
     name: str
     my_role: Role
     member_count: int
     joined_at: datetime
+    preview: list[GroupFace]
 
 
 class GroupMemberOut(BaseModel):

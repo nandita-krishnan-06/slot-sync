@@ -1,120 +1,203 @@
 import Link from "next/link";
-import { CARD, first, LINK, PRIMARY } from "@/app/people/ui";
+import type { CSSProperties } from "react";
+import { Face } from "@/app/people/face";
+import { PeopleHead } from "@/app/people/head";
+import { PersonPanel } from "@/app/people/panel";
+import { first } from "@/app/people/ui";
+import { PeopleTabs } from "@/components/people-tabs";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { publicEnv } from "@/lib/env";
-import { GROUP_NAME_MAX, listGroups } from "@/lib/groups";
+import {
+  describeGroup,
+  GROUP_NAME_MAX,
+  listGroups,
+  type GroupSummary,
+} from "@/lib/groups";
+import { listFriendRequests } from "@/lib/people";
 import { requireProfileAnd } from "@/lib/session";
 import { createGroupAction } from "./actions";
 import { GroupNotice } from "./ui";
-import { HEADING, INPUT_INLINE, TITLE } from "@/components/ui";
-import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Groups · SlotSync" };
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-function Shell({ children }: { children: React.ReactNode }) {
+/** Up to four faces of the other members, then "+N" for the rest. */
+function FaceStack({ group }: { group: GroupSummary }) {
+  const others = group.member_count - 1;
+  const more = others - group.preview.length;
+  if (others <= 0)
+    return <span className="pp-stack-alone">Only you so far</span>;
   return (
-    <main className="px-5 py-10 sm:py-14">
-      <div className="mx-auto max-w-lg space-y-6">
-        <p className="flex gap-4">
-          <Link href="/home" className={LINK}>
-            Back to Home
-          </Link>
-        </p>
-        <h1 className={TITLE}>Groups</h1>
-        {children}
-      </div>
-    </main>
+    <span className="pp-faces" aria-hidden="true">
+      {group.preview.map((face) => (
+        <Face
+          key={face.username}
+          name={face.display_name}
+          username={face.username}
+          photo={null}
+          size={44}
+        />
+      ))}
+      {more > 0 && <span className="pp-face pp-face-more">+{more}</span>}
+    </span>
   );
 }
 
+function PlusIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+/**
+ * Groups under People (Task 037e, approved design): each group as a card
+ * with its members' faces, how many there are and a shortcut to find a
+ * time; a dashed card opens New group in a dialog (?new=1), which works
+ * without JavaScript and closes with Back.
+ */
 export default async function GroupsPage({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const loaded = await requireProfileAnd("/groups", (token) =>
-    listGroups(publicEnv().apiBaseUrl, token),
-  );
+  const loaded = await requireProfileAnd("/groups", (token) => {
+    const api = publicEnv().apiBaseUrl;
+    return Promise.all([
+      listGroups(api, token),
+      listFriendRequests(api, token),
+    ]);
+  });
   const params = await searchParams;
+  const creating = first(params.new) === "1";
 
   if (loaded.state === "unavailable") {
     return (
-      <Shell>
+      <main className="pp px-4 pt-4 pb-16 sm:px-8 sm:pt-8">
+        <h1 className="pp-title">People</h1>
         <p role="alert">
           We could not load your account right now.{" "}
-          <Link href="/groups" className={LINK}>
+          <Link href="/groups" className="pp-link">
             Try again
           </Link>
         </p>
-      </Shell>
+      </main>
     );
   }
 
-  const groups = loaded.data;
+  const [groups, requests] = loaded.data;
+  const waiting = requests.ok ? requests.value.incoming.length : 0;
+  const notice = first(params.notice);
 
   return (
-    <Shell>
-      <GroupNotice code={first(params.notice)} />
+    <main className="pp px-4 pt-4 pb-16 sm:px-8 sm:pt-8">
+      <PeopleHead inviteHref="/people?invite=1" />
+      {!creating && <GroupNotice code={notice} />}
+      <PeopleTabs current="groups" waiting={waiting} />
 
-      <section aria-labelledby="mine-heading" className={CARD}>
-        <h2 id="mine-heading" className={HEADING}>
+      <section aria-labelledby="groups-heading" className="pp-view">
+        <h2 id="groups-heading" className="sr-only">
           Your groups{groups.ok && ` (${groups.value.length})`}
         </h2>
         {!groups.ok ? (
-          <p role="alert">
+          <p role="alert" className="pp-card">
             We couldn&apos;t load your groups.{" "}
-            <Link href="/groups" className={LINK}>
+            <Link href="/groups" className="pp-link">
               Try again
             </Link>
           </p>
         ) : groups.value.length === 0 ? (
-          <p className="text-ink-quiet">
-            You&apos;re not in any groups yet. Create one below.
-          </p>
+          <div className="pp-card pp-empty-state">
+            <p className="pp-empty-title">No groups yet.</p>
+            <p>
+              Make one for a class, a club or your flat, then share its link.
+              Groups are private, and joining one never makes anyone your
+              friend.
+            </p>
+            <Link href="/groups?new=1" scroll={false} className="pp-primary">
+              <PlusIcon />
+              New group
+            </Link>
+          </div>
         ) : (
-          <ul className="space-y-3" data-testid="groups">
-            {groups.value.map((group) => (
-              <li key={group.id}>
-                <Link href={`/groups/${group.id}`} className={LINK}>
-                  {group.name}
-                </Link>
-                <p className="text-ink-quiet">
-                  {group.member_count}{" "}
-                  {group.member_count === 1 ? "member" : "members"}
-                  {group.my_role === "owner" && " · you own this group"}
-                </p>
+          <ul className="pp-grid pp-groups" data-testid="groups">
+            {groups.value.map((group, i) => (
+              <li key={group.id} style={{ "--i": i } as CSSProperties}>
+                <article className="pp-group">
+                  <FaceStack group={group} />
+                  <h3 className="pp-group-name">
+                    <Link href={`/groups/${group.id}`}>{group.name}</Link>
+                  </h3>
+                  <p className="pp-status">{describeGroup(group)}</p>
+                  {group.member_count > 1 && (
+                    <Link
+                      href={`/find?group=${group.id}`}
+                      className="pp-secondary pp-group-find"
+                    >
+                      Find a time
+                      <span className="sr-only"> for {group.name}</span>
+                    </Link>
+                  )}
+                </article>
               </li>
             ))}
+            <li style={{ "--i": groups.value.length } as CSSProperties}>
+              <Link
+                href="/groups?new=1"
+                scroll={false}
+                className="pp-group pp-group-new"
+              >
+                <PlusIcon />
+                New group
+              </Link>
+            </li>
           </ul>
         )}
       </section>
 
-      <section aria-labelledby="create-heading" className={CARD}>
-        <h2 id="create-heading" className={HEADING}>
-          Create a group
-        </h2>
-        <p className="text-ink-quiet">
-          Groups are private. Only members can see who is in a group, and
-          joining a group never makes anyone your friend.
-        </p>
-        <form action={createGroupAction} className="flex gap-2">
-          <label htmlFor="group-name" className="sr-only">
-            Group name
-          </label>
-          <input
-            id="group-name"
-            name="name"
-            required
-            maxLength={GROUP_NAME_MAX}
-            autoComplete="off"
-            placeholder="Group name"
-            className={`min-w-0 flex-1 ${INPUT_INLINE}`}
-          />
-          <SubmitButton className={PRIMARY}>Create</SubmitButton>
-        </form>
-      </section>
-    </Shell>
+      {creating && (
+        <PersonPanel closeHref="/groups" label="New group" className="pp-modal">
+          <div className="pp-invite pp-new-group">
+            <h2 className="pp-modal-title">New group</h2>
+            <GroupNotice code={notice} />
+            <p className="pp-hint">
+              Only members can see who is in a group, and joining a group never
+              makes anyone your friend. You&apos;ll get a link to share next.
+            </p>
+            <form action={createGroupAction}>
+              <label htmlFor="group-name" className="pp-field">
+                <span>Group name</span>
+                <input
+                  id="group-name"
+                  name="name"
+                  required
+                  maxLength={GROUP_NAME_MAX}
+                  autoComplete="off"
+                  placeholder="Physics lab"
+                />
+              </label>
+              <div className="pp-row">
+                <SubmitButton className="pp-primary">Create</SubmitButton>
+                <Link href="/groups" scroll={false} className="pp-quiet">
+                  Cancel
+                </Link>
+              </div>
+            </form>
+          </div>
+        </PersonPanel>
+      )}
+    </main>
   );
 }

@@ -248,17 +248,6 @@
   color: #fff;
   font-size: 0.6875rem;
 }
-.pp-tabs-bar {
-  max-width: 72rem;
-  margin: 1rem auto 0;
-  padding: 0 1rem;
-}
-@media (min-width: 40rem) {
-  .pp-tabs-bar {
-    margin-top: 2rem;
-    padding: 0 2rem;
-  }
-}
 .pp-view {
   animation: pp-panel 420ms var(--ease-fluid) both;
 }
@@ -340,6 +329,118 @@
   color: var(--color-ink);
   font-size: 1.125rem;
   font-weight: 800;
+}
+
+/* --- Groups ------------------------------------------------------------- */
+.pp-groups {
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+}
+.pp-group {
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 11.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border-radius: 1.25rem;
+  background: var(--color-raised);
+  padding: 1.25rem 1.25rem 1.125rem;
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 10px 30px -12px rgb(41 51 69 / 0.18);
+  transition:
+    translate var(--duration-soft) var(--ease-soft),
+    box-shadow var(--duration-soft) var(--ease-soft),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.pp-group:hover {
+  translate: 0 -4px;
+  box-shadow:
+    0 2px 4px rgb(41 51 69 / 0.08),
+    0 18px 40px -12px rgb(41 51 69 / 0.25);
+}
+.pp-group:active {
+  scale: 0.98;
+}
+.pp-group-name {
+  margin-top: 0.375rem;
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+/* The name's link covers the whole card; Find a time sits above it. */
+.pp-group-name a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+.pp-group-name a:focus-visible {
+  outline: none;
+}
+.pp-group:has(.pp-group-name a:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+.pp-group-find {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+}
+.pp-faces {
+  display: flex;
+  padding-left: 0.5rem;
+}
+.pp-faces > .pp-face {
+  margin-left: -0.5rem;
+  box-shadow: 0 0 0 3px var(--color-raised);
+  animation: pp-pop var(--duration-soft) var(--ease-snap) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+.pp-face-more {
+  width: 44px;
+  height: 44px;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+}
+.pp-stack-alone {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1.5px dashed var(--color-line);
+  border-radius: 999px;
+  padding: 0 0.875rem;
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pp-group-new {
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--color-line);
+  background: transparent;
+  color: var(--color-ink-quiet);
+  font-weight: 800;
+  box-shadow: none;
+}
+.pp-group-new:hover {
+  border-color: var(--color-ink-quiet);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+.pp-group-new svg {
+  transition: rotate var(--duration-soft) var(--ease-snap);
+}
+.pp-group-new:hover svg {
+  rotate: 90deg;
+}
+@keyframes pp-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
 }
 
 /* --- Requests ------------------------------------------------------------ */
@@ -482,6 +583,17 @@
 .pp-link-form {
   align-items: end;
 }
+.pp-new-group {
+  justify-items: stretch;
+  text-align: start;
+}
+.pp-new-group .pp-modal-title {
+  padding-right: 2.5rem;
+}
+.pp-new-group form {
+  display: grid;
+  gap: 1rem;
+}
 .pp-field {
   display: grid;
   gap: 0.375rem;
@@ -491,6 +603,7 @@
   font-size: 0.8125rem;
   font-weight: 700;
 }
+.pp-field input,
 .pp-field select {
   min-height: 2.75rem;
   border: 1.5px solid var(--color-line);

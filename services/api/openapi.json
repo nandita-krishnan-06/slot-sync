@@ -1086,6 +1086,25 @@
         "title": "GroupDetail",
         "type": "object"
       },
+      "GroupFace": {
+        "description": "A member shown on a group's card: the same public card as the roster.",
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name"
+        ],
+        "title": "GroupFace",
+        "type": "object"
+      },
       "GroupInviteAccepted": {
         "properties": {
           "already_member": {
@@ -1253,7 +1272,7 @@
         "type": "object"
       },
       "GroupSummary": {
-        "description": "One of the caller's groups, as listed on People > Groups and Home.",
+        "description": "One of the caller's groups, as listed on People > Groups and Home.\n\npreview holds up to PREVIEW_SIZE other members, earliest joined first, so\na card can draw their faces without a request per group. Every member can\nalready read the whole roster, so it reveals nothing new.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -1280,6 +1299,13 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "preview": {
+            "items": {
+              "$ref": "#/components/schemas/GroupFace"
+            },
+            "title": "Preview",
+            "type": "array"
           }
         },
         "required": [
@@ -1287,7 +1313,8 @@
           "name",
           "my_role",
           "member_count",
-          "joined_at"
+          "joined_at",
+          "preview"
         ],
         "title": "GroupSummary",
         "type": "object"

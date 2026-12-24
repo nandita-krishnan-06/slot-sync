@@ -19,7 +19,13 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.groups.models import Group, GroupMember
-from app.groups.schemas import GroupDetail, GroupMemberOut, GroupSummary, Role
+from app.groups.schemas import (
+    GroupDetail,
+    GroupFace,
+    GroupMemberOut,
+    GroupSummary,
+    Role,
+)
 from app.notifications import service as notifications
 from app.notifications.models import (
     GROUP_DELETED,
@@ -32,6 +38,8 @@ from app.profiles.schemas import USERNAME_RE
 # Limits (Task 025 decision D10). Constants, easy to raise later.
 MAX_MEMBERS = 50
 MAX_OWNED_GROUPS = 20
+# Faces on a group's card (Task 037e): the rest show as "+N".
+PREVIEW_SIZE = 4
 
 
 def error(status_code: int, code: str) -> HTTPException:
@@ -111,6 +119,7 @@ def list_groups(db: Session, me: uuid.UUID) -> list[GroupSummary]:
         .where(GroupMember.user_id == me)
         .order_by(func.lower(Group.name), Group.created_at)
     ).all()
+    previews = _previews(db, me, [group.id for group, _, _ in rows])
     return [
         GroupSummary(
             id=group.id,
@@ -118,9 +127,45 @@ def list_groups(db: Session, me: uuid.UUID) -> list[GroupSummary]:
             my_role=_role(group, me),
             member_count=member_count,
             joined_at=joined_at,
+            preview=previews.get(group.id, []),
         )
         for group, joined_at, member_count in rows
     ]
+
+
+def _previews(
+    db: Session, me: uuid.UUID, group_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[GroupFace]]:
+    """Up to PREVIEW_SIZE other members per group, in one query."""
+    if not group_ids:
+        return {}
+    ranked = (
+        select(
+            GroupMember.group_id,
+            GroupMember.user_id,
+            GroupMember.joined_at,
+            func.row_number()
+            .over(
+                partition_by=GroupMember.group_id,
+                order_by=(GroupMember.joined_at, GroupMember.user_id),
+            )
+            .label("place"),
+        )
+        .where(GroupMember.group_id.in_(group_ids), GroupMember.user_id != me)
+        .subquery()
+    )
+    rows = db.execute(
+        select(ranked.c.group_id, Profile.username, Profile.display_name)
+        .join(Profile, Profile.user_id == ranked.c.user_id)
+        .where(ranked.c.place <= PREVIEW_SIZE)
+        .order_by(ranked.c.group_id, ranked.c.place)
+    ).all()
+    previews: dict[uuid.UUID, list[GroupFace]] = {}
+    for group_id, username, display_name in rows:
+        previews.setdefault(group_id, []).append(
+            GroupFace(username=username, display_name=display_name)
+        )
+    return previews
 
 
 def get_group(db: Session, me: uuid.UUID, group_id: uuid.UUID) -> GroupDetail:
