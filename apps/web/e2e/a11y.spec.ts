@@ -67,7 +67,7 @@ test("signed-in pages pass axe in both themes", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/timetable");
   await page.getByRole("button", { name: "Start semester" }).click();
-  await page.getByRole("link", { name: "Edit classes" }).click();
+  await page.getByRole("link", { name: "Edit as a list" }).click();
   await page.getByRole("button", { name: "Save and confirm complete" }).click();
   await expect(page.getByTestId("notice")).toHaveText(
     "Timetable saved and confirmed as complete.",

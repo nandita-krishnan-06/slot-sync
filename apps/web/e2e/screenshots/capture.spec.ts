@@ -34,7 +34,7 @@ async function confirmTimetable(page: Page, classes: Class[]) {
   await page.goto("/timetable");
   await page.getByRole("button", { name: "Start semester" }).click();
   await page.getByTestId("semester-number").waitFor();
-  await page.getByRole("link", { name: "Edit classes" }).click();
+  await page.getByRole("link", { name: "Edit as a list" }).click();
   const form = page.getByRole("region", { name: "Add a class" });
   for (const [days, start, end, subject] of classes) {
     for (const day of days)

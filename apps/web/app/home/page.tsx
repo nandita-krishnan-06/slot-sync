@@ -3,20 +3,22 @@ import type { CSSProperties } from "react";
 import { Avatar } from "@/components/avatar";
 import { publicEnv } from "@/lib/env";
 import { photoUrl } from "@/lib/photos";
-import { listGroups } from "@/lib/groups";
+import { describeGroup, listGroups } from "@/lib/groups";
+import { FaceStack } from "@/app/people/face";
 import { listFriendRequests } from "@/lib/people";
 import { requireProfileAnd } from "@/lib/session";
 import { getMyDay, listExamPeriods, periodsNeedingExams } from "@/lib/exams";
 import { todayIn } from "@/lib/schedule-changes";
 import { getFreeNow } from "@/lib/free-now";
 import { DEFAULT_TIMEZONE, getMyTimetable, readinessOf } from "@/lib/timetable";
-import { HUES, firstName, initials } from "@/lib/find-colors";
+import { firstName } from "@/lib/find-colors";
 import { dateLine, instantNow } from "@/lib/home-status";
 import { FreeNow } from "./free-now";
 import { Headline } from "./headline";
 import { NextSteps } from "./next-steps";
 import { DayNotes, Today } from "./today";
 import { HEADING, TITLE } from "@/components/ui";
+import "@/app/people/people.css";
 import "./home.css";
 
 export const metadata = { title: "Home · SlotSync" };
@@ -25,6 +27,23 @@ export const dynamic = "force-dynamic";
 
 const LINK =
   "text-link underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+function PlusIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
 
 /**
  * Home (Task 037c, milestone 19 approved design): one sentence about right now and
@@ -151,13 +170,17 @@ export default async function HomePage() {
         list={myDay ? <Today day={myDay} /> : null}
       />
 
-      <section
-        aria-labelledby="groups-heading"
-        className="home-panel space-y-3"
-      >
-        <h2 id="groups-heading" className={HEADING}>
-          Your groups
-        </h2>
+      <section aria-labelledby="groups-heading" className="home-panel">
+        <div className="home-panel-head">
+          <h2 id="groups-heading" className={HEADING}>
+            Your groups
+          </h2>
+          {groups?.ok && groups.value.length > 0 && (
+            <Link href="/groups" className="home-chip">
+              All groups
+            </Link>
+          )}
+        </div>
         {groups && !groups.ok ? (
           <p role="alert">
             We couldn&apos;t load your groups.{" "}
@@ -166,47 +189,32 @@ export default async function HomePage() {
             </a>
           </p>
         ) : groups && groups.value.length > 0 ? (
-          <ul className="home-people" data-testid="home-groups">
+          <ul className="home-groups" data-testid="home-groups">
             {groups.value.map((group, i) => (
-              <li
-                key={group.id}
-                className="home-person"
-                style={{ "--i": i } as CSSProperties}
-              >
-                <span
-                  className="home-face home-face-group"
-                  data-hue={HUES[(i + 2) % HUES.length]}
-                  aria-hidden="true"
-                >
-                  {initials(group.name)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <Link
-                    href={`/groups/${group.id}`}
-                    className="home-person-name"
-                  >
-                    {group.name}
-                  </Link>
-                  <span className="block text-sm text-ink-quiet">
-                    {group.member_count === 1
-                      ? "Just you so far"
-                      : `${group.member_count} members`}
-                  </span>
-                </span>
+              <li key={group.id} style={{ "--i": i } as CSSProperties}>
+                <Link href={`/groups/${group.id}`} className="home-group">
+                  <FaceStack group={group} size={32} />
+                  <strong>{group.name}</strong>
+                  <span>{describeGroup(group)}</span>
+                </Link>
               </li>
             ))}
+            <li style={{ "--i": groups.value.length } as CSSProperties}>
+              <Link href="/groups?new=1" className="home-group home-group-new">
+                <PlusIcon />
+                New group
+              </Link>
+            </li>
           </ul>
         ) : (
-          <p className="text-ink-quiet">
-            You&apos;re not in any groups yet. A group lets you find a time with
-            the same people in one tap.
-          </p>
+          <div className="home-empty">
+            <p>A group lets you find a time with the same people in one tap.</p>
+            <Link href="/groups?new=1" className="home-chip">
+              <PlusIcon />
+              New group
+            </Link>
+          </div>
         )}
-        <p>
-          <Link href="/groups" className={LINK}>
-            See all groups or create one
-          </Link>
-        </p>
       </section>
     </main>
   );

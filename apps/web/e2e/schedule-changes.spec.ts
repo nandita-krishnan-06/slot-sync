@@ -38,7 +38,7 @@ test("a student cancels a class, adds a holiday and keeps commitments private", 
 
   await page.goto("/timetable");
   await page.getByRole("button", { name: "Start semester" }).click();
-  await page.getByRole("link", { name: "Edit classes" }).click();
+  await page.getByRole("link", { name: "Edit as a list" }).click();
   const form = page.getByRole("region", { name: "Add a class" });
   await form.getByRole("checkbox", { name: "Monday" }).check();
   await form.getByLabel("Starts").fill("09:00");
