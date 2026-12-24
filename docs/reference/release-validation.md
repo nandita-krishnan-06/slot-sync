@@ -58,9 +58,13 @@ Monday.
 - **Web:** `npm audit --omit=dev --audit-level=high` audits production
   dependencies in `package-lock.json` and fails at high or critical severity.
 
-Accepted vulnerabilities: none. An exception needs `--ignore-vuln` (Python) or
-an override (npm) and a row here with the advisory, why it cannot be
-exploited in SlotSync, and a review date.
+An exception needs `--ignore-vuln` (Python) or an override (npm) and a row
+here with the advisory, why it cannot be exploited in SlotSync, and a review
+date.
+
+| Advisory | Package | Why SlotSync is not exposed | Accepted | Review |
+| --- | --- | --- | --- | --- |
+| [GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9) (CVE-2026-137940): `ImageMath` integer divide or modulo of `INT32_MIN` by `-1` crashes the process; reached through a crafted TIFF | Pillow 13.0.0, no fixed release yet | The API never calls `ImageMath`, and both upload paths (`app/extraction/image.py`, `app/photos/image.py`) check magic bytes and open only PNG, JPEG or WebP (`Image.open(..., formats=[...])`), so no TIFF is decoded | By the owner, 24 December 2026 | Remove the exception as soon as Pillow publishes a fixed version, and by 31 January 2027 at the latest |
 
 Result on 15 December 2026 at `049f90a`: no known vulnerabilities in either.
 
