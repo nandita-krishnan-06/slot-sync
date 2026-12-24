@@ -7,12 +7,7 @@ import { first } from "@/app/people/ui";
 import { PeopleTabs } from "@/components/people-tabs";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { publicEnv } from "@/lib/env";
-import {
-  describeGroup,
-  GROUP_NAME_MAX,
-  listGroups,
-  type GroupSummary,
-} from "@/lib/groups";
+import { describeGroup, GROUP_NAME_MAX, listGroups } from "@/lib/groups";
 import { listFriendRequests } from "@/lib/people";
 import { requireProfileAnd } from "@/lib/session";
 import { createGroupAction } from "./actions";
