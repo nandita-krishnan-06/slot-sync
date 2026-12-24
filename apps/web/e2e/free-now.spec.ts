@@ -20,7 +20,7 @@ test("Home lists friends who are known free right now", async ({
     "Add friends to see who's free right now.",
   );
   await expect(
-    section.getByRole("link", { name: "Look for friends to add" }),
+    section.getByRole("link", { name: "Add friends" }),
   ).toBeVisible();
 
   // Ravi confirms an empty timetable: free for the whole look-ahead.
@@ -29,7 +29,7 @@ test("Home lists friends who are known free right now", async ({
   await expect(ravi.page.getByTestId("notice")).toContainText(
     "Semester started.",
   );
-  await ravi.page.getByRole("link", { name: "Edit classes" }).click();
+  await ravi.page.getByRole("link", { name: "Edit as a list" }).click();
   await ravi.page
     .getByRole("button", { name: "Save and confirm complete" })
     .click();

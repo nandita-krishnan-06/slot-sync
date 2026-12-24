@@ -86,7 +86,7 @@ export function DayNotes({ day }: { day: MyDay }) {
         <p data-testid="today-exam-period">
           You&apos;re in an exam period, so only exams count today.{" "}
           {!day.exam_period.ready && (
-            <Link href="/timetable/exams" className={LINK}>
+            <Link href="/timetable/exams" className="home-chip">
               Confirm your exams
             </Link>
           )}

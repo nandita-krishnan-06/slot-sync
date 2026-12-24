@@ -30,7 +30,7 @@ test("a student imports classes from pasted text and a screenshot", async ({
   await page.goto("/timetable");
   await page.getByRole("button", { name: "Start semester" }).click();
   await expect(page.getByTestId("notice")).toContainText("Semester started.");
-  await page.getByRole("link", { name: "Edit classes" }).click();
+  await page.getByRole("link", { name: "Edit as a list" }).click();
 
   const panel = page.getByRole("region", {
     name: "Import from an image or pasted text",
@@ -66,7 +66,7 @@ test("a student imports classes from pasted text and a screenshot", async ({
   await expect(page.getByTestId("readiness")).toContainText("Not confirmed");
 
   // A screenshot replaces the week; confirming stays a separate choice.
-  await page.getByRole("link", { name: "Edit classes" }).click();
+  await page.getByRole("link", { name: "Edit as a list" }).click();
   expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
 
   // Cancelling stops the reader and adds nothing.

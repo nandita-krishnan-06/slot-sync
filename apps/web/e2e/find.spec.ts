@@ -23,7 +23,7 @@ async function startSemester(page: Page, classes: [string, string][] = []) {
   await page.goto("/timetable");
   await page.getByRole("button", { name: "Start semester" }).click();
   await expect(page.getByTestId("notice")).toContainText("Semester started.");
-  await page.getByRole("link", { name: "Edit classes" }).click();
+  await page.getByRole("link", { name: "Edit as a list" }).click();
   for (const [start, end] of classes) {
     const form = page.getByRole("region", { name: "Add a class" });
     await form.getByRole("checkbox", { name: "Monday" }).check();

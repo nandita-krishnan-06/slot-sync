@@ -399,8 +399,6 @@
   animation-delay: calc(var(--i, 0) * 60ms + 120ms);
 }
 .pp-face-more {
-  width: 44px;
-  height: 44px;
   background: var(--color-sheet);
   color: var(--color-ink);
   font-size: 0.8125rem;

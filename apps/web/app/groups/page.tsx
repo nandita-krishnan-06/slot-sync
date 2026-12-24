@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { Face } from "@/app/people/face";
+import { FaceStack } from "@/app/people/face";
 import { PeopleHead } from "@/app/people/head";
 import { PersonPanel } from "@/app/people/panel";
 import { first } from "@/app/people/ui";
@@ -22,28 +22,6 @@ export const metadata = { title: "Groups · SlotSync" };
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-/** Up to four faces of the other members, then "+N" for the rest. */
-function FaceStack({ group }: { group: GroupSummary }) {
-  const others = group.member_count - 1;
-  const more = others - group.preview.length;
-  if (others <= 0)
-    return <span className="pp-stack-alone">Only you so far</span>;
-  return (
-    <span className="pp-faces" aria-hidden="true">
-      {group.preview.map((face) => (
-        <Face
-          key={face.username}
-          name={face.display_name}
-          username={face.username}
-          photo={null}
-          size={44}
-        />
-      ))}
-      {more > 0 && <span className="pp-face pp-face-more">+{more}</span>}
-    </span>
-  );
-}
 
 function PlusIcon() {
   return (
@@ -136,7 +114,7 @@ export default async function GroupsPage({
             {groups.value.map((group, i) => (
               <li key={group.id} style={{ "--i": i } as CSSProperties}>
                 <article className="pp-group">
-                  <FaceStack group={group} />
+                  <FaceStack group={group} size={44} />
                   <h3 className="pp-group-name">
                     <Link href={`/groups/${group.id}`}>{group.name}</Link>
                   </h3>

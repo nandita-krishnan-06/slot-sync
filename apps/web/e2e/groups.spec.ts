@@ -11,12 +11,14 @@ test("an owner manages a private group that outsiders cannot see", async ({
   const outsider = await onboardedPerson(browser, request, "Outsider Otto");
 
   await expect(owner.page.getByTestId("home-groups")).toHaveCount(0);
-  await owner.page
-    .getByRole("link", { name: "See all groups or create one" })
-    .click();
-  // No groups yet: the empty state offers New group, which opens a dialog.
+  // No groups yet: People > Groups offers New group, which opens a dialog.
+  await owner.page.goto("/groups");
   await expect(owner.page.getByText("No groups yet.")).toBeVisible();
-  await owner.page.getByRole("link", { name: "New group" }).click();
+  await owner.page.goto("/home");
+  await owner.page
+    .getByRole("region", { name: "Your groups" })
+    .getByRole("link", { name: "New group" })
+    .click();
   await expect(
     owner.page.getByRole("dialog", { name: "New group" }),
   ).toBeVisible();

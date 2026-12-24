@@ -57,7 +57,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <PrimaryNav />
       </aside>
-      <header className="sticky top-0 z-20 border-b border-line bg-paper/95 md:ml-52">
+      <header className="sticky top-0 z-20 border-b border-line bg-paper md:ml-52">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-x-3 px-4 md:px-8">
           <Link
             href="/home"

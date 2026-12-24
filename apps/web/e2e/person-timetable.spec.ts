@@ -17,7 +17,7 @@ test("a friend's timetable follows the owner's privacy setting", async ({
   await expect(asha.page.getByTestId("notice")).toContainText(
     "Semester started.",
   );
-  await asha.page.getByRole("link", { name: "Edit classes" }).click();
+  await asha.page.getByRole("link", { name: "Edit as a list" }).click();
   const form = asha.page.getByRole("region", { name: "Add a class" });
   await form.getByRole("checkbox", { name: "Monday" }).check();
   await form.getByLabel("Starts").fill("10:00");
