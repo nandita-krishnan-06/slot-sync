@@ -43,6 +43,19 @@ const SAVED = [
 const addForm = () =>
   within(screen.getByRole("region", { name: "Add a class" }));
 
+/** Opens the class whose block on the week shows `text`. */
+function openClass(text: string | RegExp) {
+  const block = screen
+    .getAllByTestId("editor-row")
+    .find((row) =>
+      typeof text === "string"
+        ? row.textContent?.includes(text)
+        : text.test(row.textContent ?? ""),
+    );
+  if (!block) throw new Error(`No class block shows ${text}`);
+  fireEvent.click(block);
+}
+
 function type(label: string, value: string) {
   fireEvent.change(addForm().getByLabelText(label), { target: { value } });
 }
@@ -92,9 +105,14 @@ describe("TimetableEditor", () => {
       "1 overlap to fix",
     );
     const rows = screen.getAllByTestId("editor-row");
+    expect(rows[0].textContent).toContain("Overlaps another class");
+    openClass("Physics");
     expect(
-      within(rows[0]).getByText(/Overlaps with Monday 10:30–11:30 Lab/),
+      within(screen.getByRole("dialog")).getByText(
+        /Overlaps with Monday 10:30–11:30 Lab/,
+      ),
     ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(actions.saveClassesAction).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toContain(
@@ -110,6 +128,7 @@ describe("TimetableEditor", () => {
     render(
       <TimetableEditor semesterId={SEMESTER} baseVersion={4} classes={SAVED} />,
     );
+    openClass("Physics");
     fireEvent.change(screen.getByLabelText("Subject for class 1"), {
       target: { value: "Physics II" },
     });
@@ -135,16 +154,18 @@ describe("TimetableEditor", () => {
     });
     // A failed save keeps the edits and shows why.
     expect(screen.getByRole("alert").textContent).toContain("Try again.");
-    expect(
-      (screen.getByLabelText("Subject for class 1") as HTMLInputElement).value,
-    ).toBe("Physics II");
+    expect(screen.getAllByTestId("editor-row")[0].textContent).toContain(
+      "Physics II",
+    );
   });
 
   it("removes a class", () => {
     render(
       <TimetableEditor semesterId={SEMESTER} baseVersion={1} classes={SAVED} />,
     );
+    openClass("Physics");
     fireEvent.click(screen.getByRole("button", { name: "Remove class 1" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryAllByTestId("editor-row")).toHaveLength(0);
     expect(
       screen.getByText(/save and\s+confirm an empty timetable/),
@@ -248,18 +269,31 @@ describe("TimetableEditor", () => {
       expect(screen.getByTestId("editor-summary").textContent).toContain(
         "1 imported class to check",
       );
+      // The week marks the guess; its dialog explains it.
+      const block = screen
+        .getAllByTestId("editor-row")
+        .find((row) => row.textContent?.includes("13:00"))!;
+      expect(block.getAttribute("data-state")).toBe("problem");
+      expect(
+        screen.getByRole("region", { name: "Tuesday" }).textContent,
+      ).toContain("1 to check");
+      openClass("13:00");
       const check = screen.getByTestId("import-check");
       expect(check.textContent).toContain("The time was guessed");
       expect(check.textContent).not.toContain("No classroom was found");
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
       // Saving is refused until each flagged class is checked.
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       expect(actions.saveClassesAction).not.toHaveBeenCalled();
       expect(screen.getByRole("alert").textContent).toContain("Looks right");
 
+      // One press accepts every guess on Tuesday (decision 127).
       fireEvent.click(
-        screen.getByRole("button", { name: "Class 3 looks right" }),
+        screen.getByRole("button", { name: "All look right on Tuesday" }),
       );
+      expect(screen.queryByText("1 to check")).toBeNull();
+      openClass("13:00");
       expect(screen.queryByTestId("import-check")).toBeNull();
       // The missing subject is still an ordinary problem to fix.
       expect(screen.getByTestId("editor-summary").textContent).toContain(
@@ -280,6 +314,7 @@ describe("TimetableEditor", () => {
       fireEvent.click(panel().getByRole("button", { name: "Replace my week" }));
       const rows = screen.getAllByTestId("editor-row");
       expect(rows).toHaveLength(2);
+      openClass("Chemistry");
       expect(
         (screen.getByLabelText("Subject for class 1") as HTMLInputElement)
           .value,

@@ -1026,3 +1026,288 @@
   background: var(--cg-accent);
   transition: width var(--duration-soft, 0.4s) var(--ease-soft, ease-out);
 }
+
+/* --- Edit as a list (Task 037, decision 127) ----------------------------
+ * The week as days of class blocks. Imported guesses are marked; a day's
+ * "All look right" accepts them together, and any block opens its class
+ * in a dialog to change it.
+ */
+.ed-week {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+}
+.ed-day {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  border-radius: 1.25rem;
+  background: var(--color-sheet);
+  padding: 1rem;
+}
+.ed-day-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ed-day-head h3 {
+  margin-right: auto;
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.ed-badge {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cg-sand) 55%, var(--color-raised));
+  padding: 0.125rem 0.625rem;
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.ed-all-right {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--color-accent);
+  padding: 0 0.875rem;
+  color: var(--color-on-accent);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  transition: scale var(--duration-snap) var(--ease-snap);
+}
+.ed-all-right:active {
+  scale: 0.95;
+}
+.ed-classes {
+  display: grid;
+  gap: 0.5rem;
+}
+.ed-class {
+  display: grid;
+  width: 100%;
+  gap: 0.125rem;
+  border: 2px solid transparent;
+  border-radius: 0.875rem;
+  background: var(--color-raised);
+  padding: 0.625rem 0.875rem;
+  text-align: start;
+  box-shadow: 0 1px 2px rgb(41 51 69 / 0.08);
+  border-inline-start: 5px solid var(--cg-blue);
+  transition:
+    translate var(--duration-soft) var(--ease-soft),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.ed-class:hover {
+  translate: 0 -2px;
+}
+.ed-class:active {
+  scale: 0.98;
+}
+.ed-class:focus-visible,
+.ed-all-right:focus-visible,
+.ed-chip:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ed-class[data-state="check"] {
+  border-color: color-mix(in srgb, var(--cg-sand) 80%, transparent);
+  border-style: dashed;
+  border-inline-start: 5px solid var(--cg-sand);
+}
+.ed-class[data-state="problem"] {
+  border-color: var(--color-danger);
+  border-inline-start: 5px solid var(--color-danger);
+}
+.ed-time {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ed-class strong {
+  overflow-wrap: anywhere;
+}
+.ed-class > span:not(.ed-time):not(.ed-state) {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.ed-state {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+.ed-class[data-state="check"] .ed-state::before {
+  content: "? ";
+}
+.ed-class[data-state="problem"] .ed-state {
+  color: var(--color-danger);
+}
+.ed-form {
+  display: grid;
+  gap: 1rem;
+}
+.ed-check {
+  border-radius: 0.875rem;
+  background: color-mix(in srgb, var(--cg-sand) 35%, var(--color-raised));
+  padding: 0.75rem 1rem;
+}
+.ed-problems {
+  border-radius: 0.875rem;
+  background: var(--color-danger-surface);
+  padding: 0.75rem 1rem 0.75rem 2rem;
+  color: var(--color-danger);
+  list-style: disc;
+}
+.ed-fields {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+}
+.ed-fields label {
+  display: grid;
+  gap: 0.25rem;
+}
+.ed-fields label > span {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.ed-fields .ed-wide {
+  grid-column: 1 / -1;
+}
+.ed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.ed-add {
+  display: grid;
+  gap: 1rem;
+  border-radius: 1.25rem;
+  background: var(--color-sheet);
+  padding: 1rem 1.25rem 1.25rem;
+}
+.ed-add > button {
+  justify-self: start;
+}
+.ed-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ed-chip {
+  position: relative;
+  display: inline-grid;
+  min-width: 3.25rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-raised);
+  padding: 0 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.ed-chip input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ed-chip:has(input:checked) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.ed-chip:active {
+  scale: 0.94;
+}
+.ed-import {
+  display: grid;
+  gap: 1rem;
+}
+.ed-import-ways {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 48rem) {
+  .ed-import-ways {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.ed-way {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+}
+.ed-way > button {
+  justify-self: start;
+}
+.ed-file {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  border: 2px dashed var(--color-line);
+  border-radius: 1.25rem;
+  background: var(--color-sheet);
+  padding: 1.25rem 1rem;
+  color: var(--color-ink-quiet);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-quick) var(--ease-fluid),
+    background-color var(--duration-quick) var(--ease-fluid);
+}
+.ed-file:hover {
+  border-color: var(--cg-blue);
+  background: color-mix(in srgb, var(--cg-blue) 14%, var(--color-sheet));
+}
+.ed-file:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ed-file strong {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.ed-file span {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.ed-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ed-savebar {
+  position: sticky;
+  bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-raised);
+  padding: 0.5rem;
+  box-shadow: 0 12px 32px -10px rgb(41 51 69 / 0.35);
+}
+@media (min-width: 48rem) {
+  .ed-savebar {
+    bottom: 1rem;
+  }
+}
+.ed-title {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.ed-savebar button {
+  padding: 0 1rem;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
