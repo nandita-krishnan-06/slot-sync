@@ -20,6 +20,7 @@ import { DayNotes, Today } from "./today";
 import { HEADING, TITLE } from "@/components/ui";
 import "@/app/people/people.css";
 import "./home.css";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Home · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -89,12 +90,7 @@ export default async function HomePage() {
       <main className="px-5 py-10 sm:py-14">
         <div className="mx-auto max-w-2xl space-y-6">
           <h1 className={TITLE}>Home</h1>
-          <p role="alert">
-            We could not load your account right now.{" "}
-            <a href="/home" className={LINK}>
-              Try again
-            </a>
-          </p>
+          <AccountUnavailable href="/home" linkClassName={LINK} />
         </div>
       </main>
     );

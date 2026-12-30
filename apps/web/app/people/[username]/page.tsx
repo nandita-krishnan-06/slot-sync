@@ -8,6 +8,7 @@ import { getPersonTimetable } from "@/lib/timetable";
 import { ProfileBody } from "../profile";
 import { first, LINK, Notice } from "../ui";
 import { TITLE } from "@/components/ui";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Person · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -44,12 +45,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
   if (loaded.state === "unavailable") {
     return (
       <Shell>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href={`/people/${username}`} className={LINK}>
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable href={`/people/${username}`} linkClassName={LINK} />
       </Shell>
     );
   }

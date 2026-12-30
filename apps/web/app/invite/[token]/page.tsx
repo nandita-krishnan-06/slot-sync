@@ -19,6 +19,7 @@ import { getViewer } from "@/lib/session";
 import { acceptInviteAction } from "../actions";
 import { TITLE } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Invitation · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -159,12 +160,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
     return (
       <Shell>
         <h1 className={TITLE}>Invitation</h1>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href={path} className={LINK}>
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable href={path} linkClassName={LINK} />
       </Shell>
     );
   }

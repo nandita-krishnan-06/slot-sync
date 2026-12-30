@@ -8,6 +8,7 @@ import { deleteSemesterAction } from "../../actions";
 import { Readiness, readDay, readView, TimetableViews } from "../../ui";
 import { HEADING, TITLE } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Past semester · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -48,12 +49,10 @@ export default async function PastSemesterPage({
   if (gate.state === "unavailable") {
     return (
       <Shell>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href={`/timetable/semesters/${id}`} className={LINK}>
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable
+          href={`/timetable/semesters/${id}`}
+          linkClassName={LINK}
+        />
       </Shell>
     );
   }

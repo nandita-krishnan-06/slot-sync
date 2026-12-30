@@ -4,6 +4,7 @@ import { OnboardingWizard } from "./wizard";
 import { signOut } from "@/app/auth/actions";
 import { BUTTON_SECONDARY, LINK } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Set up your profile · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -22,12 +23,7 @@ export default async function OnboardingPage({
     <main className="px-5 py-10 sm:py-14">
       <div className="mx-auto max-w-lg">
         {viewer.state === "unavailable" ? (
-          <p role="alert">
-            We could not load your account right now.{" "}
-            <a href="/onboarding" className={LINK}>
-              Try again
-            </a>
-          </p>
+          <AccountUnavailable href="/onboarding" linkClassName={LINK} />
         ) : (
           <>
             {newFromGoogle ? (

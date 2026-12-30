@@ -34,6 +34,7 @@ import {
 } from "./actions";
 import { HEADING, HINT, INPUT_INLINE, TITLE } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Exams · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -358,12 +359,7 @@ export default async function ExamsPage({
   if (gate.state === "unavailable") {
     return (
       <Shell>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href={PATH} className={LINK}>
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable href={PATH} linkClassName={LINK} />
       </Shell>
     );
   }
