@@ -8,9 +8,10 @@ import { useEffect, useState } from "react";
  *
  * The API runs on Render's free plan, which puts it to sleep after 15
  * minutes without traffic. Waking it takes about 25 to 60 seconds. Pages
- * call the API from Vercel's servers, and Render answers those calls with an
- * instant 502 while the API sleeps, without waking it (seen 2026-12-30). A
- * request from the visitor's own browser does wake it. So this sends one,
+ * call the API from Vercel's servers, and Render does not reliably wake a
+ * sleeping service for requests from servers: GitHub's pings mostly get an
+ * instant 502 and leave it asleep (December 2026). Requests from a visitor's
+ * own browser do wake it. So this sends one,
  * says the server is waking up, and reloads the page's data every few
  * seconds until a try succeeds and this component disappears along with
  * the rest of the error state. Only after about 90 seconds does it fall
