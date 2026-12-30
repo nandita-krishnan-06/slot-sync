@@ -178,6 +178,36 @@ def test_a_misread_slot_timing_is_flagged_not_trusted():
     assert "time_inferred" in lab.flags
 
 
+def test_a_cropped_slot_screenshot_with_misread_labels_still_reads():
+    # A screenshot cut at the left edge ("HEORY"), an End label OCR misread
+    # ("ud"), a cell wrapped at its dashes with one dash moved ("-HTH"), and
+    # a cell whose last line ("ALL") sits past its row's midline.
+    page = []
+    for p in _slot_page():
+        if p.text == "THEORY" and p.cy < 100:
+            p = ph("HEORY", 30, p.y0, p.x1, p.y1)
+        elif p.text == "End" and p.cy < 100:
+            p = ph("ud", p.x0, p.y0, p.x1, p.y1)
+        elif p.text in ("A1-XEEE201L-TH-", "QA101-ALL", "QA305-ALL"):
+            continue
+        page.append(p)
+    page += [
+        ph("A1-", 280, 172, 320, 186),
+        ph("XEEE201L-", 255, 184, 345, 198),
+        ph("-HTH", 275, 196, 325, 210, conf=0.7),
+        ph("QA101-ALL", 260, 208, 340, 222),
+        ph("QA305-", 580, 252, 660, 266),
+        ph("ALL", 600, 272, 640, 286),
+    ]
+    got = from_slots(page)
+    assert rows(got) == [
+        (1, "08:00", "08:50", "XEEE201L-HTH", "QA101"),
+        (1, "09:51", "10:40", "XEEE201P-LO", "QA305"),
+        (2, "09:00", "09:50", "XCSE202L-TH", "RB202"),
+    ]
+    assert "low_confidence" in got[0].flags
+
+
 def test_pages_without_timing_rows_are_not_slot_grids():
     assert from_slots([ph("Monday", 0, 0, 50, 10), ph("Start", 0, 20, 30, 30)]) is None
 

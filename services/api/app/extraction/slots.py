@@ -36,6 +36,55 @@ _REGISTERED = re.compile(
 )
 
 
+_KINDS = ("theory", "lab", "tutorial", "practical")
+
+
+def _kind(text: str) -> str | None:
+    """THEORY or LAB, also when a screenshot cut off its first or last
+    letters ("HEORY" at the left edge of a cropped page)."""
+    t = text.strip().lower()
+    if t in _KINDS:
+        return t
+    if len(t) >= 4:
+        for kind in _KINDS:
+            if kind.endswith(t) or kind.startswith(t):
+                return kind
+    return None
+
+
+def _end_row(phrases: list[Phrase], start: Phrase, below: float) -> Phrase | None:
+    """The End label under a Start label, or, where OCR misread the word
+    ("ud" for "End"), a stand-in at the first row of times under it."""
+    ends = [
+        p for p in phrases if _END.match(p.text.strip()) and start.cy < p.cy < below
+    ]
+    if ends:
+        return min(ends, key=lambda p: p.cy)
+    times = [
+        p
+        for p in phrases
+        if _HHMM.match(p.text.strip())
+        and p.x0 > start.x1
+        and start.cy + 0.6 * start.h < p.cy < below
+    ]
+    if len(times) < 3:
+        return None
+    top = min(times, key=lambda p: p.cy)
+    row = [p for p in times if abs(p.cy - top.cy) < 0.6 * top.h]
+    if len(row) < 3:
+        return None
+    y = statistics.median(p.cy for p in row)
+    half = start.h / 2
+    return Phrase("End", start.x0, y - half, start.x1, y + half, start.conf)
+
+
+def _registered(text: str) -> re.Match[str] | None:
+    """A registered-course cell, forgiving OCR's stray dashes: a dash read
+    twice ("--HTH") or a last line pushed into the next row ("...-TT247A-")."""
+    joined = re.sub(r"-{2,}", "-", re.sub(r"\s+", "", text).upper()).strip("-")
+    return _REGISTERED.match(joined)
+
+
 def _minutes(text: str) -> int | None:
     m = _HHMM.match(text.strip())
     return int(m.group(1)) * 60 + int(m.group(2)) if m else None
@@ -58,25 +107,30 @@ def from_slots(phrases: list[Phrase]) -> list[ProposedClass] | None:
     starts = sorted(
         (p for p in phrases if _START.match(p.text.strip())), key=lambda p: p.cy
     )
-    ends = sorted(
-        (p for p in phrases if _END.match(p.text.strip())), key=lambda p: p.cy
-    )
-    if len(starts) < 2 or len(ends) < 2:
+    if len(starts) < 2:
         return None
+    pairs: list[tuple[Phrase, Phrase]] = []
+    for s, after in zip(starts, starts[1:] + [None], strict=True):
+        below = after.cy if after else s.cy + 4 * s.h
+        e = _end_row(phrases, s, below)
+        if e is None:
+            return None
+        pairs.append((s, e))
+    ends = [e for _s, e in pairs]
     labels_right = max(p.x1 for p in starts + ends)
-    kinds = [p for p in phrases if _KIND.match(p.text.strip())]
+    kinds = [p for p in phrases if _kind(p.text)]
     header_bottom = max(p.y1 for p in ends)
 
     # timing rows: each Start with the End under it, named by the kind label
     # beside them (THEORY, LAB)
     timing: dict[str, tuple[Phrase, Phrase]] = {}
-    for s in starts:
-        e = next((e for e in ends if e.cy > s.cy), None)
+    for s, e in pairs:
         side = [k for k in kinds if k.x1 <= s.x0 and k.cy <= header_bottom]
-        if e is None or not side:
+        if not side:
             return None
         mid = (s.cy + e.cy) / 2
-        kind = min(side, key=lambda k: abs(k.cy - mid)).text.strip().lower()
+        kind = _kind(min(side, key=lambda k: abs(k.cy - mid)).text)
+        assert kind is not None
         timing.setdefault(kind, (s, e))
     if len(timing) < 2:
         return None
@@ -124,7 +178,7 @@ def from_slots(phrases: list[Phrase]) -> list[ProposedClass] | None:
         key=lambda p: p.cy,
     )
     subrows = sorted(
-        (k for k in kinds if k.cy > header_bottom and k.text.strip().lower() in times),
+        (k for k in kinds if k.cy > header_bottom and _kind(k.text) in times),
         key=lambda p: p.cy,
     )
     if len(days) < 2 or len(subrows) < 2:
@@ -147,9 +201,10 @@ def from_slots(phrases: list[Phrase]) -> list[ProposedClass] | None:
             )
             if not cell:
                 continue
-            text = re.sub(r"\s+", "", "".join(p.text for p in cell)).upper()
-            m = _REGISTERED.match(text)
-            slot = times[sub.text.strip().lower()][col]
+            # The table wraps cells at their dashes, so each line is one part;
+            # joining with dashes survives a dash OCR moved or dropped.
+            m = _registered("-".join(p.text for p in cell))
+            slot = times[_kind(sub.text) or ""][col]
             if not m or slot is None:
                 continue
             start, end, inferred = slot
@@ -240,7 +295,7 @@ def from_slot_matrix(m: list[list[str]]) -> list[ProposedClass] | None:
         if slots is None:
             continue
         for col, value in enumerate(values):
-            m_ = _REGISTERED.match(re.sub(r"\s+", "", value).upper())
+            m_ = _registered(value)
             if not m_ or col >= len(slots):
                 continue
             start, end = slots[col]
