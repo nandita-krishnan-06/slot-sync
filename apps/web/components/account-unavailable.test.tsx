@@ -19,14 +19,38 @@ async function advance(ms: number) {
   }
 }
 
+const fetchMock = vi.fn();
+
 describe("AccountUnavailable", () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.test");
+    fetchMock.mockReset().mockResolvedValue(new Response());
+    vi.stubGlobal("fetch", fetchMock);
     refresh.mockClear();
   });
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("wakes the API from the browser, once, without credentials", async () => {
+    render(<AccountUnavailable href="/home" />);
+    await advance(RETRY_MS * 3);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe("https://api.example.test/api/v1/health");
+    expect(init).toMatchObject({ mode: "no-cors", credentials: "omit" });
+  });
+
+  it("keeps retrying when the wake-up request fails", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<AccountUnavailable href="/home" />);
+    await advance(RETRY_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toMatch(/waking up/);
   });
 
   it("says the server is waking up instead of showing an error", () => {
