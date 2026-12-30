@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState, useTransition } from "react";
-import { DANGER, LINK, PRIMARY, SECONDARY } from "@/app/people/ui";
+import { DANGER, PRIMARY, SECONDARY } from "@/app/people/ui";
 import {
   FLAG_TEXT,
   toImportedDrafts,
@@ -491,7 +491,7 @@ export function TimetableEditor({
         >
           Save and confirm complete
         </button>
-        <Link href="/timetable" className={LINK}>
+        <Link href="/timetable" className={SECONDARY}>
           Cancel
         </Link>
       </div>

@@ -249,8 +249,6 @@ describe("FreeNow", () => {
     expect(screen.getByTestId("free-now-summary").textContent).toContain(
       "Add friends to see who's free right now.",
     );
-    expect(
-      screen.getByRole("link", { name: "Look for friends to add" }),
-    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Add friends" })).toBeTruthy();
   });
 });

@@ -134,6 +134,23 @@ function nextNumber(semester: Semester): [number, number] {
   return [Math.min(semester.year + 1, 6), 1];
 }
 
+function ListIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+    </svg>
+  );
+}
+
 function PastSemesters({ semesters }: { semesters: Semester[] }) {
   const past = semesters.filter((s) => s.status === "ended");
   if (past.length === 0) return null;
@@ -143,7 +160,10 @@ function PastSemesters({ semesters }: { semesters: Semester[] }) {
       <ul className="tt-links" data-testid="past-semesters">
         {past.map((s) => (
           <li key={s.id}>
-            <Link href={`/timetable/semesters/${s.id}`} className={LINK}>
+            <Link
+              href={`/timetable/semesters/${s.id}`}
+              className="tt-secondary"
+            >
               Semester {s.number}
             </Link>
           </li>
@@ -496,7 +516,7 @@ export default async function TimetablePage({
                 <Link
                   href="/timetable?sheet=settings"
                   scroll={false}
-                  className={LINK}
+                  className="tt-secondary"
                 >
                   Cancel
                 </Link>
@@ -516,7 +536,7 @@ export default async function TimetablePage({
                 <Link
                   href="/timetable?sheet=settings"
                   scroll={false}
-                  className={LINK}
+                  className="tt-secondary"
                 >
                   Cancel
                 </Link>
@@ -527,14 +547,14 @@ export default async function TimetablePage({
               <Link
                 href="/timetable?sheet=settings&confirm=end"
                 scroll={false}
-                className={LINK}
+                className="tt-secondary"
               >
                 End semester
               </Link>
               <Link
                 href="/timetable?sheet=settings&confirm=delete"
                 scroll={false}
-                className={LINK}
+                className="tt-danger"
               >
                 Delete semester
               </Link>
@@ -630,7 +650,20 @@ export default async function TimetablePage({
         <section aria-labelledby="edit-heading" className="tt-card">
           <div className="tt-row">
             <h2 id="edit-heading">Edit classes as a list</h2>
-            <Link href="/timetable" className={LINK}>
+            <Link href="/timetable" className="tt-round-wide">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
               Back to the week
             </Link>
           </div>
@@ -666,8 +699,9 @@ export default async function TimetablePage({
                   >
                     Add a class
                   </Link>
-                  <a href="/timetable?edit=1" className={LINK}>
-                    Edit classes as a list
+                  <a href="/timetable?edit=1" className="tt-secondary">
+                    <ListIcon />
+                    Edit as a list
                   </a>
                 </div>
               </section>

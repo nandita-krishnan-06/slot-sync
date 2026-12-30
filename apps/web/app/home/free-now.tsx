@@ -35,8 +35,6 @@ import { friendHue, initials } from "@/lib/find-colors";
  * - after 10 minutes without a successful refresh the list is hidden.
  */
 
-const LINK =
-  "text-link underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 const BUTTON = BUTTON_SMALL;
 const TICK_MS = 15_000;
 const FOCUS_REFRESH_AFTER_MS = 60_000;
@@ -203,11 +201,9 @@ export function FreeNow({
             {summary(snap.data.friend_count, free.length)}
           </p>
           {snap.data.friend_count === 0 && (
-            <p>
-              <Link href="/people" className={LINK}>
-                Look for friends to add
-              </Link>
-            </p>
+            <Link href="/people" className="home-chip">
+              Add friends
+            </Link>
           )}
           {free.length > 0 && (
             <ul className="home-people" data-testid="free-now-list">
@@ -265,7 +261,7 @@ export function FreeNow({
   const section = (
     <section
       aria-labelledby="free-now-heading"
-      className="home-panel space-y-3"
+      className="home-panel"
       data-testid="free-now"
     >
       <h2 id="free-now-heading" className={HEADING}>
