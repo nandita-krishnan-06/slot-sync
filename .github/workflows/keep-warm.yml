@@ -5,11 +5,21 @@
 # hours Render gives each workspace a month, so this stays free as long as
 # it is the only free service in the workspace.
 #
-# GitHub may start scheduled runs late, or skip them when it is busy, so an
-# occasional cold start can still happen. The health check does not touch
-# the database. The URL is the public API address (not a secret); it is
-# written here because the API_URL variable belongs to the `production`
-# environment, which requires approval for every run.
+# It also keeps the free Supabase project from being paused, which happens
+# after about a week with too little database activity. The health check does
+# not touch the database, so a second step asks the API whether an account
+# uses an address that can never exist (.invalid is reserved). That is one
+# indexed, read-only query; it stores nothing and needs no secret.
+#
+# GitHub starts scheduled runs late and skips many (in December 2026 they ran
+# every 3 to 8 hours, not every 10 minutes), so cold starts still happen. That
+# is still several database queries a day. A run fails, and GitHub emails the
+# owner, when the database query did not succeed. GitHub also turns schedules
+# off in a public repository after 60 days without repository activity.
+#
+# The URL is the public API address (not a secret); it is written here because
+# the API_URL variable belongs to the `production` environment, which requires
+# approval for every run.
 name: Keep API awake
 
 on:
@@ -26,22 +36,38 @@ concurrency:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     # Forks and copies of the repository don't ping our API.
     if: github.repository == 'nandita-krishnan-06/slot-sync'
     env:
       API_URL: https://slotsync-api-7s65.onrender.com
     steps:
-      - name: Ping the API health check
+      - name: Wake the API
         run: |
-          for attempt in 1 2 3; do
+          for attempt in $(seq 1 12); do
             # The time shows whether the API was asleep (tens of seconds)
             # or awake (well under a second).
-            if curl -fsS --max-time 90 -o /dev/null \
+            if curl -sS --fail --max-time 90 -D headers.txt -o /dev/null \
               -w "Answered HTTP %{http_code} in %{time_total}s\n" \
               "$API_URL/api/v1/health"; then
               exit 0
             fi
-            sleep 15
+            # Says whether the API or Render's own proxy sent the error.
+            grep -iE '^(server|x-render|rndr-id|retry-after)' headers.txt || true
+            sleep 20
           done
-          echo "::warning::The API did not answer after 3 tries."
+          echo "::error::The API did not wake up. Check the Render dashboard."
+          exit 1
+
+      - name: Query the database through the API
+        run: |
+          answer=$(curl -sS --fail-with-body --max-time 60 \
+            --retry 3 --retry-delay 20 --retry-all-errors \
+            -H "Content-Type: application/json" \
+            -d '{"email": "keep-alive@slotsync.invalid"}' \
+            "$API_URL/api/v1/accounts/lookup") || true
+          echo "Answer: $answer"
+          if [ "$(jq -r .exists <<<"$answer" 2>/dev/null)" != "false" ]; then
+            echo "::error::The database query failed. Check whether the Supabase project is paused."
+            exit 1
+          fi
