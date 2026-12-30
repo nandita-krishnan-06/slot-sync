@@ -1,16 +1,27 @@
-# Keeps the production API awake (Task 036g). Render's free plan puts a
-# service to sleep after 15 minutes without traffic, and the next visitor
-# then waits about a minute for it to wake. A ping every 10 minutes stops
-# that. One always-on free service uses about 744 of the 750 free instance
-# hours Render gives each workspace a month, so this stays free as long as
-# it is the only free service in the workspace.
+# Keeps the free production hosting usable (Task 036g). Two jobs, no secrets:
 #
-# GitHub may start scheduled runs late, or skip them when it is busy, so an
-# occasional cold start can still happen. The health check does not touch
-# the database. The URL is the public API address (not a secret); it is
-# written here because the API_URL variable belongs to the `production`
-# environment, which requires approval for every run.
-name: Keep API awake
+# 1. Database: Supabase pauses a free project after about a week with too
+#    little database activity. This asks Supabase Storage, directly, for a
+#    photo that does not exist. Storage looks the bucket and file up in
+#    Postgres and answers "Bucket not found", because the bucket is private.
+#    Nothing is read out or stored. It does not go through our API, because
+#    the API may be asleep. A failure fails the run, so GitHub tells the owner.
+# 2. API: Render's free plan puts a service to sleep after 15 minutes without
+#    traffic, and the next visitor then waits about a minute. This is best
+#    effort: since 19 December 2026 Render usually answers GitHub with an
+#    instant 502 (x-render-routing: no-deploy) instead of waking a sleeping
+#    service, so a failure is only a warning. One always-on free service uses
+#    about 744 of the 750 free instance hours a workspace gets each month.
+#
+# GitHub starts scheduled runs late and skips many: in December 2026 they ran
+# every 3 to 8 hours, not every 10 minutes. That is enough for the database,
+# not for keeping the API awake. GitHub also turns schedules off in a public
+# repository after 60 days without repository activity.
+#
+# Both URLs are public addresses, not secrets. They are written here because
+# the repository's variables belong to the `production` environment, which
+# requires approval for every run.
+name: Keep production awake
 
 on:
   schedule:
@@ -26,22 +37,41 @@ concurrency:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     # Forks and copies of the repository don't ping our API.
     if: github.repository == 'nandita-krishnan-06/slot-sync'
     env:
       API_URL: https://slotsync-api-7s65.onrender.com
+      SUPABASE_URL: https://lmczsgcwvcfjxjafecbj.supabase.co
     steps:
-      - name: Ping the API health check
+      - name: Query the database
+        run: |
+          for attempt in 1 2 3; do
+            answer=$(curl -sS --max-time 30 \
+              "$SUPABASE_URL/storage/v1/object/public/profile-photos/keep-alive" || true)
+            echo "Answer: $answer"
+            # Only a working database lookup gives this answer.
+            if [ "$(jq -r .error <<<"$answer" 2>/dev/null)" = "Bucket not found" ]; then
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::Supabase did not answer from the database. Check whether the project is paused."
+          exit 1
+
+      - name: Try to wake the API
+        if: ${{ !cancelled() }}
         run: |
           for attempt in 1 2 3; do
             # The time shows whether the API was asleep (tens of seconds)
             # or awake (well under a second).
-            if curl -fsS --max-time 90 -o /dev/null \
+            if curl -sS --fail --max-time 90 -D headers.txt -o /dev/null \
               -w "Answered HTTP %{http_code} in %{time_total}s\n" \
               "$API_URL/api/v1/health"; then
               exit 0
             fi
+            # Says whether the API or Render's own router sent the error.
+            grep -i '^x-render-routing' headers.txt || true
             sleep 15
           done
-          echo "::warning::The API did not answer after 3 tries."
+          echo "::warning::The API is asleep and Render did not wake it. The next visitor may see an error or a slow page."
