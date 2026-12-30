@@ -54,10 +54,9 @@ test("a friend's timetable follows the owner's privacy setting", async ({
   // Asha downgrades her default to availability only.
   await asha.page.goto("/settings/privacy");
   await asha.page
-    .getByLabel(/Availability only/)
-    .first()
-    .check();
-  await asha.page.getByRole("button", { name: "Save default" }).click();
+    .getByRole("group", { name: "Your default" })
+    .getByRole("button", { name: /^Availability only/ })
+    .click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
     "Your default has been saved.",
   );

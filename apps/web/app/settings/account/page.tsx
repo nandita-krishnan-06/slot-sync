@@ -6,15 +6,7 @@ import { requireProfile } from "@/lib/session";
 import { changePassword } from "@/app/auth/password-actions";
 import { PasswordForm } from "@/app/auth/password-form";
 import { deleteAccountAction } from "./actions";
-import {
-  BUTTON_DANGER,
-  Callout,
-  HEADING,
-  HINT,
-  INPUT,
-  LABEL,
-  SECTION,
-} from "@/components/ui";
+import { Callout, HINT, INPUT, LABEL } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Account · SlotSync" };
@@ -43,11 +35,8 @@ export default async function AccountPage({
   return (
     <main className="st">
       <SettingsHead title="Account" />
-      <section
-        aria-labelledby="password-heading"
-        className={`space-y-3 ${SECTION}`}
-      >
-        <h2 id="password-heading" className={HEADING}>
+      <section aria-labelledby="password-heading" className="st-section">
+        <h2 id="password-heading" className="st-section-title">
           Set or change password
         </h2>
         <p className="text-ink-quiet">
@@ -68,16 +57,16 @@ export default async function AccountPage({
       )}
 
       {!preview || !preview.ok ? (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="st-error">
           Your account details are unavailable right now. Please try again
           shortly.
         </p>
       ) : (
         <section
           aria-labelledby="delete-heading"
-          className={`space-y-4 ${SECTION}`}
+          className="st-section st-danger-zone"
         >
-          <h2 id="delete-heading" className={HEADING}>
+          <h2 id="delete-heading" className="st-section-title">
             Delete account
           </h2>
           <p>
@@ -128,7 +117,7 @@ export default async function AccountPage({
               aria-invalid={code === "mismatch" ? true : undefined}
               className={INPUT}
             />
-            <SubmitButton className={BUTTON_DANGER} pendingLabel="Deleting…">
+            <SubmitButton className="st-danger" pendingLabel="Deleting…">
               Delete my account
             </SubmitButton>
           </form>

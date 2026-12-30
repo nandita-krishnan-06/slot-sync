@@ -55,8 +55,10 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
 
   // "Everyone": Neha sees it.
   await asha.page.goto("/settings/privacy#photo");
-  await asha.page.getByLabel(/^Everyone/).check();
-  await asha.page.getByRole("button", { name: "Save photo setting" }).click();
+  const photoChoices = asha.page.getByRole("group", {
+    name: "Who sees your profile photo",
+  });
+  await photoChoices.getByRole("button", { name: /^Everyone/ }).click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
     "Photo setting saved.",
   );
@@ -67,8 +69,7 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
   // the "saved" notice below is the new one, not the one left from
   // "Everyone" (otherwise Ravi can look before the save lands).
   await asha.page.goto("/settings/privacy#photo");
-  await asha.page.getByLabel(/^No one/).check();
-  await asha.page.getByRole("button", { name: "Save photo setting" }).click();
+  await photoChoices.getByRole("button", { name: /^No one/ }).click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
     "Photo setting saved.",
   );

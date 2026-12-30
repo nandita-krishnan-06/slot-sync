@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SettingsHead } from "../head";
-import { CARD, first, LINK, PRIMARY } from "@/app/people/ui";
+import { first } from "@/app/people/ui";
 import { publicEnv } from "@/lib/env";
 import {
   EVENT_TYPES,
@@ -9,7 +9,7 @@ import {
 } from "@/lib/notifications";
 import { requireProfile } from "@/lib/session";
 import { savePreferencesAction } from "@/app/notifications/actions";
-import { CHECK, Callout, HEADING } from "@/components/ui";
+import { Callout } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Notification settings · SlotSync" };
@@ -44,38 +44,35 @@ export default async function NotificationSettingsPage({
           {notice.text}
         </Callout>
       )}
-      <p>
+      <p className="st-lead">
         SlotSync only notifies you inside the app, never by email or push.
         Turning something off stops new notifications of that kind; ones you
         already have stay.
       </p>
       {!prefs || !prefs.ok ? (
-        <p
-          role="alert"
-          className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
-        >
+        <p role="alert" className="st-error">
           We could not load your settings.{" "}
-          <Link href="/settings/notifications" className={LINK}>
+          <Link href="/settings/notifications" className="pp-link">
             Try again
           </Link>
         </p>
       ) : (
-        <form action={savePreferencesAction} className={CARD}>
-          <fieldset className="space-y-3">
-            <legend className={HEADING}>Notify me when</legend>
+        <form action={savePreferencesAction} className="st-section">
+          <fieldset className="st-switches">
+            <legend className="st-section-title">Notify me when</legend>
             {EVENT_TYPES.map((event) => (
-              <label key={event} className="flex items-center gap-2">
+              <label key={event} className="st-switch">
+                <span>{PREFERENCE_LABELS[event]}</span>
                 <input
                   type="checkbox"
                   name={event}
                   defaultChecked={prefs.value[event]}
-                  className={CHECK}
+                  role="switch"
                 />
-                {PREFERENCE_LABELS[event]}
               </label>
             ))}
           </fieldset>
-          <SubmitButton className={PRIMARY}>Save</SubmitButton>
+          <SubmitButton className="pp-primary st-save">Save</SubmitButton>
         </form>
       )}
     </main>
