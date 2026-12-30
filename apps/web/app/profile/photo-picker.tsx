@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MAX_PHOTO_BYTES, PHOTO_TYPES } from "@/lib/photos";
-import { HINT, LABEL } from "@/components/ui";
+import { HINT } from "@/components/ui";
 
 /**
  * The file input of the photo form, with a preview of the chosen file
@@ -12,6 +12,7 @@ import { HINT, LABEL } from "@/components/ui";
 export function PhotoPicker() {
   const [preview, setPreview] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
 
   useEffect(() => {
     return () => {
@@ -23,6 +24,7 @@ export function PhotoPicker() {
     const file = event.target.files?.[0];
     setProblem(null);
     setPreview(null);
+    setFileName(file?.name ?? null);
     if (!file) return;
     if (file.size > MAX_PHOTO_BYTES) {
       setProblem("That photo is larger than 5 MB.");
@@ -33,15 +35,28 @@ export function PhotoPicker() {
   }
 
   return (
-    <div className="space-y-3">
-      <div>
-        <label htmlFor="photo-file" className={LABEL}>
-          Choose a photo
+    <div className="pf-picker">
+      <div className="pf-file">
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+        </svg>
+        <label htmlFor="photo-file">
+          <strong>{fileName ?? "Choose a photo"}</strong>
         </label>
-        <p id="photo-help" className={HINT}>
+        <span id="photo-help">
           JPEG, PNG or WebP, up to 5 MB. It is cropped to a square, and location
           and camera details are removed.
-        </p>
+        </span>
         <input
           id="photo-file"
           name="photo"
@@ -50,7 +65,6 @@ export function PhotoPicker() {
           accept={PHOTO_TYPES.join(",")}
           aria-describedby="photo-help"
           onChange={choose}
-          className="mt-2 block w-full text-sm file:mr-3 file:rounded-control file:border file:border-control file:bg-raised file:px-3 file:py-2 focus-visible:outline-2 focus-visible:outline-focus"
         />
       </div>
       {problem && (

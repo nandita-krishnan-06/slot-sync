@@ -136,6 +136,7 @@ test("three students use SlotSync end to end with real accounts", async ({
   await (await openAccountMenu(asha.page))
     .getByRole("link", { name: "Profile" })
     .click();
+  await asha.page.getByRole("link", { name: "Add a photo" }).click();
   await asha.page.getByLabel("Choose a photo").setInputFiles({
     name: "me.png",
     mimeType: "image/png",

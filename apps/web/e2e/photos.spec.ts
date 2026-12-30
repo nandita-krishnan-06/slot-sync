@@ -17,7 +17,7 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
   await befriend(asha, ravi);
 
   // No photo yet: the default picture everywhere.
-  await asha.page.goto("/profile");
+  await asha.page.goto("/profile?sheet=photo");
   const section = asha.page.locator("#photo");
   await expect(section.getByTestId("default-avatar")).toBeVisible();
   await expect(asha.page.getByTestId("photo-audience")).toContainText(
@@ -76,7 +76,7 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
   await expect(ravi.page.getByTestId("default-avatar")).toBeVisible();
 
   // A file that is not an image is refused with a clear message.
-  await asha.page.goto("/profile");
+  await asha.page.goto("/profile?sheet=photo");
   await asha.page.getByLabel("Choose a photo").setInputFiles({
     name: "notes.png",
     mimeType: "image/png",

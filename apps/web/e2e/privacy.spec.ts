@@ -11,6 +11,10 @@ test("privacy default and per-friend settings, with plain explanations", async (
   // Before any friends, the page shows the full-timetable default.
   const account = await openAccountMenu(asha.page);
   await account.getByRole("link", { name: "Settings" }).click();
+  await expect(asha.page).toHaveURL(/\/settings$/);
+  await asha.page
+    .getByRole("link", { name: /^Privacy Friends see your full timetable/ })
+    .click();
   await expect(asha.page).toHaveURL(/\/settings\/privacy$/);
   await expect(asha.page.getByLabel(/Full timetable/)).toBeChecked();
   await expect(

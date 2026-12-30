@@ -51,7 +51,7 @@ export async function changePassword(
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) redirect("/sign-in?next=/profile");
+  if (!data?.claims?.sub) redirect("/sign-in?next=/settings/account");
 
   const { error } = await supabase.auth.updateUser(
     nonce ? { password: checked, nonce } : { password: checked },
