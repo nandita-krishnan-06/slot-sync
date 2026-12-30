@@ -17,6 +17,7 @@ import { listFriendRequests } from "@/lib/people";
 import { requireProfileAnd } from "@/lib/session";
 import { createGroupAction } from "./actions";
 import { GroupNotice } from "./ui";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Groups · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -87,12 +88,7 @@ export default async function GroupsPage({
     return (
       <main className="pp px-4 pt-4 pb-16 sm:px-8 sm:pt-8">
         <h1 className="pp-title">People</h1>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href="/groups" className="pp-link">
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable href="/groups" linkClassName="pp-link" />
       </main>
     );
   }

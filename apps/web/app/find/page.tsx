@@ -30,6 +30,7 @@ import { FindControls } from "./controls";
 import { AllTimes, DayRibbons, DayTimes, Explanation } from "./day-view";
 import { FindLive } from "./live";
 import "./find.css";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Find a time · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -144,12 +145,7 @@ export default async function FindPage({
   if (loaded.state === "unavailable") {
     return (
       <Shell>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href={findHref(query)} className={LINK}>
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable href={findHref(query)} linkClassName={LINK} />
       </Shell>
     );
   }

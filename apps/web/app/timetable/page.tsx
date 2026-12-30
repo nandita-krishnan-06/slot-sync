@@ -49,6 +49,7 @@ import { TimetableTabs } from "./tabs";
 import { formatDate, readDay, TimetableNotice } from "./ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 import "./timetable.css";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "Timetable · SlotSync" };
 // Signed-in pages are rendered per request and never cached or shared.
@@ -293,12 +294,7 @@ export default async function TimetablePage({
     return (
       <Shell>
         <h1 className="tt-title">Timetable</h1>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href="/timetable" className={LINK}>
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable href="/timetable" linkClassName={LINK} />
       </Shell>
     );
   }

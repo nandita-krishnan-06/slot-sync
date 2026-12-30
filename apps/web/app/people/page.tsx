@@ -41,6 +41,7 @@ import { PeopleHead, QrIcon } from "./head";
 import { CardLink, PersonPanel } from "./panel";
 import { ProfileBody } from "./profile";
 import { ActionButton, first, Notice, RelationshipActions } from "./ui";
+import { AccountUnavailable } from "@/components/account-unavailable";
 
 export const metadata = { title: "People · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -111,12 +112,7 @@ export default async function PeoplePage({
     return (
       <main className="pp px-4 pt-4 pb-16 sm:px-8 sm:pt-8">
         <h1 className="pp-title">People</h1>
-        <p role="alert">
-          We could not load your account right now.{" "}
-          <Link href="/people" className="pp-link">
-            Try again
-          </Link>
-        </p>
+        <AccountUnavailable href="/people" linkClassName="pp-link" />
       </main>
     );
   }
