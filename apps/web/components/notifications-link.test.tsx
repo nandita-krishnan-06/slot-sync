@@ -52,6 +52,22 @@ describe("NotificationsLink", () => {
     expect(screen.getByTestId("unread-count").textContent).toBe("3");
   });
 
+  it("follows a new count from the server, such as after marking read", () => {
+    const fetchImpl = vi.fn();
+    const { rerender } = render(
+      <NotificationsLink initial={2} fetchImpl={fetchImpl} />,
+    );
+    rerender(<NotificationsLink initial={0} fetchImpl={fetchImpl} />);
+    expect(
+      screen.getByRole("link", { name: "Notifications, none unread" }),
+    ).toBeTruthy();
+    // A count that could not be loaded keeps the one shown.
+    rerender(<NotificationsLink initial={null} fetchImpl={fetchImpl} />);
+    expect(
+      screen.getByRole("link", { name: "Notifications, none unread" }),
+    ).toBeTruthy();
+  });
+
   it("shows no badge at zero, or when the count could not be loaded", () => {
     render(<NotificationsLink initial={null} fetchImpl={vi.fn()} />);
     expect(

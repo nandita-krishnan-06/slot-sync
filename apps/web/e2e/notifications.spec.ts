@@ -42,6 +42,13 @@ test("friend requests notify, preferences stop them, and a block removes them", 
   );
   await expect(item).toContainText("No longer pending.");
   await expect(item).not.toContainText("Unread:");
+  // Grouped under the day it arrived, and the header count follows at once.
+  await expect(
+    ravi.page.getByRole("heading", { name: "Today", level: 3 }),
+  ).toBeVisible();
+  await expect(
+    ravi.page.getByRole("link", { name: "Notifications, none unread" }),
+  ).toBeVisible();
 
   // Asha hears that it was accepted, and opening it marks it read.
   await asha.page.goto("/home");
