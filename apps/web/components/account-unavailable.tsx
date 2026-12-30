@@ -7,16 +7,35 @@ import { useEffect, useState } from "react";
  * Shown when a page could not load the signed-in account from the API.
  *
  * The API runs on Render's free plan, which puts it to sleep after 15
- * minutes without traffic. Waking it takes about 25 to 60 seconds, but each
- * page request gives up after 8 seconds. So instead of an error straight
- * away, this says the server is waking up and quietly reloads the page's
- * data every few seconds. The first try already started the wake-up, so
- * one of the next tries usually succeeds, and this component disappears
- * along with the rest of the error state. Only after about 90 seconds does
- * it fall back to the plain error with a Try again link.
+ * minutes without traffic. Waking it takes about 25 to 60 seconds. Pages
+ * call the API from Vercel's servers, and Render answers those calls with an
+ * instant 502 while the API sleeps, without waking it (seen 2026-12-30). A
+ * request from the visitor's own browser does wake it. So this sends one,
+ * says the server is waking up, and reloads the page's data every few
+ * seconds until a try succeeds and this component disappears along with
+ * the rest of the error state. Only after about 90 seconds does it fall
+ * back to the plain error with a Try again link.
  */
 export const RETRY_MS = 6000;
 export const MAX_RETRIES = 15;
+
+/**
+ * Asks for the public health check and ignores the answer. No token, cookie
+ * or page address is sent, and "no-cors" means no CORS setup is needed.
+ */
+async function wakeApi(): Promise<void> {
+  try {
+    const base = process.env.NEXT_PUBLIC_API_BASE_URL;
+    await fetch(new URL("/api/v1/health", base), {
+      mode: "no-cors",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      cache: "no-store",
+    });
+  } catch {
+    // The reloads below decide what to show, not this request.
+  }
+}
 
 export function AccountUnavailable({
   href,
@@ -29,6 +48,10 @@ export function AccountUnavailable({
   const router = useRouter();
   const [tries, setTries] = useState(0);
   const waking = tries < MAX_RETRIES;
+
+  useEffect(() => {
+    void wakeApi();
+  }, []);
 
   useEffect(() => {
     if (!waking) return;
