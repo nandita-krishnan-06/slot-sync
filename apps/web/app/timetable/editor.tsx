@@ -1,8 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useRef, useState, useTransition } from "react";
-import { DANGER, PRIMARY, SECONDARY } from "@/app/people/ui";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import {
   FLAG_TEXT,
   toImportedDrafts,
@@ -40,6 +46,91 @@ type NewClass = {
  * not one: classrooms are optional and an empty box already shows it. */
 const reviewFlags = (row: DraftClass): Flag[] =>
   (row.flags ?? []).filter((flag) => flag !== "classroom_missing");
+
+/** A few words for a class's block; the dialog explains each in full. */
+const SHORT_FLAG: Record<Flag, string> = {
+  low_confidence: "hard to read",
+  time_inferred: "time guessed",
+  merged_span: "end time",
+  unusual_time: "unusual time",
+  overlap: "overlap",
+  duplicate: "duplicate",
+  subject_missing: "no subject",
+  batch_split: "split slot",
+  classroom_missing: "no room",
+};
+
+/**
+ * One class opened from the week (decision 127): a native modal dialog,
+ * so focus moves in and Escape closes it. The edits apply as they are
+ * typed, like the rest of the list; nothing is saved until Save.
+ */
+function ClassDialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (typeof dialog.showModal === "function" && !dialog.open)
+      dialog.showModal();
+    else dialog.setAttribute("open", "");
+    const handle = () => onClose();
+    dialog.addEventListener("close", handle);
+    return () => {
+      dialog.removeEventListener("close", handle);
+      if (dialog.open && typeof dialog.close === "function") dialog.close();
+    };
+  }, [onClose]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="ed-dialog-title"
+      className="tt-sheet"
+      onClick={(event) => {
+        const dialog = event.currentTarget;
+        if (event.target !== dialog) return;
+        const box = dialog.getBoundingClientRect();
+        const inside =
+          event.clientX >= box.left &&
+          event.clientX <= box.right &&
+          event.clientY >= box.top &&
+          event.clientY <= box.bottom;
+        if (!inside) onClose();
+      }}
+    >
+      <div className="tt-sheet-head">
+        <h2 id="ed-dialog-title">{title}</h2>
+        <button
+          type="button"
+          className="tt-sheet-close"
+          aria-label="Close"
+          onClick={onClose}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <div className="tt-sheet-body">{children}</div>
+    </dialog>
+  );
+}
 
 const EMPTY: NewClass = {
   days: [],
@@ -90,6 +181,38 @@ export function TimetableEditor({
     (row) => reviewFlags(row).length > 0,
   ).length;
   const [importNote, setImportNote] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const closeDialog = useCallback(() => setOpenKey(null), []);
+  const openIndex = rows.findIndex((row) => row.key === openKey);
+  const openRow =
+    openIndex >= 0 ? { row: rows[openIndex], index: openIndex } : null;
+  // The week as days of classes in time order; numbers stay the list's.
+  const days = useMemo(() => {
+    const byDay = new Map<number, { row: DraftClass; index: number }[]>();
+    rows.forEach((row, index) => {
+      byDay.set(row.weekday, [
+        ...(byDay.get(row.weekday) ?? []),
+        { row, index },
+      ]);
+    });
+    return [...byDay.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([weekday, items]) => ({
+        weekday,
+        items: items.sort((a, b) => a.row.start.localeCompare(b.row.start)),
+      }));
+  }, [rows]);
+
+  /** "All look right" for one day (decision 127): clears its import flags. */
+  function acceptDay(weekday: number) {
+    setRows((current) =>
+      current.map((row) =>
+        row.weekday === weekday && reviewFlags(row).length > 0
+          ? { ...row, flags: [] }
+          : row,
+      ),
+    );
+  }
 
   function newKey() {
     nextKey.current += 1;
@@ -150,7 +273,7 @@ export function TimetableEditor({
     setFormError(null);
     if (uncheckedRows > 0) {
       setFormError(
-        "Check the highlighted imported classes and press \u201cLooks right\u201d on each before saving. Nothing has been saved yet.",
+        "Check the marked imported classes first: press \u201cAll look right\u201d on a day, or open a class and press \u201cLooks right\u201d. Nothing has been saved yet.",
       );
       summaryRef.current?.focus();
       return;
@@ -177,6 +300,147 @@ export function TimetableEditor({
 
   const describe = (row: DraftClass) =>
     `${weekdayName(row.weekday)} ${row.start}–${row.end} ${row.subject}`.trim();
+
+  /** One class's fields, in the dialog that opens from its block. */
+  function rowEditor(row: DraftClass, index: number) {
+    const n = index + 1;
+    const problems = rowProblems(row);
+    const clashes = (conflicts.get(index) ?? []).map((other) =>
+      describe(rows[other]),
+    );
+    const flagged = problems.length > 0 || clashes.length > 0;
+    const checks = reviewFlags(row);
+    const noteId = `row-note-${row.key}`;
+    const checkId = `row-check-${row.key}`;
+    const describedBy =
+      [flagged ? noteId : null, checks.length > 0 ? checkId : null]
+        .filter(Boolean)
+        .join(" ") || undefined;
+    return (
+      <div className="ed-form">
+        {checks.length > 0 && (
+          <div id={checkId} className="ed-check" data-testid="import-check">
+            <p className="font-semibold">Imported: please check</p>
+            <ul className="list-disc pl-5">
+              {checks.map((flag) => (
+                <li key={flag}>{FLAG_TEXT[flag]}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {flagged && (
+          <ul id={noteId} className="ed-problems">
+            {problems.map((problem) => (
+              <li key={problem}>{problem}</li>
+            ))}
+            {clashes.map((clash) => (
+              <li key={clash}>Overlaps with {clash}.</li>
+            ))}
+          </ul>
+        )}
+        <div className="ed-fields">
+          <label>
+            <span>Day</span>
+            <select
+              aria-label={`Day for class ${n}`}
+              aria-describedby={describedBy}
+              value={row.weekday}
+              onChange={(e) =>
+                updateRow(row.key, { weekday: Number(e.target.value) })
+              }
+              className={INPUT}
+            >
+              {WEEKDAYS.map((day, i) => (
+                <option key={day} value={i + 1}>
+                  {day}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Starts</span>
+            <input
+              type="time"
+              step={300}
+              aria-label={`Start time for class ${n}`}
+              value={row.start}
+              onChange={(e) => updateRow(row.key, { start: e.target.value })}
+              className={INPUT}
+            />
+          </label>
+          <label>
+            <span>Ends</span>
+            <input
+              type="time"
+              step={300}
+              aria-label={`End time for class ${n}`}
+              value={row.end === "24:00" ? "23:59" : row.end}
+              onChange={(e) => updateRow(row.key, { end: e.target.value })}
+              className={INPUT}
+            />
+          </label>
+          <label className="ed-wide">
+            <span>Subject</span>
+            <input
+              type="text"
+              maxLength={SUBJECT_MAX}
+              aria-label={`Subject for class ${n}`}
+              value={row.subject}
+              onChange={(e) => updateRow(row.key, { subject: e.target.value })}
+              className={INPUT}
+            />
+          </label>
+          <label className="ed-wide">
+            <span>Classroom</span>
+            <input
+              type="text"
+              maxLength={CLASSROOM_MAX}
+              aria-label={`Classroom for class ${n}`}
+              value={row.classroom}
+              onChange={(e) =>
+                updateRow(row.key, { classroom: e.target.value })
+              }
+              className={INPUT}
+            />
+          </label>
+        </div>
+        <div className="ed-actions">
+          {checks.length > 0 ? (
+            <button
+              type="button"
+              aria-label={`Class ${n} looks right`}
+              onClick={() => {
+                updateRow(row.key, { flags: [] });
+                setOpenKey(null);
+              }}
+              className="tt-primary"
+            >
+              Looks right
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setOpenKey(null)}
+              className="tt-primary"
+            >
+              Done
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={`Remove class ${n}`}
+            onClick={() => {
+              setRows((current) => current.filter((r) => r.key !== row.key));
+              setOpenKey(null);
+            }}
+            className="tt-danger"
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -218,17 +482,112 @@ export function TimetableEditor({
         onImport={importClasses}
       />
 
-      <section aria-labelledby="add-heading" className="space-y-3">
+      <section aria-labelledby="week-heading" className="space-y-3">
+        <h2 id="week-heading" className={HEADING}>
+          Your week
+        </h2>
+        {rows.length === 0 ? (
+          <p className="text-ink-quiet">
+            No classes. If you genuinely have none this semester, save and
+            confirm an empty timetable.
+          </p>
+        ) : (
+          <div className="ed-week">
+            {days.map(({ weekday, items }) => {
+              const toCheck = items.filter(
+                ({ row }) => reviewFlags(row).length > 0,
+              ).length;
+              const name = weekdayName(weekday);
+              return (
+                <section
+                  key={weekday}
+                  className="ed-day"
+                  aria-labelledby={`ed-day-${weekday}`}
+                >
+                  <div className="ed-day-head">
+                    <h3 id={`ed-day-${weekday}`}>{name}</h3>
+                    {toCheck > 0 && (
+                      <>
+                        <span className="ed-badge">{toCheck} to check</span>
+                        <button
+                          type="button"
+                          className="ed-all-right"
+                          onClick={() => acceptDay(weekday)}
+                        >
+                          All look right{" "}
+                          <span className="sr-only">on {name}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  <ol className="ed-classes" data-testid="editor-rows">
+                    {items.map(({ row, index }) => {
+                      const problems = rowProblems(row);
+                      const clashes = conflicts.get(index) ?? [];
+                      const checks = reviewFlags(row);
+                      const state =
+                        problems.length > 0 || clashes.length > 0
+                          ? "problem"
+                          : checks.length > 0
+                            ? "check"
+                            : undefined;
+                      return (
+                        <li key={row.key}>
+                          <button
+                            type="button"
+                            className="ed-class"
+                            data-state={state}
+                            data-testid="editor-row"
+                            onClick={() => setOpenKey(row.key)}
+                          >
+                            <span className="ed-time">
+                              {row.start || "--:--"}–{row.end || "--:--"}
+                            </span>{" "}
+                            <strong>{row.subject || "No subject"}</strong>{" "}
+                            {row.classroom && <span>{row.classroom}</span>}{" "}
+                            {state && (
+                              <span className="ed-state">
+                                {state === "problem"
+                                  ? clashes.length > 0
+                                    ? "Overlaps another class"
+                                    : problems[0]
+                                  : `Check: ${checks.map((f) => SHORT_FLAG[f]).join(", ")}`}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {openRow && (
+        <ClassDialog
+          key={openRow.row.key}
+          title={describe(openRow.row) || "Class"}
+          onClose={closeDialog}
+        >
+          {rowEditor(openRow.row, openRow.index)}
+        </ClassDialog>
+      )}
+
+      <section aria-labelledby="add-heading" className="ed-add">
         <h2 id="add-heading" className={HEADING}>
           Add a class
         </h2>
-        <fieldset className="space-y-1">
-          <legend className="font-medium">Days</legend>
-          <div className="flex flex-wrap gap-3">
+        <fieldset className="space-y-2">
+          <legend className="font-semibold">Days</legend>
+          <div className="ed-chips">
             {WEEKDAYS.map((day, index) => (
-              <label key={day} className="flex items-center gap-1">
+              <label key={day} className="ed-chip">
                 <input
                   type="checkbox"
+                  aria-label={day}
                   checked={adding.days.includes(index + 1)}
                   onChange={(e) =>
                     setAdding((current) => ({
@@ -239,14 +598,14 @@ export function TimetableEditor({
                     }))
                   }
                 />
-                {day}
+                <span aria-hidden="true">{day.slice(0, 3)}</span>
               </label>
             ))}
           </div>
         </fieldset>
-        <div className="flex flex-wrap gap-4">
-          <label className="flex flex-col">
-            <span className="font-medium">Starts</span>
+        <div className="ed-fields">
+          <label>
+            <span>Starts</span>
             <input
               type="time"
               step={300}
@@ -257,8 +616,8 @@ export function TimetableEditor({
               className={INPUT}
             />
           </label>
-          <label className="flex flex-col">
-            <span className="font-medium">Ends</span>
+          <label>
+            <span>Ends</span>
             <input
               type="time"
               step={300}
@@ -269,8 +628,8 @@ export function TimetableEditor({
               className={INPUT}
             />
           </label>
-          <label className="flex flex-col">
-            <span className="font-medium">Subject</span>
+          <label className="ed-wide">
+            <span>Subject</span>
             <input
               type="text"
               maxLength={SUBJECT_MAX}
@@ -284,8 +643,8 @@ export function TimetableEditor({
               className={INPUT}
             />
           </label>
-          <label className="flex flex-col">
-            <span className="font-medium">Classroom (optional)</span>
+          <label className="ed-wide">
+            <span>Classroom (optional)</span>
             <input
               type="text"
               maxLength={CLASSROOM_MAX}
@@ -307,179 +666,17 @@ export function TimetableEditor({
             ))}
           </ul>
         )}
-        <button type="button" onClick={addClass} className={SECONDARY}>
+        <button type="button" onClick={addClass} className="tt-primary">
           Add class
         </button>
       </section>
 
-      <section aria-labelledby="week-heading" className="space-y-3">
-        <h2 id="week-heading" className={HEADING}>
-          Your week
-        </h2>
-        {rows.length === 0 ? (
-          <p className="text-ink-quiet">
-            No classes. If you genuinely have none this semester, save and
-            confirm an empty timetable.
-          </p>
-        ) : (
-          <ol className="space-y-3" data-testid="editor-rows">
-            {rows.map((row, index) => {
-              const n = index + 1;
-              const problems = rowProblems(row);
-              const clashes = (conflicts.get(index) ?? []).map((other) =>
-                describe(rows[other]),
-              );
-              const flagged = problems.length > 0 || clashes.length > 0;
-              const checks = reviewFlags(row);
-              const noteId = `row-note-${row.key}`;
-              const checkId = `row-check-${row.key}`;
-              const describedBy =
-                [flagged ? noteId : null, checks.length > 0 ? checkId : null]
-                  .filter(Boolean)
-                  .join(" ") || undefined;
-              return (
-                <li
-                  key={row.key}
-                  className={`space-y-2 rounded-control border p-3 ${
-                    flagged
-                      ? "border-danger bg-danger-surface"
-                      : checks.length > 0
-                        ? "border-warning bg-warning-surface"
-                        : "border-line bg-raised"
-                  }`}
-                  data-testid="editor-row"
-                >
-                  <div className="flex flex-wrap items-end gap-3">
-                    <label className="flex flex-col">
-                      <span className="text-sm">Day</span>
-                      <select
-                        aria-label={`Day for class ${n}`}
-                        aria-describedby={describedBy}
-                        value={row.weekday}
-                        onChange={(e) =>
-                          updateRow(row.key, {
-                            weekday: Number(e.target.value),
-                          })
-                        }
-                        className={INPUT}
-                      >
-                        {WEEKDAYS.map((day, i) => (
-                          <option key={day} value={i + 1}>
-                            {day}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="flex flex-col">
-                      <span className="text-sm">Starts</span>
-                      <input
-                        type="time"
-                        step={300}
-                        aria-label={`Start time for class ${n}`}
-                        value={row.start}
-                        onChange={(e) =>
-                          updateRow(row.key, { start: e.target.value })
-                        }
-                        className={INPUT}
-                      />
-                    </label>
-                    <label className="flex flex-col">
-                      <span className="text-sm">Ends</span>
-                      <input
-                        type="time"
-                        step={300}
-                        aria-label={`End time for class ${n}`}
-                        value={row.end === "24:00" ? "23:59" : row.end}
-                        onChange={(e) =>
-                          updateRow(row.key, { end: e.target.value })
-                        }
-                        className={INPUT}
-                      />
-                    </label>
-                    <label className="flex flex-col">
-                      <span className="text-sm">Subject</span>
-                      <input
-                        type="text"
-                        maxLength={SUBJECT_MAX}
-                        aria-label={`Subject for class ${n}`}
-                        value={row.subject}
-                        onChange={(e) =>
-                          updateRow(row.key, { subject: e.target.value })
-                        }
-                        className={INPUT}
-                      />
-                    </label>
-                    <label className="flex flex-col">
-                      <span className="text-sm">Classroom</span>
-                      <input
-                        type="text"
-                        maxLength={CLASSROOM_MAX}
-                        aria-label={`Classroom for class ${n}`}
-                        value={row.classroom}
-                        onChange={(e) =>
-                          updateRow(row.key, { classroom: e.target.value })
-                        }
-                        className={INPUT}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      aria-label={`Remove class ${n}`}
-                      onClick={() =>
-                        setRows((current) =>
-                          current.filter((r) => r.key !== row.key),
-                        )
-                      }
-                      className={DANGER}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                  {checks.length > 0 && (
-                    <div
-                      id={checkId}
-                      className="space-y-1 text-ink"
-                      data-testid="import-check"
-                    >
-                      <p className="font-medium">Imported: please check</p>
-                      <ul className="list-disc pl-5">
-                        {checks.map((flag) => (
-                          <li key={flag}>{FLAG_TEXT[flag]}</li>
-                        ))}
-                      </ul>
-                      <button
-                        type="button"
-                        aria-label={`Class ${n} looks right`}
-                        onClick={() => updateRow(row.key, { flags: [] })}
-                        className={SECONDARY}
-                      >
-                        Looks right
-                      </button>
-                    </div>
-                  )}
-                  {flagged && (
-                    <ul id={noteId} className="list-disc pl-5 text-danger">
-                      {problems.map((problem) => (
-                        <li key={problem}>{problem}</li>
-                      ))}
-                      {clashes.map((clash) => (
-                        <li key={clash}>Overlaps with {clash}.</li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="ed-savebar">
         <button
           type="button"
           disabled={pending}
           onClick={() => save(false)}
-          className={SECONDARY}
+          className="tt-secondary"
         >
           {pending ? "Saving…" : "Save"}
         </button>
@@ -487,13 +684,10 @@ export function TimetableEditor({
           type="button"
           disabled={pending}
           onClick={() => save(true)}
-          className={PRIMARY}
+          className="tt-primary"
         >
           Save and confirm complete
         </button>
-        <Link href="/timetable" className={SECONDARY}>
-          Cancel
-        </Link>
       </div>
     </div>
   );

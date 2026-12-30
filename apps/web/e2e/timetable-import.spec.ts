@@ -54,13 +54,22 @@ test("a student imports classes from pasted text and a screenshot", async ({
   await expect(page.getByTestId("editor-summary")).toContainText(
     "3 classes · 1 imported class to check",
   );
-  await expect(page.getByTestId("import-check")).toContainText(
+  // The week marks the guess; opening the class explains it.
+  await page.getByTestId("editor-row").filter({ hasText: "Lab" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByTestId("import-check")).toContainText(
     "The time was guessed",
   );
-  await expect(page.getByLabel("Start time for class 3")).toHaveValue("13:00");
+  await expect(dialog.getByLabel("Start time for class 3")).toHaveValue(
+    "13:00",
+  );
+  await dialog.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByTestId("editor-error")).toContainText("Looks right");
-  await page.getByRole("button", { name: "Class 3 looks right" }).click();
+  await expect(page.getByTestId("editor-error")).toContainText(
+    "All look right",
+  );
+  // One press accepts the day's guesses (decision 127).
+  await page.getByRole("button", { name: "All look right on Tuesday" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("notice")).toHaveText("Timetable saved.");
   await expect(page.getByTestId("readiness")).toContainText("Not confirmed");
@@ -91,9 +100,14 @@ test("a student imports classes from pasted text and a screenshot", async ({
   );
   await panel.getByRole("button", { name: "Replace my week" }).click();
   await expect(page.getByTestId("editor-summary")).toHaveText("5 classes");
+  await page
+    .getByTestId("editor-row")
+    .filter({ hasText: "Electronics Lab" })
+    .click();
   await expect(page.getByLabel("Subject for class 4")).toHaveValue(
     "Electronics Lab",
   );
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Save and confirm complete" }).click();
   await expect(page.getByTestId("notice")).toHaveText(
     "Timetable saved and confirmed as complete.",

@@ -645,7 +645,6 @@ export default async function TimetablePage({
       {editing ? (
         <section aria-labelledby="edit-heading" className="tt-card">
           <div className="tt-row">
-            <h2 id="edit-heading">Edit classes as a list</h2>
             <Link href="/timetable" className="tt-round-wide">
               <svg
                 width="18"
@@ -663,6 +662,9 @@ export default async function TimetablePage({
               Back to the week
             </Link>
           </div>
+          <h2 id="edit-heading" className="ed-title">
+            Edit as a list
+          </h2>
           <TimetableEditor
             semesterId={semester.id}
             baseVersion={semester.version}

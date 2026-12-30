@@ -8,7 +8,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { FOCUS, PRIMARY, SECONDARY } from "@/app/people/ui";
 import {
   checkImageFile,
   importError,
@@ -78,6 +77,7 @@ export function ImportPanel({
   const [state, setState] = useState<State>({ step: "idle" });
   const [text, setText] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
   const statusRef = useRef<HTMLDivElement>(null);
   const ids = useId();
   const router = useRouter();
@@ -244,6 +244,7 @@ export function ImportPanel({
     setState({ step: "idle" });
     setText("");
     if (fileRef.current) fileRef.current.value = "";
+    setFileName(null);
   }
 
   const proposal = state.step === "read" ? state.proposal : null;
@@ -251,36 +252,50 @@ export function ImportPanel({
   const toCheck = proposal?.classes.filter(needsCheck).length ?? 0;
 
   return (
-    <section aria-labelledby={`${ids}-heading`} className="space-y-4">
+    <section aria-labelledby={`${ids}-heading`} className="ed-import">
       <div className="space-y-1">
         <h2 id={`${ids}-heading`} className={HEADING}>
           {imagesOffered
             ? "Import from an image or pasted text"
             : "Import from pasted text"}
         </h2>
-        <p className="text-ink-quiet">
+        <p className={HINT}>
           SlotSync reads the classes and shows them below as unsaved changes for
           you to check. The image or text is not stored.
         </p>
       </div>
 
-      <div
-        className={imagesOffered ? "grid gap-4 md:grid-cols-2" : "space-y-4"}
-      >
+      <div className="ed-import-ways">
         {imagesOffered ? (
-          <div className="space-y-2">
-            <label htmlFor={`${ids}-file`} className={LABEL}>
-              Photo or screenshot (PNG, JPEG or WebP, up to 8 MB)
+          <div className="ed-way">
+            <label htmlFor={`${ids}-file`} className="ed-file">
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="15" rx="3" />
+                <circle cx="12" cy="12.5" r="3.5" />
+                <path d="M8 5l1.5-2h5L16 5" />
+              </svg>
+              <strong>{fileName ?? "Choose a photo or screenshot"}</strong>
+              <span>Photo or screenshot (PNG, JPEG or WebP, up to 8 MB)</span>
+              <input
+                id={`${ids}-file`}
+                ref={fileRef}
+                type="file"
+                accept={IMAGE_TYPES.join(",")}
+                disabled={busy}
+                aria-describedby={`${ids}-file-hint`}
+                onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
+              />
             </label>
-            <input
-              id={`${ids}-file`}
-              ref={fileRef}
-              type="file"
-              accept={IMAGE_TYPES.join(",")}
-              disabled={busy}
-              aria-describedby={`${ids}-file-hint`}
-              className={`block max-w-full ${FOCUS}`}
-            />
             <p id={`${ids}-file-hint`} className={HINT}>
               {browserReader === false
                 ? "The image is read on SlotSync's server and not kept."
@@ -290,7 +305,7 @@ export function ImportPanel({
               type="button"
               onClick={readSelectedImage}
               disabled={busy}
-              className={SECONDARY}
+              className="tt-primary"
             >
               Read image
             </button>
@@ -302,7 +317,7 @@ export function ImportPanel({
             here instead.
           </p>
         )}
-        <div className="space-y-2">
+        <div className="ed-way">
           <label htmlFor={`${ids}-text`} className={LABEL}>
             {imagesOffered ? "Or paste your timetable" : "Paste your timetable"}
           </label>
@@ -324,7 +339,7 @@ export function ImportPanel({
             type="button"
             onClick={readText}
             disabled={busy}
-            className={SECONDARY}
+            className="tt-secondary"
           >
             Read text
           </button>
@@ -380,7 +395,7 @@ export function ImportPanel({
               <button
                 type="button"
                 onClick={() => apply("add")}
-                className={PRIMARY}
+                className="tt-primary"
               >
                 {hasRows ? "Add to my week" : "Use these classes"}
               </button>
@@ -388,7 +403,7 @@ export function ImportPanel({
                 <button
                   type="button"
                   onClick={() => apply("replace")}
-                  className={SECONDARY}
+                  className="tt-secondary"
                 >
                   Replace my week
                 </button>
@@ -396,7 +411,7 @@ export function ImportPanel({
               <button
                 type="button"
                 onClick={() => setState({ step: "idle" })}
-                className={SECONDARY}
+                className="tt-secondary"
               >
                 Discard
               </button>

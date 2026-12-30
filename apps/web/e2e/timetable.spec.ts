@@ -63,6 +63,7 @@ test("a student enters, confirms and edits a weekly timetable", async ({
   await expect(page.getByTestId("editor-error")).toContainText(
     "Nothing has been saved yet",
   );
+  await page.getByTestId("editor-row").filter({ hasText: "Lab" }).click();
   await page.getByRole("button", { name: "Remove class 4" }).click();
   await expect(page.getByTestId("editor-summary")).toHaveText("3 classes");
   await page.getByRole("button", { name: "Save and confirm complete" }).click();
@@ -75,7 +76,13 @@ test("a student enters, confirms and edits a weekly timetable", async ({
 
   // A subject-only edit keeps readiness (AC-30).
   await page.getByRole("link", { name: "Edit as a list" }).click();
+  await page
+    .getByTestId("editor-row")
+    .filter({ hasText: "Physics" })
+    .first()
+    .click();
   await page.getByLabel("Subject for class 1").fill("Physics II");
+  await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("notice")).toHaveText("Timetable saved.");
   await expect(page.getByTestId("readiness")).toContainText(
@@ -84,8 +91,10 @@ test("a student enters, confirms and edits a weekly timetable", async ({
 
   // Moving a class invalidates readiness until it is confirmed again.
   await page.getByRole("link", { name: "Edit as a list" }).click();
+  await page.getByTestId("editor-row").filter({ hasText: "Maths" }).click();
   await page.getByLabel("Start time for class 2").fill("12:00");
   await page.getByLabel("End time for class 2").fill("13:00");
+  await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("notice")).toHaveText("Timetable saved.");
   await expect(page.getByTestId("readiness")).toContainText("Not confirmed");
