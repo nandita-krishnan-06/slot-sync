@@ -27,6 +27,12 @@ export function NotificationsLink({
   className?: string;
 }) {
   const [count, setCount] = useState(initial ?? 0);
+  // A fresh server render (after marking read, say) brings a new count.
+  const [shown, setShown] = useState(initial);
+  if (initial !== shown) {
+    setShown(initial);
+    if (initial !== null) setCount(initial);
+  }
   const fetchRef = useRef(fetchImpl);
   const latest = useRef(0);
 

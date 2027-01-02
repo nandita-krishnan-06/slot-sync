@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { publicEnv } from "@/lib/env";
 import {
@@ -57,6 +58,8 @@ export async function markReadAction(formData: FormData) {
   if (!isNotificationId(id) || !accessToken) failed(null, PAGE);
   const result = await markRead(publicEnv().apiBaseUrl, accessToken, id);
   if (!result.ok) failed(result, PAGE);
+  // Re-render the header too, so its unread count drops at once.
+  revalidatePath(PAGE);
   redirect(PAGE);
 }
 
@@ -67,6 +70,7 @@ export async function markAllReadAction(formData: FormData) {
   if (!isNotificationId(upTo) || !accessToken) failed(null, PAGE);
   const result = await markAllRead(publicEnv().apiBaseUrl, accessToken, upTo);
   if (!result.ok) failed(result, PAGE);
+  revalidatePath(PAGE);
   redirect(`${PAGE}?notice=all_read`);
 }
 

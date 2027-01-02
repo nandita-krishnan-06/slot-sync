@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   countText,
+  dayGroups,
   isNotificationHref,
   linkLabel,
   listNotifications,
   markAllRead,
   notificationHref,
+  notificationKind,
   parseNotificationPage,
   parsePreferences,
   parseUnreadCount,
@@ -128,6 +130,38 @@ describe("wording", () => {
     expect(whenText("2027-01-11T04:30:00Z", now)).toBe("30 min ago");
     expect(whenText("2027-01-11T03:00:00Z", now)).toBe("2 hours ago");
     expect(whenText("2027-01-08T03:00:00Z", now)).toBe("8 Jan");
+    expect(whenText("2026-12-30T03:00:00Z", now)).toBe("30 Dec 2026");
+  });
+
+  it("groups by day in India Standard Time, newest first", () => {
+    // 05:00 UTC is 10:30 in India.
+    const now = new Date("2027-01-11T05:00:00Z");
+    const at = (id: string, created_at: string) =>
+      ({ id, created_at }) as Notification;
+    const groups = dayGroups(
+      [
+        at("a", "2027-01-11T04:00:00Z"),
+        // 19:00 UTC on the 10th is 00:30 on the 11th in India: still today.
+        at("b", "2027-01-10T19:00:00Z"),
+        at("c", "2027-01-10T10:00:00Z"),
+        at("d", "2027-01-07T10:00:00Z"),
+      ],
+      now,
+    );
+    expect(groups.map((g) => [g.label, g.items.map((i) => i.id)])).toEqual([
+      ["Today", ["a", "b"]],
+      ["Yesterday", ["c"]],
+      ["Thursday, 7 Jan", ["d"]],
+    ]);
+    expect(dayGroups([], now)).toEqual([]);
+  });
+
+  it("picks a picture for each kind of event", () => {
+    expect(notificationKind("friend_request_received")).toBe("request");
+    expect(notificationKind("friend_request_accepted")).toBe("accepted");
+    expect(notificationKind("group_member_removed")).toBe("group");
+    expect(notificationKind("group_ownership_received")).toBe("owner");
+    expect(notificationKind("group_deleted")).toBe("gone");
   });
 });
 

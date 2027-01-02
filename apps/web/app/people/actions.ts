@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { publicEnv } from "@/lib/env";
 import {
@@ -67,7 +68,11 @@ async function act(
   // Return to where the action started: a person's page, the search result
   // on /people, the request lists, or the notifications page.
   if (from === "person") redirect(`/people/${username}?${params}`);
-  if (from === "notifications") redirect(`/notifications?${params}`);
+  if (from === "notifications") {
+    // Answering marks the notification read: re-render the header's count.
+    revalidatePath("/notifications");
+    redirect(`/notifications?${params}`);
+  }
   if (from === "search") params.set("u", username);
   if (from === "requests") params.set("tab", "requests");
   if (from === "panel") params.set("person", username);
