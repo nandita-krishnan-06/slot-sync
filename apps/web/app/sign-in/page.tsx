@@ -4,7 +4,7 @@ import { signIn } from "@/app/auth/actions";
 import { GoogleButton } from "@/app/auth/google-button";
 import { googleClientId } from "@/lib/env";
 import { safeNextPath } from "@/lib/safe-redirect";
-import { Callout, LINK, TITLE } from "@/components/ui";
+import { Callout, TITLE } from "@/components/ui";
 
 export const metadata = { title: "Sign in · SlotSync" };
 
@@ -44,7 +44,7 @@ export default async function SignInPage({
           next={safeNextPath(next)}
           intent="sign-in"
         />
-        <p className="text-center text-sm text-ink-quiet">or use your email</p>
+        <p className="pub-or">or use your email</p>
         <AuthForm
           action={signIn}
           submitLabel="Sign in"
@@ -52,16 +52,13 @@ export default async function SignInPage({
           passwordAutoComplete="current-password"
           next={safeNextPath(next)}
         />
-        <p>
-          <Link href="/forgot-password" className={LINK}>
+        <p className="text-center">
+          <Link href="/forgot-password" className="pub-quiet-link">
             Forgot your password?
           </Link>
         </p>
-        <p>
-          New to SlotSync?{" "}
-          <Link href="/sign-up" className={LINK}>
-            Create an account
-          </Link>
+        <p className="pub-switch">
+          New to SlotSync? <Link href="/sign-up">Create an account</Link>
         </p>
       </div>
     </main>

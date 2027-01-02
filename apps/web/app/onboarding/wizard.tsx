@@ -22,6 +22,80 @@ import {
   type OnboardingDraft,
 } from "./logic";
 import { HEADING, HINT, SECTION, TITLE } from "@/components/ui";
+import "./onboarding.css";
+
+const STEP_LABELS = ["You", "University", "Details", "Finish"];
+
+/** Up to two initials, from the first and last words of the name. */
+function initials(name: string) {
+  const words = name.split(/\s+/).filter(Boolean);
+  if (!words.length) return "?";
+  const last = words.length > 1 ? words[words.length - 1][0] : "";
+  return (words[0][0] + last).toUpperCase();
+}
+
+/**
+ * Where you are in the four steps (Task 037g, approved design): dots on a
+ * line that fills as you go, a tick on each finished step and a soft pulse
+ * on the current one. The visible "Step n of 4" below says it in words.
+ */
+function Stepper({ step }: { step: number }) {
+  return (
+    <ol className="ob-stepper" aria-hidden="true">
+      {STEP_LABELS.map((label, index) => (
+        <li
+          key={label}
+          data-state={
+            index < step ? "done" : index === step ? "current" : "todo"
+          }
+        >
+          <span className="ob-dot">
+            {index < step ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 12l5 5 9-10"
+                  stroke="currentColor"
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : (
+              index + 1
+            )}
+          </span>
+          <span className="ob-label">{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The next few graduation years as one-tap choices; the field takes any. */
+function YearChips({
+  value,
+  onPick,
+}: {
+  value: string;
+  onPick: (year: string) => void;
+}) {
+  const first = new Date().getUTCFullYear();
+  const years = Array.from({ length: 5 }, (_, i) => String(first + i));
+  return (
+    <div className="ob-years" role="group" aria-label="Graduating in">
+      {years.map((year) => (
+        <button
+          key={year}
+          type="button"
+          aria-pressed={value.trim() === year}
+          onClick={() => onPick(year)}
+        >
+          {year}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Field ids per API field, used to move focus to the first problem. */
 const FIELD_IDS: Record<string, string> = {
@@ -99,8 +173,9 @@ export function OnboardingWizard() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <p className="text-sm font-medium text-ink-quiet">
+      <header className="ob-head">
+        <Stepper step={step} />
+        <p className="ob-count">
           Step {step + 1} of {STEPS.length}
         </p>
         <h1
@@ -113,8 +188,9 @@ export function OnboardingWizard() {
       </header>
 
       <form
+        key={step}
         noValidate
-        className="space-y-5"
+        className="ob-step space-y-5"
         onSubmit={(e) => {
           e.preventDefault();
           if (step < STEPS.length - 1) goNext();
@@ -200,6 +276,10 @@ export function OnboardingWizard() {
                 max: graduationYearRange()[1],
               }}
             />
+            <YearChips
+              value={draft.graduationYear}
+              onPick={(graduationYear) => update({ graduationYear })}
+            />
           </>
         ) : null}
 
@@ -209,7 +289,7 @@ export function OnboardingWizard() {
           {formError ? <p className="text-danger">{formError}</p> : null}
         </div>
 
-        <div className="flex gap-3">
+        <div className="ob-nav">
           {step > 0 ? (
             <button type="button" onClick={goBack} className={SECONDARY}>
               Back
@@ -238,8 +318,16 @@ function Review({ draft }: { draft: OnboardingDraft }) {
     ["Department", draft.department.trim() || "Not given"],
     ["Expected graduation year", draft.graduationYear.trim() || "Not given"],
   ];
+  const name = draft.displayName.trim();
   return (
     <div className="space-y-5">
+      <div className="ob-card" aria-hidden="true">
+        <span className="ob-initials">{initials(name)}</span>
+        <span>
+          <strong>{name}</strong>
+          <span>@{normaliseUsername(draft.username)}</span>
+        </span>
+      </div>
       <dl className={`space-y-2 ${SECTION}`}>
         {rows.map(([term, value]) => (
           <div key={term}>
@@ -259,9 +347,8 @@ function Review({ draft }: { draft: OnboardingDraft }) {
           By default, friends and members of your groups can see your full
           academic timetable, including subjects and classrooms. Strangers never
           can. After you finish, you can limit this to free or busy times only,
-          for everyone or for particular friends, in Privacy settings, linked
-          from Home. Personal busy blocks are always private: others only see
-          that you are busy.
+          for everyone or for particular friends, in Settings, Privacy. Personal
+          busy blocks are always private: others only see that you are busy.
         </p>
       </section>
       <p className="text-ink-quiet">

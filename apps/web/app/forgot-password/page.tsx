@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requestPasswordReset } from "@/app/auth/password-actions";
 import { PasswordForm } from "@/app/auth/password-form";
-import { LINK, TITLE } from "@/components/ui";
+import { TITLE } from "@/components/ui";
 
 export const metadata = { title: "Reset your password · SlotSync" };
 
@@ -20,10 +20,8 @@ export default function ForgotPasswordPage() {
           submitLabel="Send reset link"
           pendingLabel="Sending…"
         />
-        <p>
-          <Link href="/sign-in" className={LINK}>
-            Back to sign in
-          </Link>
+        <p className="pub-switch">
+          <Link href="/sign-in">Back to sign in</Link>
         </p>
       </div>
     </main>
