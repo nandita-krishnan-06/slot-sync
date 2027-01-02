@@ -1,13 +1,10 @@
 import Link from "next/link";
-import { CARD, LINK, PRIMARY, first } from "@/app/people/ui";
+import { SettingsHead } from "../head";
+import { first } from "@/app/people/ui";
+import { Choices, type ChoiceOption } from "../choices";
 import { publicEnv } from "@/lib/env";
 import { AUDIENCE_HINT, AUDIENCE_LABEL } from "@/lib/photos";
-import {
-  explain,
-  getPrivacy,
-  LEVEL_LABEL,
-  PHOTO_AUDIENCES,
-} from "@/lib/privacy";
+import { explain, getPrivacy, PHOTO_AUDIENCES } from "@/lib/privacy";
 import { requireProfile } from "@/lib/session";
 import {
   saveDefaultAction,
@@ -15,8 +12,7 @@ import {
   saveOverrideAction,
   savePhotoVisibilityAction,
 } from "./actions";
-import { CHECK, Callout, HEADING, INPUT_INLINE, TITLE } from "@/components/ui";
-import { SubmitButton } from "@/components/ui/submit-button";
+import { Callout } from "@/components/ui";
 
 export const metadata = { title: "Privacy · SlotSync" };
 export const dynamic = "force-dynamic";
@@ -40,7 +36,16 @@ const NOTICES: Record<string, { error: boolean; text: string }> = {
   },
 };
 
-const SELECT = INPUT_INLINE;
+const LEVEL_SHORT = { full: "full", availability: "free or busy" } as const;
+
+/** The three choices for a group or a person: inherit, full, or free/busy. */
+function levelOptions(inherit: string, unrelated = false): ChoiceOption[] {
+  return [
+    { value: "default", title: inherit },
+    { value: "full", title: "Full timetable", disabled: unrelated },
+    { value: "availability", title: "Free or busy", disabled: unrelated },
+  ];
+}
 
 export default async function PrivacyPage({
   searchParams,
@@ -56,274 +61,177 @@ export default async function PrivacyPage({
       : null;
 
   return (
-    <main className="px-5 py-10 sm:py-14">
-      <div className="mx-auto max-w-lg space-y-6">
-        <p>
-          <Link href="/home" className={LINK}>
-            Back to Home
+    <main className="st">
+      <SettingsHead title="Privacy" />
+      {notice && (
+        <Callout tone={notice.error ? "error" : "success"} testId="notice">
+          {notice.text}
+        </Callout>
+      )}
+      <p className="st-lead">
+        Only your friends and people in your groups can see your timetable,
+        never strangers. Choose how much they see. Personal busy blocks are
+        always private: others only see that you are busy. Blocked people see
+        nothing.
+      </p>
+
+      {!privacy || !privacy.ok ? (
+        <p role="alert" className="st-error">
+          We could not load your privacy settings.{" "}
+          <Link href="/settings/privacy" className="pp-link">
+            Try again
           </Link>
         </p>
-        <h1 className={TITLE}>Privacy</h1>
-        {notice && (
-          <Callout tone={notice.error ? "error" : "success"} testId="notice">
-            {notice.text}
-          </Callout>
-        )}
-        <p>
-          Only your friends and people in your groups can see your timetable,
-          never strangers. Choose how much they see. Personal busy blocks are
-          always private: others only see that you are busy. Blocked people see
-          nothing.
-        </p>
+      ) : (
+        <>
+          <section aria-labelledby="default-heading" className="st-section">
+            <h2 id="default-heading" className="st-section-title">
+              Your default
+            </h2>
+            <p className="st-quiet">
+              What friends and groups see unless you choose otherwise.
+            </p>
+            <Choices
+              action={saveDefaultAction}
+              label="Your default"
+              field="default_visibility"
+              current={privacy.value.default_visibility}
+              cards
+              options={[
+                {
+                  value: "full",
+                  title: "Full timetable",
+                  detail:
+                    "When you are free or busy, plus subjects and classrooms. This is the starting setting.",
+                },
+                {
+                  value: "availability",
+                  title: "Availability only",
+                  detail:
+                    "Only when you are free or busy. No subjects or classrooms.",
+                },
+              ]}
+            />
+          </section>
 
-        {!privacy || !privacy.ok ? (
-          <p
-            role="alert"
-            className="rounded-r-control border-l-4 border-danger bg-danger-surface px-4 py-3"
+          <section
+            id="photo"
+            aria-labelledby="photo-heading"
+            className="st-section"
           >
-            We could not load your privacy settings.{" "}
-            <Link href="/settings/privacy" className={LINK}>
-              Try again
-            </Link>
-          </p>
-        ) : (
-          <>
-            <section aria-labelledby="default-heading" className={CARD}>
-              <h2 id="default-heading" className={HEADING}>
-                Your default
-              </h2>
-              <form action={saveDefaultAction} className="space-y-3">
-                <fieldset className="space-y-2">
-                  <legend className="mb-1">
-                    What friends and groups see unless you choose otherwise
-                  </legend>
-                  <label className="flex items-start gap-2">
-                    <input
-                      type="radio"
-                      name="default_visibility"
-                      value="full"
-                      defaultChecked={
-                        privacy.value.default_visibility === "full"
-                      }
-                      className={`mt-1 ${CHECK}`}
-                    />
-                    <span>
-                      <span className="font-medium">Full timetable</span>
-                      <span className="block text-ink-quiet">
-                        When you are free or busy, plus subjects and classrooms.
-                        This is the starting setting.
-                      </span>
-                    </span>
-                  </label>
-                  <label className="flex items-start gap-2">
-                    <input
-                      type="radio"
-                      name="default_visibility"
-                      value="availability"
-                      defaultChecked={
-                        privacy.value.default_visibility === "availability"
-                      }
-                      className={`mt-1 ${CHECK}`}
-                    />
-                    <span>
-                      <span className="font-medium">Availability only</span>
-                      <span className="block text-ink-quiet">
-                        Only when you are free or busy. No subjects or
-                        classrooms.
-                      </span>
-                    </span>
-                  </label>
-                </fieldset>
-                <SubmitButton className={PRIMARY}>Save default</SubmitButton>
-              </form>
-            </section>
+            <h2 id="photo-heading" className="st-section-title">
+              Profile photo
+            </h2>
+            <p className="st-quiet">Who sees your profile photo.</p>
+            <Choices
+              action={savePhotoVisibilityAction}
+              label="Who sees your profile photo"
+              field="photo_visibility"
+              current={privacy.value.photo_visibility}
+              cards
+              options={PHOTO_AUDIENCES.map((audience) => ({
+                value: audience,
+                title: AUDIENCE_LABEL[audience],
+                detail:
+                  AUDIENCE_HINT[audience] +
+                  (audience === "friends"
+                    ? " This is the starting setting."
+                    : ""),
+              }))}
+            />
+            <p className="st-quiet">
+              People you block, or who block you, never see it. Everyone who
+              can&apos;t see it sees the default picture, so they can&apos;t
+              tell you have one.
+            </p>
+          </section>
 
-            <section
-              id="photo"
-              aria-labelledby="photo-heading"
-              className={CARD}
-            >
-              <h2 id="photo-heading" className={HEADING}>
-                Profile photo
-              </h2>
-              <form action={savePhotoVisibilityAction} className="space-y-3">
-                <fieldset className="space-y-2">
-                  <legend className="mb-1">Who sees your profile photo</legend>
-                  {PHOTO_AUDIENCES.map((audience) => (
-                    <label key={audience} className="flex items-start gap-2">
-                      <input
-                        type="radio"
-                        name="photo_visibility"
-                        value={audience}
-                        defaultChecked={
-                          privacy.value.photo_visibility === audience
-                        }
-                        className={`mt-1 ${CHECK}`}
-                      />
-                      <span>
-                        <span className="font-medium">
-                          {AUDIENCE_LABEL[audience]}
-                        </span>
-                        <span className="block text-ink-quiet">
-                          {AUDIENCE_HINT[audience]}
-                          {audience === "friends"
-                            ? " This is the starting setting."
-                            : ""}
-                        </span>
-                      </span>
-                    </label>
-                  ))}
-                </fieldset>
-                <p className="text-ink-quiet">
-                  People you block, or who block you, never see it. Everyone who
-                  can&apos;t see it sees the default picture, so they can&apos;t
-                  tell you have one.
-                </p>
-                <SubmitButton className={PRIMARY}>
-                  Save photo setting
-                </SubmitButton>
-              </form>
-            </section>
+          <section aria-labelledby="groups-heading" className="st-section">
+            <h2 id="groups-heading" className="st-section-title">
+              Groups
+            </h2>
+            <p className="st-quiet">
+              Someone in several of your groups sees the most private of those
+              settings, unless you choose a setting just for them below.
+            </p>
+            {privacy.value.groups.length === 0 ? (
+              <p className="st-quiet">You&apos;re not in any groups.</p>
+            ) : (
+              <ul className="st-rows" data-testid="privacy-groups">
+                {privacy.value.groups.map((group) => (
+                  <li key={group.id} id={`g-${group.id}`} className="st-who">
+                    <strong className="st-who-name">{group.name}</strong>
+                    <Choices
+                      action={saveGroupVisibilityAction}
+                      label={`What ${group.name} sees`}
+                      field="choice"
+                      current={group.visibility ?? "default"}
+                      hidden={{ group: group.id }}
+                      options={levelOptions(
+                        `Default (${LEVEL_SHORT[privacy.value.default_visibility]})`,
+                      )}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-            <section aria-labelledby="groups-heading" className={CARD}>
-              <h2 id="groups-heading" className={HEADING}>
-                Groups
-              </h2>
-              <p className="text-ink-quiet">
-                Someone in several of your groups sees the most private of those
-                settings, unless you choose a setting just for them below.
+          <section aria-labelledby="people-heading" className="st-section">
+            <h2 id="people-heading" className="st-section-title">
+              People
+            </h2>
+            {privacy.value.people.length === 0 ? (
+              <p className="st-quiet">
+                No friends or group members yet. Everyone you add will see your
+                default.
               </p>
-              {privacy.value.groups.length === 0 ? (
-                <p className="text-ink-quiet">You&apos;re not in any groups.</p>
-              ) : (
-                <ul className="space-y-4" data-testid="privacy-groups">
-                  {privacy.value.groups.map((group) => {
-                    const id = `group-${group.id}`;
-                    return (
-                      <li key={group.id} id={`g-${group.id}`}>
-                        <form
-                          action={saveGroupVisibilityAction}
-                          className="flex flex-wrap items-end gap-2"
+            ) : (
+              <ul className="st-rows" data-testid="privacy-people">
+                {privacy.value.people.map((person) => {
+                  const related = person.friend || person.shared_groups > 0;
+                  return (
+                    <li
+                      key={person.username}
+                      id={`u-${person.username}`}
+                      className="st-who"
+                    >
+                      <span className="st-who-name">
+                        <Link
+                          href={`/people/${person.username}`}
+                          className="st-person"
                         >
-                          <input type="hidden" name="group" value={group.id} />
-                          <label htmlFor={id} className="w-full font-medium">
-                            What {group.name} sees
-                          </label>
-                          <select
-                            id={id}
-                            name="choice"
-                            defaultValue={group.visibility ?? "default"}
-                            className={SELECT}
-                          >
-                            <option value="default">
-                              Use my default (
-                              {LEVEL_LABEL[
-                                privacy.value.default_visibility
-                              ].toLowerCase()}
-                              )
-                            </option>
-                            <option value="full">{LEVEL_LABEL.full}</option>
-                            <option value="availability">
-                              {LEVEL_LABEL.availability}
-                            </option>
-                          </select>
-                          <SubmitButton
-                            aria-label={`Save setting for ${group.name}`}
-                            className={PRIMARY}
-                          >
-                            Save
-                          </SubmitButton>
-                        </form>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-
-            <section aria-labelledby="people-heading" className={CARD}>
-              <h2 id="people-heading" className={HEADING}>
-                People
-              </h2>
-              {privacy.value.people.length === 0 ? (
-                <p className="text-ink-quiet">
-                  No friends or group members yet. Everyone you add will see
-                  your default.
-                </p>
-              ) : (
-                <ul className="space-y-4" data-testid="privacy-people">
-                  {privacy.value.people.map((person) => {
-                    const id = `choice-${person.username}`;
-                    const current = person.override ?? "default";
-                    const related = person.friend || person.shared_groups > 0;
-                    return (
-                      <li
-                        key={person.username}
-                        id={`u-${person.username}`}
-                        className="space-y-2"
+                          {person.display_name}
+                        </Link>{" "}
+                        <span className="st-quiet">@{person.username}</span>
+                      </span>
+                      <p
+                        className="st-explain"
+                        data-testid={`explain-${person.username}`}
                       >
-                        <p>
-                          <Link
-                            href={`/people/${person.username}`}
-                            className={`font-medium ${LINK}`}
-                          >
-                            {person.display_name}
-                          </Link>{" "}
-                          <span className="text-ink-quiet">
-                            @{person.username}
-                          </span>
-                        </p>
-                        <p data-testid={`explain-${person.username}`}>
-                          {explain(person)}
-                        </p>
-                        <form
-                          action={saveOverrideAction}
-                          className="flex flex-wrap items-end gap-2"
-                        >
-                          <input
-                            type="hidden"
-                            name="username"
-                            value={person.username}
-                          />
-                          <label htmlFor={id} className="sr-only">
-                            What {person.display_name} sees
-                          </label>
-                          <select
-                            id={id}
-                            name="choice"
-                            defaultValue={current}
-                            className={SELECT}
-                          >
-                            <option value="default">
-                              {person.shared_groups > 0
-                                ? "No setting just for them (use group settings)"
-                                : `Use my default (${LEVEL_LABEL[
-                                    privacy.value.default_visibility
-                                  ].toLowerCase()})`}
-                            </option>
-                            <option value="full" disabled={!related}>
-                              {LEVEL_LABEL.full}
-                            </option>
-                            <option value="availability" disabled={!related}>
-                              {LEVEL_LABEL.availability}
-                            </option>
-                          </select>
-                          <SubmitButton
-                            aria-label={`Save setting for ${person.display_name}`}
-                            className={PRIMARY}
-                          >
-                            Save
-                          </SubmitButton>
-                        </form>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          </>
-        )}
-      </div>
+                        {explain(person)}
+                      </p>
+                      <Choices
+                        action={saveOverrideAction}
+                        label={`What ${person.display_name} sees`}
+                        field="choice"
+                        current={person.override ?? "default"}
+                        hidden={{ username: person.username }}
+                        options={levelOptions(
+                          person.shared_groups > 0
+                            ? "Group settings"
+                            : `Default (${LEVEL_SHORT[privacy.value.default_visibility]})`,
+                          !related,
+                        )}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
     </main>
   );
 }

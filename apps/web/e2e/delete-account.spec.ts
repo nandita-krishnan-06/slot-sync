@@ -20,8 +20,8 @@ test("a student deletes their account and can no longer sign in", async ({
     "You created Solo study.",
   );
 
-  await page.goto("/profile");
-  await page.getByRole("link", { name: "Delete your account" }).click();
+  await page.goto("/settings");
+  await page.getByRole("link", { name: /^Account/ }).click();
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(page.getByTestId("consequences")).toContainText(
     "Solo study has no other members, so it will be deleted.",

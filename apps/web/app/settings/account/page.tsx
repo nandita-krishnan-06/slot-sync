@@ -1,20 +1,12 @@
-import Link from "next/link";
+import { SettingsHead } from "../head";
 import { first } from "@/app/people/ui";
 import { getDeletionPreview } from "@/lib/account";
 import { publicEnv } from "@/lib/env";
 import { requireProfile } from "@/lib/session";
+import { changePassword } from "@/app/auth/password-actions";
+import { PasswordForm } from "@/app/auth/password-form";
 import { deleteAccountAction } from "./actions";
-import {
-  BUTTON_DANGER,
-  Callout,
-  HEADING,
-  HINT,
-  INPUT,
-  LABEL,
-  LINK,
-  SECTION,
-  TITLE,
-} from "@/components/ui";
+import { Callout, HINT, INPUT, LABEL } from "@/components/ui";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 export const metadata = { title: "Account · SlotSync" };
@@ -41,88 +33,96 @@ export default async function AccountPage({
       : null;
 
   return (
-    <main className="px-5 py-10 sm:py-14">
-      <div className="mx-auto max-w-lg space-y-6">
-        <p>
-          <Link href="/profile" className={LINK}>
-            Back to Profile
-          </Link>
+    <main className="st">
+      <SettingsHead title="Account" />
+      <section aria-labelledby="password-heading" className="st-section">
+        <h2 id="password-heading" className="st-section-title">
+          Set or change password
+        </h2>
+        <p className="text-ink-quiet">
+          If you signed up with Google, setting a password lets you also sign in
+          with your email and password.
         </p>
-        <h1 className={TITLE}>Account</h1>
-        {notice && (
-          <Callout tone="error" testId="notice">
-            {notice}
-          </Callout>
-        )}
+        <PasswordForm
+          action={changePassword}
+          mode="new-password"
+          submitLabel="Save password"
+          pendingLabel="Saving…"
+        />
+      </section>
+      {notice && (
+        <Callout tone="error" testId="notice">
+          {notice}
+        </Callout>
+      )}
 
-        {!preview || !preview.ok ? (
-          <p role="alert" className="text-danger">
-            Your account details are unavailable right now. Please try again
-            shortly.
+      {!preview || !preview.ok ? (
+        <p role="alert" className="st-error">
+          Your account details are unavailable right now. Please try again
+          shortly.
+        </p>
+      ) : (
+        <section
+          aria-labelledby="delete-heading"
+          className="st-section st-danger-zone"
+        >
+          <h2 id="delete-heading" className="st-section-title">
+            Delete account
+          </h2>
+          <p>
+            This deletes your account and everything in it straight away. It
+            can&apos;t be undone.
           </p>
-        ) : (
-          <section
-            aria-labelledby="delete-heading"
-            className={`space-y-4 ${SECTION}`}
-          >
-            <h2 id="delete-heading" className={HEADING}>
-              Delete account
-            </h2>
-            <p>
-              This deletes your account and everything in it straight away. It
-              can&apos;t be undone.
-            </p>
-            <ul className="list-disc space-y-1 pl-5" data-testid="consequences">
-              <li>Your profile, photo, timetables and busy blocks.</li>
-              <li>
-                Your friendships, friend requests, blocks and notifications.
+          <ul className="list-disc space-y-1 pl-5" data-testid="consequences">
+            <li>Your profile, photo, timetables and busy blocks.</li>
+            <li>
+              Your friendships, friend requests, blocks and notifications.
+            </li>
+            <li>Your place in every group you&apos;re in.</li>
+            {preview.value.owned_groups.map((group) => (
+              <li key={group.id}>
+                {group.heir ? (
+                  <>
+                    <strong>{group.name}</strong> passes to{" "}
+                    {group.heir.display_name} (@{group.heir.username}), who will
+                    be told they now own it.
+                  </>
+                ) : (
+                  <>
+                    <strong>{group.name}</strong> has no other members, so it
+                    will be deleted.
+                  </>
+                )}
               </li>
-              <li>Your place in every group you&apos;re in.</li>
-              {preview.value.owned_groups.map((group) => (
-                <li key={group.id}>
-                  {group.heir ? (
-                    <>
-                      <strong>{group.name}</strong> passes to{" "}
-                      {group.heir.display_name} (@{group.heir.username}), who
-                      will be told they now own it.
-                    </>
-                  ) : (
-                    <>
-                      <strong>{group.name}</strong> has no other members, so it
-                      will be deleted.
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p className={HINT}>
-              Your username @{preview.value.username} becomes free for anyone to
-              take. You can sign up again with the same email later, as a new
-              account.
-            </p>
-            <form action={deleteAccountAction} className="space-y-3">
-              <label htmlFor="confirm_username" className={LABEL}>
-                Type your username, {preview.value.username}, to confirm
-              </label>
-              <input
-                id="confirm_username"
-                name="confirm_username"
-                type="text"
-                required
-                maxLength={64}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                aria-invalid={code === "mismatch" ? true : undefined}
-                className={INPUT}
-              />
-              <SubmitButton className={BUTTON_DANGER} pendingLabel="Deleting…">
-                Delete my account
-              </SubmitButton>
-            </form>
-          </section>
-        )}
-      </div>
+            ))}
+          </ul>
+          <p className={HINT}>
+            Your username @{preview.value.username} becomes free for anyone to
+            take. You can sign up again with the same email later, as a new
+            account.
+          </p>
+          <form action={deleteAccountAction} className="space-y-3">
+            <label htmlFor="confirm_username" className={LABEL}>
+              Type your username, {preview.value.username}, to confirm
+            </label>
+            <input
+              id="confirm_username"
+              name="confirm_username"
+              type="text"
+              required
+              maxLength={64}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={code === "mismatch" ? true : undefined}
+              className={INPUT}
+            />
+            <SubmitButton className="st-danger" pendingLabel="Deleting…">
+              Delete my account
+            </SubmitButton>
+          </form>
+        </section>
+      )}
     </main>
   );
 }

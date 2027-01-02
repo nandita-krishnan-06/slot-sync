@@ -103,7 +103,7 @@ describe("changePassword", () => {
     supabase.auth.getClaims.mockResolvedValue({ data: null });
     await expect(
       changePassword({}, form({ password: NEW, confirm: NEW })),
-    ).rejects.toThrow("REDIRECT /sign-in?next=/profile");
+    ).rejects.toThrow("REDIRECT /sign-in?next=/settings/account");
     expect(supabase.auth.updateUser).not.toHaveBeenCalled();
   });
 });

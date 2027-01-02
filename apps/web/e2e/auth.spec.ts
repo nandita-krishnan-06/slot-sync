@@ -86,6 +86,8 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   const account = await openAccountMenu(page);
   await account.getByRole("link", { name: "Profile" }).click();
   await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByTestId("username")).toHaveText(`@${username}`);
+  await page.getByRole("link", { name: "Edit profile" }).click();
   await expect(page.getByLabel("Search for your university")).toHaveValue(
     /Indian Institute of Technology Bombay/,
   );
@@ -96,7 +98,10 @@ test("sign up, confirm, onboard, reach Home, sign out, sign back in, edit profil
   await expect(page.getByLabel("Department")).toHaveValue("Computer Science");
   await expect(page.getByTestId("username")).toHaveText(`@${username}`);
 
-  // Change the password on the profile page, then sign in with it.
+  // Change the password in Settings, Account, then sign in with it.
+  await page.goto("/settings");
+  await page.getByRole("link", { name: /^Account/ }).click();
+  await expect(page).toHaveURL(/\/settings\/account$/);
   const changed = "correct-horse-battery-2";
   const passwordSection = page.getByRole("region", {
     name: "Set or change password",

@@ -69,14 +69,14 @@ test("friend requests notify, preferences stop them, and a block removes them", 
   // arrives as a request but not as a notification.
   await ravi.page.goto("/settings/notifications");
   await ravi.page
-    .getByRole("checkbox", { name: "Someone sends me a friend request" })
+    .getByRole("switch", { name: "Someone sends me a friend request" })
     .uncheck();
   await ravi.page.getByRole("button", { name: "Save" }).click();
   await expect(ravi.page.getByTestId("notice")).toHaveText(
     "Notification settings saved.",
   );
   await expect(
-    ravi.page.getByRole("checkbox", {
+    ravi.page.getByRole("switch", {
       name: "Someone sends me a friend request",
     }),
   ).not.toBeChecked();

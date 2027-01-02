@@ -11,8 +11,15 @@ test("privacy default and per-friend settings, with plain explanations", async (
   // Before any friends, the page shows the full-timetable default.
   const account = await openAccountMenu(asha.page);
   await account.getByRole("link", { name: "Settings" }).click();
+  await expect(asha.page).toHaveURL(/\/settings$/);
+  await asha.page
+    .getByRole("link", { name: /^Privacy Friends see your full timetable/ })
+    .click();
   await expect(asha.page).toHaveURL(/\/settings\/privacy$/);
-  await expect(asha.page.getByLabel(/Full timetable/)).toBeChecked();
+  const defaults = asha.page.getByRole("group", { name: "Your default" });
+  await expect(
+    defaults.getByRole("button", { name: /^Full timetable/ }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
     asha.page.getByText("No friends or group members yet."),
   ).toBeVisible();
@@ -32,13 +39,9 @@ test("privacy default and per-friend settings, with plain explanations", async (
     "Ravi Kumar sees your full timetable, including subjects and classrooms, because of your default.",
   );
 
-  // Change the default with the keyboard.
-  await asha.page
-    .getByLabel(/Availability only/)
-    .first()
-    .focus();
+  // Change the default with the keyboard: one press saves it.
+  await defaults.getByRole("button", { name: /^Availability only/ }).focus();
   await asha.page.keyboard.press("Space");
-  await asha.page.getByRole("button", { name: "Save default" }).click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
     "Your default has been saved.",
   );
@@ -47,10 +50,10 @@ test("privacy default and per-friend settings, with plain explanations", async (
   );
 
   // A per-friend choice wins over the default...
-  await asha.page.getByLabel("What Ravi Kumar sees").selectOption("full");
-  await asha.page
-    .getByRole("button", { name: "Save setting for Ravi Kumar" })
-    .click();
+  const forRavi = asha.page.getByRole("group", {
+    name: "What Ravi Kumar sees",
+  });
+  await forRavi.getByRole("button", { name: "Full timetable" }).click();
   await expect(explanation).toHaveText(
     "Ravi Kumar sees your full timetable, including subjects and classrooms, because you chose this for them.",
   );
@@ -73,10 +76,10 @@ test("privacy default and per-friend settings, with plain explanations", async (
   );
 
   // Going back to the default removes the kept setting.
-  await asha.page.getByLabel("What Ravi Kumar sees").selectOption("default");
-  await asha.page
-    .getByRole("button", { name: "Save setting for Ravi Kumar" })
-    .click();
+  await expect(
+    forRavi.getByRole("button", { name: "Full timetable" }),
+  ).toBeDisabled();
+  await forRavi.getByRole("button", { name: /^Default/ }).click();
   await expect(
     asha.page.getByText("No friends or group members yet."),
   ).toBeVisible();

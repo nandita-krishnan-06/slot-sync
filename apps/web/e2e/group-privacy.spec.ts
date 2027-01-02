@@ -42,9 +42,11 @@ test("group visibility applies to members and ends when they leave", async ({
 
   // Ravi is not her friend, yet appears in her privacy list through the group.
   await asha.page.goto("/settings/privacy");
-  await expect(asha.page.getByLabel("What Physics lab sees")).toHaveValue(
-    "availability",
-  );
+  await expect(
+    asha.page
+      .getByRole("group", { name: "What Physics lab sees" })
+      .getByRole("button", { name: "Free or busy" }),
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(asha.page.getByTestId(`explain-${ravi.username}`)).toHaveText(
     "Ravi Kumar sees only when you are free or busy, because of the group you share.",
   );

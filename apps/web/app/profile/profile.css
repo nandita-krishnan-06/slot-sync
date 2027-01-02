@@ -1,0 +1,241 @@
+/*
+ * Your profile (Task 037f, milestone 19 approved design): a banner card
+ * whose colours drift slowly, a large photo, and three tiles. Editing and
+ * the photo open as side sheets (app/people/panel.tsx). Reduced motion and
+ * Motion Off stop the drift through app/globals.css.
+ */
+.pf {
+  display: grid;
+  max-width: 48rem;
+  margin-inline: auto;
+  gap: 1rem;
+  padding: 1.5rem 1.25rem 4rem;
+}
+@media (min-width: 640px) {
+  .pf {
+    padding-top: 2.25rem;
+  }
+}
+
+.pf-card {
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--color-raised);
+  box-shadow:
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 10px 30px -12px rgb(41 51 69 / 0.18);
+  animation: pf-rise var(--duration-soft) var(--ease-soft) both;
+}
+.pf-banner {
+  position: relative;
+  height: 7.5rem;
+  overflow: hidden;
+  background: linear-gradient(
+    120deg,
+    var(--cg-coral),
+    var(--cg-lavender) 55%,
+    var(--cg-blue)
+  );
+}
+.pf-banner i {
+  position: absolute;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 50%;
+  filter: blur(28px);
+  opacity: 0.7;
+}
+.pf-banner i:nth-child(1) {
+  top: -4rem;
+  left: 10%;
+  background: var(--cg-sand);
+  animation: pf-drift 18s ease-in-out infinite;
+}
+.pf-banner i:nth-child(2) {
+  top: -2rem;
+  left: 55%;
+  background: var(--cg-blue);
+  animation: pf-drift 23s ease-in-out infinite reverse;
+}
+.pf-banner i:nth-child(3) {
+  top: 1rem;
+  right: -3rem;
+  background: var(--cg-coral);
+  animation: pf-drift 29s ease-in-out infinite;
+}
+.pf-body {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 0 1.5rem 1.5rem;
+}
+.pf-avatar {
+  margin-top: -3.5rem;
+  border-radius: 999px;
+  box-shadow: 0 0 0 5px var(--color-raised);
+  animation: pf-pop var(--duration-soft) var(--ease-snap) both;
+  animation-delay: 120ms;
+}
+.pf-name {
+  margin-top: 0.625rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.5rem + 1.4vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.pf-line {
+  font-weight: 700;
+  color: var(--color-ink-quiet);
+}
+.pf-quiet {
+  color: var(--color-ink-quiet);
+  font-weight: 600;
+}
+.pf-ink {
+  color: var(--color-ink);
+}
+.pf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+}
+
+.pf-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.pf-fact {
+  display: grid;
+  gap: 0.125rem;
+  border-radius: 1.25rem;
+  background: var(--color-raised);
+  padding: 1rem 1.125rem;
+  box-shadow:
+    inset 0 4px 0 var(--hue, var(--cg-blue)),
+    0 1px 2px rgb(41 51 69 / 0.08),
+    0 10px 30px -12px rgb(41 51 69 / 0.18);
+  animation: pf-rise var(--duration-soft) var(--ease-soft) both;
+  transition:
+    translate var(--duration-snap) var(--ease-snap),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.pf-fact:hover {
+  translate: 0 -2px;
+}
+.pf-fact:active {
+  scale: 0.97;
+}
+.pf-fact:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.pf-fact strong {
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.pf-fact span {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pf-more {
+  display: flex;
+  justify-content: center;
+}
+
+.pf-panel {
+  width: min(32rem, 100%);
+  border-radius: 1.75rem 0 0 1.75rem;
+}
+.pf-sheet {
+  display: grid;
+  gap: 1rem;
+  padding: 1.75rem 1.5rem 2rem;
+}
+.pf-sheet > .pp-secondary {
+  justify-self: start;
+}
+.pf-photo-now {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.pf-photo-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+@keyframes pf-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes pf-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes pf-drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 3rem 1.5rem;
+  }
+}
+
+.pf-picker {
+  display: grid;
+  width: 100%;
+  gap: 0.75rem;
+}
+.pf-file {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  border: 2px dashed var(--color-line);
+  border-radius: 1.25rem;
+  background: var(--color-sheet);
+  padding: 1.25rem 1rem;
+  color: var(--color-ink-quiet);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--duration-quick) var(--ease-fluid),
+    background-color var(--duration-quick) var(--ease-fluid);
+}
+.pf-file:hover {
+  border-color: var(--cg-blue);
+  background: color-mix(in srgb, var(--cg-blue) 14%, var(--color-sheet));
+}
+.pf-file:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.pf-file strong {
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.pf-file > span {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pf-file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pf-photo-form > .pp-primary {
+  justify-self: start;
+}

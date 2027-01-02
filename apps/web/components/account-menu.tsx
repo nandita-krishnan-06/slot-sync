@@ -65,7 +65,7 @@ export function AccountMenu({
             </Link>
           </li>
           <li>
-            <Link href="/settings/privacy" className={ROW}>
+            <Link href="/settings" className={ROW}>
               Settings
             </Link>
           </li>

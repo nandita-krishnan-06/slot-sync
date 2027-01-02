@@ -76,7 +76,7 @@ test("primary navigation on desktop, by keyboard (NAV-01, Task 033c)", async ({
   // which closes once a link is followed.
   const account = await openAccountMenu(page);
   await account.getByRole("link", { name: "Settings" }).click();
-  await expect(page).toHaveURL(/\/settings\/privacy$/);
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(account.getByRole("link", { name: "Profile" })).toBeHidden();
   await openAccountMenu(page);
   await account.getByRole("link", { name: "Profile" }).click();

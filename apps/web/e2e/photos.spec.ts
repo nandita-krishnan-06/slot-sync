@@ -17,7 +17,7 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
   await befriend(asha, ravi);
 
   // No photo yet: the default picture everywhere.
-  await asha.page.goto("/profile");
+  await asha.page.goto("/profile?sheet=photo");
   const section = asha.page.locator("#photo");
   await expect(section.getByTestId("default-avatar")).toBeVisible();
   await expect(asha.page.getByTestId("photo-audience")).toContainText(
@@ -55,8 +55,10 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
 
   // "Everyone": Neha sees it.
   await asha.page.goto("/settings/privacy#photo");
-  await asha.page.getByLabel(/^Everyone/).check();
-  await asha.page.getByRole("button", { name: "Save photo setting" }).click();
+  const photoChoices = asha.page.getByRole("group", {
+    name: "Who sees your profile photo",
+  });
+  await photoChoices.getByRole("button", { name: /^Everyone/ }).click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
     "Photo setting saved.",
   );
@@ -67,8 +69,7 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
   // the "saved" notice below is the new one, not the one left from
   // "Everyone" (otherwise Ravi can look before the save lands).
   await asha.page.goto("/settings/privacy#photo");
-  await asha.page.getByLabel(/^No one/).check();
-  await asha.page.getByRole("button", { name: "Save photo setting" }).click();
+  await photoChoices.getByRole("button", { name: /^No one/ }).click();
   await expect(asha.page.getByTestId("notice")).toHaveText(
     "Photo setting saved.",
   );
@@ -76,7 +77,7 @@ test("upload a profile photo and choose who sees it (Task 033b)", async ({
   await expect(ravi.page.getByTestId("default-avatar")).toBeVisible();
 
   // A file that is not an image is refused with a clear message.
-  await asha.page.goto("/profile");
+  await asha.page.goto("/profile?sheet=photo");
   await asha.page.getByLabel("Choose a photo").setInputFiles({
     name: "notes.png",
     mimeType: "image/png",
