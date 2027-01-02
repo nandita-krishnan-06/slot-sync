@@ -82,6 +82,19 @@ describe("OnboardingWizard", () => {
     );
   });
 
+  it("fills the graduation year with one tap", async () => {
+    render(<OnboardingWizard />);
+    await completeFirstTwoSteps();
+    const year = String(new Date().getUTCFullYear() + 1);
+    const chip = screen.getByRole("button", { name: year });
+    fireEvent.click(chip);
+    expect(
+      (screen.getByLabelText(/Expected graduation year/) as HTMLInputElement)
+        .value,
+    ).toBe(year);
+    expect(chip.getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("sends one request at Finish with the review shown first", async () => {
     actions.finishOnboarding.mockResolvedValue({ ok: false, error: "x" });
     render(<OnboardingWizard />);

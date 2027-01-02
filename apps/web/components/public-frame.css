@@ -1,0 +1,256 @@
+/*
+ * Signed-out pages (Task 037g): the brand panel and the form column, and
+ * larger, rounder fields and buttons for sign-in, sign-up, password reset,
+ * onboarding and invitations. Unlayered, so these rules win over the
+ * shared Tailwind utility classes the forms carry.
+ */
+.pub {
+  display: flex;
+  min-height: 100dvh;
+  flex-wrap: wrap;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.pub-panel {
+  position: relative;
+  display: flex;
+  min-height: 10rem;
+  flex: 1 1 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: #303c50;
+  padding: 1.5rem 1.5rem 1.25rem;
+  color: #f3efe6;
+}
+@media (min-width: 60rem) {
+  .pub-panel {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    flex: 1 1 26rem;
+    padding: 3rem;
+  }
+}
+.pub-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(2px);
+  mix-blend-mode: screen;
+  opacity: 0.7;
+  animation: pub-orbit 7s ease-in-out infinite;
+}
+.pub-orb:nth-child(1) {
+  --dx: 60px;
+  --dy: 40px;
+  top: 14%;
+  left: 12%;
+  width: clamp(7rem, 22vw, 16rem);
+  height: clamp(7rem, 22vw, 16rem);
+  background: #ebaa96;
+}
+.pub-orb:nth-child(2) {
+  --dx: -50px;
+  --dy: 30px;
+  top: 8%;
+  left: 42%;
+  width: clamp(6rem, 18vw, 14rem);
+  height: clamp(6rem, 18vw, 14rem);
+  background: #9eb9df;
+  animation-delay: -2s;
+}
+.pub-orb:nth-child(3) {
+  --dx: 20px;
+  --dy: -50px;
+  top: 34%;
+  left: 26%;
+  width: clamp(5rem, 16vw, 12.5rem);
+  height: clamp(5rem, 16vw, 12.5rem);
+  background: #c2aec8;
+  animation-delay: -4s;
+}
+.pub-line {
+  position: relative;
+  max-width: 30rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.pub-sub {
+  position: relative;
+  max-width: 26rem;
+  margin-top: 0.5rem;
+  color: #c9cdd6;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+@media (min-width: 60rem) {
+  .pub-sub {
+    margin-top: 0.875rem;
+    font-size: 1.0625rem;
+  }
+}
+
+.pub-side {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 30rem;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.75rem 1.25rem 3rem;
+}
+@media (min-width: 60rem) {
+  .pub-side {
+    justify-content: center;
+    padding: 3rem 2rem;
+  }
+}
+.pub-head,
+.pub-main {
+  width: 100%;
+  max-width: 27.5rem;
+}
+.pub-side[data-width="lg"] :is(.pub-head, .pub-main) {
+  max-width: 32rem;
+}
+.pub-brand {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.5rem;
+}
+.pub-brand:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+/* The pages keep their own padding for older layouts; here the column
+   already has it. */
+.pub-main > main {
+  padding: 1.5rem 0 0;
+  animation: pub-step var(--duration-soft) var(--ease-soft) both;
+}
+.pub-main > main > div {
+  max-width: none;
+}
+
+/* Titles, fields and buttons. */
+.pub-main h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.875rem, 1.5rem + 1.4vw, 2.375rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.pub-main
+  :is(
+    input[type="email"],
+    input[type="password"],
+    input[type="text"],
+    input[type="number"],
+    input[type="search"],
+    input:not([type])
+  ) {
+  min-height: 3.25rem;
+  border-width: 1.5px;
+  border-color: var(--color-line);
+  border-radius: 0.875rem;
+  background: var(--color-paper);
+  padding-inline: 1rem;
+  font-size: 1rem;
+}
+.pub-main form button[type="submit"]:not(.pub-plain) {
+  min-height: 3.25rem;
+  border-radius: 999px;
+  padding-inline: 1.5rem;
+  font-weight: 800;
+}
+.pub-main form:has(#email) button[type="submit"] {
+  width: 100%;
+}
+.pub-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pub-or::before,
+.pub-or::after {
+  height: 1px;
+  flex: 1;
+  background: var(--color-line);
+  content: "";
+}
+.pub-switch {
+  color: var(--color-ink-quiet);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: center;
+}
+.pub-switch a {
+  color: var(--color-accent);
+  font-weight: 800;
+}
+.pub-switch a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pub-quiet-link {
+  color: var(--color-ink-quiet);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pub-quiet-link:hover {
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes pub-orbit {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(var(--dx), var(--dy)) scale(1.08);
+  }
+}
+@keyframes pub-step {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+/* On a phone the band is short: the colours sit to the right of the words. */
+@media (max-width: 59.99rem) {
+  .pub-orb {
+    opacity: 0.45;
+  }
+  .pub-orb:nth-child(1) {
+    top: -1.5rem;
+    left: auto;
+    right: 18%;
+  }
+  .pub-orb:nth-child(2) {
+    top: 1rem;
+    left: auto;
+    right: -2rem;
+  }
+  .pub-orb:nth-child(3) {
+    top: 4rem;
+    left: auto;
+    right: 30%;
+  }
+  .pub-line,
+  .pub-sub {
+    max-width: 17rem;
+  }
+  .pub-line {
+    font-size: 1.625rem;
+  }
+}

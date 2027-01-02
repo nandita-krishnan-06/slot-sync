@@ -3,7 +3,7 @@ import { AuthForm } from "@/app/auth/auth-form";
 import { signUp } from "@/app/auth/actions";
 import { GoogleButton } from "@/app/auth/google-button";
 import { googleClientId } from "@/lib/env";
-import { LINK, TITLE } from "@/components/ui";
+import { TITLE } from "@/components/ui";
 
 export const metadata = { title: "Create an account · SlotSync" };
 
@@ -16,7 +16,7 @@ export default function SignUpPage() {
           Any email address works. A university address is not required.
         </p>
         <GoogleButton clientId={googleClientId()} />
-        <p className="text-center text-sm text-ink-quiet">or use your email</p>
+        <p className="pub-or">or use your email</p>
         <AuthForm
           action={signUp}
           submitLabel="Create account"
@@ -24,11 +24,8 @@ export default function SignUpPage() {
           passwordAutoComplete="new-password"
           minPasswordLength={10}
         />
-        <p>
-          Already have an account?{" "}
-          <Link href="/sign-in" className={LINK}>
-            Sign in
-          </Link>
+        <p className="pub-switch">
+          Already have an account? <Link href="/sign-in">Sign in</Link>
         </p>
       </div>
     </main>

@@ -1,13 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark, Wordmark } from "@/components/brand";
+import "./public-frame.css";
 
 /**
- * The signed-out frame (Task 034b): the brand on warm paper above the
- * page, without any application navigation, for sign-in, sign-up,
- * password reset, onboarding and invitation pages (decision 111 keeps the
- * shell off these). There is no theme switch here: signed out, the page
- * follows the device or the choice saved earlier on this device.
+ * The signed-out frame (Task 034b, redesigned in Task 037g from the
+ * milestone 19 approved design): a dark brand panel with slowly drifting
+ * colours and one line on what SlotSync does, beside the page's form. On
+ * a phone the panel is a short band above the form. There is no
+ * application navigation here (decision 111), and no theme switch:
+ * signed out, the page follows the device or the choice saved earlier on
+ * this device. Reduced motion and Motion Off stop the drift through
+ * app/globals.css.
  */
 export function PublicFrame({
   children,
@@ -18,19 +22,25 @@ export function PublicFrame({
   width?: "sm" | "lg";
 }) {
   return (
-    <div className="min-h-dvh bg-paper text-ink">
-      <header className="px-5 pt-8 sm:pt-12">
-        <div className={`mx-auto ${width === "lg" ? "max-w-lg" : "max-w-sm"}`}>
-          <Link
-            href="/"
-            className="flex w-fit items-center gap-2 text-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
-          >
+    <div className="pub">
+      <aside className="pub-panel" aria-hidden="true">
+        <span className="pub-orb" />
+        <span className="pub-orb" />
+        <span className="pub-orb" />
+        <p className="pub-line">See when your friends are free.</p>
+        <p className="pub-sub">
+          Add your timetable once. SlotSync finds the gaps you share.
+        </p>
+      </aside>
+      <div className="pub-side" data-width={width}>
+        <header className="pub-head">
+          <Link href="/" className="pub-brand">
             <BrandMark size={30} tone="colour" />
             <Wordmark />
           </Link>
-        </div>
-      </header>
-      {children}
+        </header>
+        <div className="pub-main">{children}</div>
+      </div>
     </div>
   );
 }

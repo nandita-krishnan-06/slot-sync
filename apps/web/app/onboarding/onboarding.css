@@ -1,0 +1,206 @@
+/*
+ * Onboarding (Task 037g, milestone 19 approved design): a stepper of dots
+ * on a filling line, each step sliding in, one-tap graduation years and a
+ * card that shows how friends will see you. Reduced motion and Motion Off
+ * stop the movement through app/globals.css.
+ */
+.ob-head {
+  display: grid;
+  gap: 0.75rem;
+}
+.ob-stepper {
+  display: flex;
+  align-items: flex-start;
+}
+.ob-stepper li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+.ob-stepper li + li::before {
+  position: absolute;
+  top: 0.9375rem;
+  right: 50%;
+  width: 100%;
+  height: 3px;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) 0 0 / 0% 100%
+      no-repeat,
+    var(--color-sheet);
+  content: "";
+  transition: background-size 0.6s cubic-bezier(0.65, 0, 0.25, 1);
+}
+.ob-stepper li:is([data-state="done"], [data-state="current"])::before {
+  background-size:
+    100% 100%,
+    auto;
+}
+.ob-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-sheet);
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  transition:
+    background-color 0.35s,
+    color 0.35s,
+    scale var(--duration-soft) var(--ease-snap);
+}
+[data-state="done"] > .ob-dot,
+[data-state="current"] > .ob-dot {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+[data-state="current"] > .ob-dot {
+  scale: 1.12;
+  animation: ob-now 2.4s ease-in-out infinite;
+}
+[data-state="done"] > .ob-dot path {
+  stroke-dasharray: 30;
+  animation: ob-tick 0.45s 0.15s ease-out both;
+}
+.ob-label {
+  color: var(--color-ink-quiet);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+[data-state="current"] > .ob-label {
+  color: var(--color-ink);
+}
+.ob-count {
+  color: var(--color-ink-quiet);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ob-step {
+  animation: ob-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.ob-nav {
+  display: flex;
+  gap: 0.625rem;
+}
+.ob-nav > button {
+  min-height: 3.25rem;
+  border-radius: 999px;
+  padding-inline: 1.5rem;
+  font-weight: 800;
+}
+.ob-nav > button[type="submit"] {
+  flex: 1;
+}
+
+.ob-years {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.ob-years button {
+  min-height: 3.5rem;
+  border-radius: 1rem;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  transition:
+    background-color var(--duration-quick) var(--ease-fluid),
+    color var(--duration-quick) var(--ease-fluid),
+    scale var(--duration-snap) var(--ease-snap);
+}
+.ob-years button:hover {
+  background: color-mix(in srgb, var(--cg-blue) 30%, var(--color-sheet));
+}
+.ob-years button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow:
+    0 0 0 3px var(--color-paper),
+    0 0 0 5px var(--color-accent);
+}
+.ob-years button:active {
+  scale: 0.95;
+}
+.ob-years button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.ob-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--cg-coral) 45%, var(--color-raised)),
+    color-mix(in srgb, var(--cg-blue) 45%, var(--color-raised))
+  );
+  padding: 1rem 1.125rem;
+}
+.ob-card > span:last-child {
+  display: grid;
+}
+.ob-card strong {
+  font-size: 1.125rem;
+}
+.ob-card > span:last-child > span {
+  color: var(--color-ink-quiet);
+  font-weight: 700;
+}
+.ob-initials {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 800;
+  box-shadow: 0 0 0 4px var(--color-raised);
+  animation: ob-pop 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ob-in {
+  from {
+    opacity: 0;
+    translate: 40px 0;
+  }
+}
+@keyframes ob-now {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 4px var(--color-paper),
+      0 0 0 7px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px var(--color-paper),
+      0 0 0 11px color-mix(in srgb, var(--color-accent) 12%, transparent);
+  }
+}
+@keyframes ob-tick {
+  from {
+    stroke-dashoffset: 30;
+  }
+}
+@keyframes ob-pop {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  70% {
+    scale: 1.1;
+  }
+}
